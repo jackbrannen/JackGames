@@ -1,0 +1,85 @@
+// Shared setup for the browser tests: phone-sized browsers with saved
+// profiles, room helpers and a PASS/FAIL log.
+import { chromium } from "playwright"
+import { mkdirSync, existsSync } from "node:fs"
+
+export const BASE = process.env.BASE ?? "http://127.0.0.1:3433"
+export const SHOTS = process.env.SHOTS ?? "/tmp/platformbuild/shots"
+// WIDTH=360 runs every script on a narrow phone.
+const WIDTH = Number(process.env.WIDTH ?? 390)
+mkdirSync(SHOTS, { recursive: true })
+
+const CACHED = `${process.env.HOME}/Library/Caches/ms-playwright/chromium_headless_shell-1243/chrome-headless-shell-mac-arm64/chrome-headless-shell`
+
+export async function launch(people) {
+  const browser = await chromium.launch(existsSync(chromium.executablePath()) ? {} : { executablePath: CACHED })
+  const results = []
+  const check = (name, ok, detail = "") => {
+    results.push({ name, ok })
+    console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? `  (${detail})` : ""}`)
+  }
+  const phones = []
+  for (const person of people) phones.push(await phone(browser, person, check))
+  overflowCheck = check
+  return { browser, phones, check, results }
+}
+
+export async function phone(browser, person, check) {
+  const context = await browser.newContext({ viewport: { width: WIDTH, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
+  await context.addInitScript(p => {
+    if (!localStorage.getItem("jackgames:profile")) localStorage.setItem("jackgames:profile", JSON.stringify(p))
+  }, { username: person.username, firstName: person.firstName ?? person.username, lastName: person.lastName ?? "Test" })
+  const page = await context.newPage()
+  page.on("pageerror", e => check(`no page errors on ${person.username}'s phone`, false, e.message))
+  return { ...person, context, page }
+}
+
+export const view = p => p.page.evaluate(() => window.__jgRoom?.view ?? null)
+// Every screenshot also checks that nothing pushes the page sideways.
+let overflowCheck = null
+export async function shot(p, name) {
+  const wide = await p.page.evaluate(() => {
+    const w = document.documentElement.clientWidth
+    const out = [...document.querySelectorAll("body *")].filter(el => {
+      const r = el.getBoundingClientRect()
+      // An SVG's own viewport clips what's drawn inside it.
+      if (el.ownerSVGElement) return false
+      return r.width > 0 && (r.right > w + 1 || r.left < -1) && getComputedStyle(el).position !== "fixed"
+    })
+    return document.documentElement.scrollWidth > w || out.length ? out.slice(0, 3).map(el => `${el.tagName}.${(el.innerText ?? "").slice(0, 30)}`) : null
+  })
+  if (wide) overflowCheck?.(`nothing wider than the screen on ${name}`, false, wide.join(" | "))
+  return p.page.screenshot({ path: `${SHOTS}/${name}.png` })
+}
+export const button = (p, name) => p.page.getByRole("button", { name, exact: true })
+export const waitFor = (p, fn, arg, timeout = 10_000) => p.page.waitForFunction(fn, arg, { timeout })
+export const waitAll = (phones, fn, arg) => Promise.all(phones.map(p => waitFor(p, fn, arg)))
+export const gamePhase = (p, phase) => waitFor(p, ph => window.__jgRoom?.view?.game?.phase === ph, phase)
+
+export async function createRoom(gameId) {
+  const res = await fetch(`${BASE}/api/create`, { method: "POST", body: JSON.stringify({ gameId }) })
+  return (await res.json()).code
+}
+
+// Everyone opens the room and joins (team buttons for side games).
+export async function joinAll(phones, gameId, code) {
+  for (const p of phones) await p.page.goto(`${BASE}/${gameId}/${code}`)
+  for (const p of phones) {
+    await button(p, p.team ? `Join ${p.team}` : "Join").click()
+    await waitFor(p, () => !!window.__jgRoom?.view?.me)
+  }
+}
+
+export async function finish({ browser, phones, results, check }, run) {
+  try {
+    await run()
+  } catch (e) {
+    check("browser run finished", false, e.message.split("\n")[0])
+    for (const p of phones) await p.page.screenshot({ path: `${SHOTS}/failure-${p.username}.png` }).catch(() => {})
+  } finally {
+    await browser.close()
+  }
+  const failed = results.filter(r => !r.ok)
+  console.log(`\n${results.length - failed.length} passed, ${failed.length} failed. Screenshots: ${SHOTS}`)
+  return failed.length
+}

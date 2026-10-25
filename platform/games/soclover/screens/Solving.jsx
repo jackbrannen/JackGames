@@ -1,0 +1,61 @@
+// Solving one board together. Everyone but its author moves the cards on
+// the same live board; anyone taps Submit. After a first try that isn't
+// perfect, the right cards lock and there's one more try. Then the answer,
+// and the next board once half the room is ready.
+import { useRoomCtx } from "../../../app/room/RoomContext.js"
+import FooterButton from "../../../app/components/FooterButton.jsx"
+import { FooterText } from "../../../app/components/Footer.jsx"
+import { Title, Lead, Note } from "../../../app/components/kit.jsx"
+import Clover from "../Clover.jsx"
+import { Page } from "./parts.jsx"
+
+export default function Solving() {
+  const { view, act, toast, nameOf } = useRoomCtx()
+  const g = view.game
+  const b = g.board
+  const mine = view.me === b.owner
+  const solver = !!view.me && !mine
+  const placed = b.slots.filter(Boolean).length
+  const last = g.bi + 1 >= g.order.length
+
+  if (g.phase === "complete") {
+    const ready = view.gate?.readyIds.includes(view.me)
+    const footer = !view.me ? null : ready
+      ? <FooterText>You're in. Waiting for the others.</FooterText>
+      : <FooterButton onClick={() => act("ready")}>{last ? "See the final score" : "Next board"}</FooterButton>
+    const emoji = b.points === 5 ? "🎉" : b.points >= 3 ? "✨" : "💪"
+    return (
+      <Page footer={footer}>
+        <Title testId="points" note={b.points === 5 ? "Perfect round! +1 bonus" : `${nameOf(b.owner)}'s board, solved`}>{emoji} {b.points} {b.points === 1 ? "point" : "points"}</Title>
+        <Note>The right answer:</Note>
+        <Clover id="answer" slots={b.key} pool={[]} clues={b.clues} showPool={false} marks={b.correct.map(c => (c ? "right" : "wrong"))} />
+      </Page>
+    )
+  }
+
+  if (g.phase === "scored") {
+    const n = b.correct.filter(Boolean).length
+    const footer = solver ? <FooterButton onClick={() => act("secondAttempt")}>Try again</FooterButton> : null
+    return (
+      <Page footer={footer}>
+        <Title testId="points" note="The right ones lock in. One more try for the rest.">{n} of 4 right</Title>
+        <Clover id="scored" slots={b.slots} pool={[]} clues={b.clues} showPool={false} marks={b.correct.map(c => (c ? "right" : "wrong"))} />
+      </Page>
+    )
+  }
+
+  const footer = solver
+    ? <FooterButton disabled={placed < 4} onClick={() => act("submitGuess")}>{placed < 4 ? `Place all ${4 - placed} remaining` : b.attempt === 2 ? "Submit second try" : "Submit"}</FooterButton>
+    : null
+  return (
+    <Page footer={footer}>
+      {mine
+        ? <Lead>Your board. Watch the others solve it.</Lead>
+        : <Lead>{b.attempt === 2 ? "Second try. " : ""}Everyone moves the cards on this board together. Anyone can submit.</Lead>}
+      <Clover id="solve" shared slots={b.slots} pool={b.pool} clues={b.clues} editable={solver} locked={b.locked}
+        marks={b.locked.map(l => (l ? "right" : null))}
+        onMove={(card, to, from) => act("moveCard", { card, to, from })}
+        onRotate={card => act("rotateCard", { card }).catch(e => toast(e.message))} />
+    </Page>
+  )
+}

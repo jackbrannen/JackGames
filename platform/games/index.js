@@ -1,0 +1,27 @@
+// Every game on the platform. The room server and the app both import this,
+// so the catalog, player counts and rules can't drift between them.
+import wordbirds from "./wordbirds/game.js"
+import samepage from "./samepage/game.js"
+import gameofwhat from "./gameofwhat/game.js"
+import mrwhite from "./mrwhite/game.js"
+import nominations from "./nominations/game.js"
+import overboard from "./overboard/game.js"
+import typecast from "./typecast/game.js"
+import secretphrase from "./secretphrase/game.js"
+import whatonearth from "./whatonearth/game.js"
+import thingsinrings from "./thingsinrings/game.js"
+import soclover from "./soclover/game.js"
+
+export const GAMES = {
+  [wordbirds.id]: wordbirds,
+  [samepage.id]: samepage,
+  [gameofwhat.id]: gameofwhat,
+  [mrwhite.id]: mrwhite,
+  [nominations.id]: nominations,
+  [overboard.id]: overboard,
+  [typecast.id]: typecast,
+  [secretphrase.id]: secretphrase,
+  [whatonearth.id]: whatonearth,
+  [thingsinrings.id]: thingsinrings,
+  [soclover.id]: soclover,
+}

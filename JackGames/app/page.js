@@ -516,10 +516,30 @@ export default function Home() {
         supabase.from("secretphrase_players").select("first_name,last_name,game_code,created_at").limit(2000),
         supabase.from("hv_players").select("first_name,last_name,game_code,created_at").limit(2000),
       ])
+      // Rooms made with the Dummy Game button are left out of the logs. Codenames,
+      // Avalon, Hearing Voices and So Clover don't flag their dummy rooms in the
+      // database, so theirs can't be told apart.
+      const DUMMY_FLAGS = [
+        ["Fishbowl", "games", "is_demo"], ["Game of What", "gow_games", "is_dummy"],
+        ["First to Worst", "ftw_games", "is_demo"], ["Telestrations", "tel_games", "is_dummy"],
+        ["Exquisite Corpse", "ec_games", "is_dummy"], ["Reverse Charades", "reversecharades_games", "is_dummy"],
+        ["Copycats", "cc_games", "is_dummy"], ["Drawful", "drawful_games", "is_dummy"],
+        ["Mr. White", "mrwhite_games", "is_dummy"], ["Alpha Jam", "alphajam_games", "is_dummy"],
+        ["What On Earth", "woe_games", "is_dummy"], ["Decrypto", "dc_games", "is_dummy"],
+        ["Same Page", "sp_games", "is_dummy"], ["Typecast", "tc_games", "is_dummy"],
+        ["Sound Board", "sb_games", "is_demo"], ["Secret Phrase", "secretphrase_games", "is_dummy"],
+      ]
+      const dummyResults = await Promise.all(DUMMY_FLAGS.map(([, table, column]) =>
+        supabase.from(table).select("code").eq(column, true).limit(5000)))
+      const dummyCodes = {}
+      DUMMY_FLAGS.forEach(([gameName], i) => {
+        dummyCodes[gameName] = new Set((dummyResults[i].data ?? []).map(g => String(g.code).toUpperCase()))
+      })
       const people = {}, displayNames = {}, instances = {}
       function addRows(rows, gameName) {
         for (const row of (rows ?? [])) {
           if (!row.first_name || !row.last_name) continue
+          if (dummyCodes[gameName]?.has(String(row.game_code).toUpperCase())) continue
           const raw = `${row.first_name} ${row.last_name}`, key = raw.toLowerCase()
           const displayName = raw.split(" ").map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(" ")
           if (!displayNames[key]) displayNames[key] = displayName

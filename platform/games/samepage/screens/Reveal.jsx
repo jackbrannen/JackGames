@@ -4,7 +4,6 @@ import { useRef, useState } from "react"
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
 import Screen from "../../../app/components/Screen.jsx"
 import FooterButton from "../../../app/components/FooterButton.jsx"
-import { ConfirmModal } from "../../../app/components/Modal.jsx"
 import { maxMatch } from "../game.js"
 import { status, PromptHeader, BankBanner } from "./parts.jsx"
 import { Note } from "../../../app/components/kit.jsx"
@@ -12,9 +11,20 @@ import { FONT_SIZE, FONT_WEIGHT, OPACITY } from "../../../app/components/styles.
 
 const plural = n => `${n} match${n === 1 ? "" : "es"}`
 
+// The confirm every phone sees when someone submits (ProposalModal).
+export function submitProposal(view) {
+  const g = view.game
+  const total = g.counts.reduce((a, b) => a + b, 0)
+  const shortfall = Math.max(0, g.target - total)
+  return {
+    title: total > 0 ? `Confirm ${plural(total)}?` : "No matches this round?",
+    body: shortfall > 0 ? `This spends ${shortfall} banked match${shortfall === 1 ? "" : "es"} to continue, and if the bank runs out, the game ends.` : null,
+    confirmLabel: "Confirm matches",
+  }
+}
+
 export default function Reveal() {
   const { view, act, theme, me, toast, nameOf } = useRoomCtx()
-  const [confirming, setConfirming] = useState(false)
   const g = view.game
   // A tap counts from the value you last tapped until the room answers, so a
   // quick double tap on + goes 0 → 2 → 3, not 2 twice. (The room's new view
@@ -24,7 +34,6 @@ export default function Reveal() {
   const countOf = i => tapped[i] ?? g.counts[i]
   const counts = g.counts.map((_, i) => countOf(i))
   const total = counts.reduce((a, b) => a + b, 0)
-  const shortfall = Math.max(0, g.target - total)
   function step(i, next) {
     const n = (taps.current[i] ?? 0) + 1
     taps.current[i] = n
@@ -35,7 +44,7 @@ export default function Reveal() {
   }
 
   const footer = me ? (
-    <FooterButton onClick={async () => setConfirming(true)}>
+    <FooterButton onClick={() => act("requestConfirm", { kind: "action", action: "resolveRound" })}>
       {total > 0 ? `Submit ${plural(total)}` : "Submit no matches"}
     </FooterButton>
   ) : null
@@ -69,14 +78,6 @@ export default function Reveal() {
           </div>
         )
       })}
-      {confirming && (
-        <ConfirmModal theme={theme}
-          title={total > 0 ? `Confirm ${plural(total)}?` : "No matches this round?"}
-          body={shortfall > 0 ? `You'll spend ${shortfall} banked match${shortfall === 1 ? "" : "es"} to continue, and if the bank runs out, the game ends.` : null}
-          confirmLabel="Confirm matches"
-          onConfirm={() => act("resolveRound")}
-          onCancel={() => setConfirming(false)} />
-      )}
     </Screen>
   )
 }

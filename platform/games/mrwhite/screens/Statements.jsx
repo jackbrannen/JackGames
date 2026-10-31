@@ -43,7 +43,7 @@ export default function Statements() {
   let footer = null
   if (view.me && !isOut(view)) {
     footer = ready
-      ? <FooterText>You're in. Waiting for the others.</FooterText>
+      ? <FooterText>Waiting for the others.</FooterText>
       : <FooterButton onClick={() => act("ready")}>Finish statements</FooterButton>
   }
   return (

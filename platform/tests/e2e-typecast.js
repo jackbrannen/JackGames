@@ -1,6 +1,6 @@
 // Typecast in 3 browsers: the roster (adding a 4th name), private casting
 // boards, the shared guessing board, reveals and the end.
-import { launch, finish, createRoom, joinAll, view, shot, button, waitFor, waitAll } from "./e2elib.js"
+import { launch, finish, createRoom, joinAll, view, shot, button, waitFor, waitAll, startGame } from "./e2elib.js"
 
 const env = await launch(["Ana", "Bo", "Cy"].map(username => ({ username })))
 const { phones, check } = env
@@ -24,7 +24,7 @@ const failed = await finish(env, async () => {
   const code = await createRoom("typecast")
   await joinAll(phones, "typecast", code)
   await shot(phones[0], "tc-01-lobby")
-  await button(phones[0], "Start game").click()
+  await startGame(phones[0])
   await waitAll(phones, () => window.__jgRoom.view.game?.phase === "roster")
   await phones[1].page.getByPlaceholder("Add a name").fill("Grandma")
   await button(phones[1], "Add").click()

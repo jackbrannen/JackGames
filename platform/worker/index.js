@@ -1,14 +1,22 @@
 // One Worker for everything: the room API and the web app's static files.
 //   POST /api/create            { gameId, isDummy } -> { code }
 //   GET  /api/room/<CODE>/ws    the room's WebSocket
+//   GET  /api/room/<CODE>/img/<ID>  a drawing (Drawful, Exquisite Corpse, Telestrations)
 //   GET  /api/logs              the hub's game log -> { items }
 //   POST /api/logs/import       copy in the Supabase games' history (at most every 10 minutes)
 //   POST /api/logs/forget       { code } remove a room from the log (needs the LOG_ADMIN_KEY secret)
 //   anything else               the app (index.html for every app path)
+//
+// The old games' subdomains (wordbirds.jackbrannen.com, …) point here too
+// and send everyone to that game on games.jackbrannen.com (SPEC 2.4). Old
+// room codes don't carry over, so every old path goes to the game's home.
+// The bare address never reaches the Worker (index.html is a static file),
+// so index.html makes the same jump.
 import { GAMES } from "../games/index.js"
 import { randomCode } from "./codes.js"
 import { recordsCall } from "./Records.js"
 import { importSupabaseLogs } from "./logImport.js"
+import { oldGameRedirect } from "./redirect.js"
 
 export { Room } from "./Room.js"
 export { Records } from "./Records.js"
@@ -20,6 +28,8 @@ function room(env, code) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url)
+    const moved = oldGameRedirect(url)
+    if (moved) return Response.redirect(moved, 302)
 
     if (url.pathname === "/api/create" && request.method === "POST") {
       const body = await request.json().catch(() => ({}))
@@ -37,6 +47,9 @@ export default {
 
     const ws = url.pathname.match(/^\/api\/room\/([A-Za-z]{2,40})\/ws$/)
     if (ws) return room(env, ws[1].toUpperCase()).fetch(new Request(`https://room/ws${url.search}`, request))
+
+    const img = url.pathname.match(/^\/api\/room\/([A-Za-z]{2,40})\/img\/([A-Za-z0-9-]{1,64})$/)
+    if (img && request.method === "GET") return room(env, img[1].toUpperCase()).fetch(`https://room/img/${img[2]}`)
 
     if (url.pathname === "/api/logs" && request.method === "GET") {
       return Response.json(await recordsCall(env, "/logs"))

@@ -98,6 +98,13 @@ describe("writing", () => {
   })
 })
 
+// Every solver taps Ready; returns the last reply.
+function readyAll(players, ready = true) {
+  let last = null
+  for (const c of players) if (c.me !== owner(players)) last = c.act("setReady", { ready })
+  return last
+}
+
 describe("solving", () => {
   it("lets everyone but the author move and turn cards", () => {
     const { players } = start(3)
@@ -123,7 +130,7 @@ describe("solving", () => {
     const { players } = start(3)
     submitAll(players)
     solve(players)
-    expect(solverOf(players).act("submitGuess").ok).toBe(true)
+    expect(readyAll(players).ok).toBe(true)
     expect(state(players).phase).toBe("complete")
     expect(g(players[0]).board.points).toBe(5)
     for (const c of players) expect(g(c).board.key).toEqual(answer(players))
@@ -133,7 +140,7 @@ describe("solving", () => {
     const { players } = start(3)
     submitAll(players)
     solve(players, [1, 3])
-    expect(solverOf(players).act("submitGuess").ok).toBe(true)
+    expect(readyAll(players).ok).toBe(true)
     expect(state(players).phase).toBe("scored")
     expect(g(players[0]).board.correct).toEqual([true, false, true, false])
     expect(solverOf(players).act("secondAttempt").ok).toBe(true)
@@ -143,15 +150,46 @@ describe("solving", () => {
     expect(s.guess.pool).toHaveLength(2)
     expect(solverOf(players).act("moveCard", { card: s.guess.slots[0].card, to: null }).error).toBe("That one's locked in.")
     solve(players, [3])
-    solverOf(players).act("submitGuess")
+    readyAll(players)
     expect(state(players).phase).toBe("complete")
     expect(state(players).boards[owner(players)].points).toBe(3)
   })
 
-  it("needs all 4 slots before Submit", () => {
+  it("needs all 4 slots before Ready", () => {
     const { players } = start(2)
     submitAll(players)
-    expect(solverOf(players).act("submitGuess").error).toBe("Fill all 4 slots first.")
+    expect(solverOf(players).act("setReady", { ready: true }).error).toBe("Fill all 4 slots first.")
+  })
+
+  it("scores only once every solver is ready, and any change un-readies everyone", () => {
+    const { players } = start(3)
+    submitAll(players)
+    solve(players)
+    const [a, b] = players.filter(c => c.me !== owner(players))
+    a.act("setReady", { ready: true })
+    expect(state(players).phase).toBe("guessing")
+    expect(state(players).guess.ready).toEqual([a.me])
+    const card = state(players).guess.slots[0].card
+    b.act("rotateCard", { card })
+    expect(state(players).guess.ready).toEqual([])
+    b.act("rotateCard", { card }); b.act("rotateCard", { card }); b.act("rotateCard", { card })
+    a.act("setReady", { ready: true })
+    b.act("setReady", { ready: true })
+    expect(state(players).phase).toBe("complete")
+  })
+
+  it("gives a board two tries at most, even when the first gets nothing right", () => {
+    const { players } = start(3)
+    submitAll(players)
+    solve(players, [0, 1, 2, 3])
+    readyAll(players)
+    expect(state(players).phase).toBe("scored")
+    expect(g(players[0]).board.correct).toEqual([false, false, false, false])
+    solverOf(players).act("secondAttempt")
+    expect(state(players).guess.attempt).toBe(2)
+    solve(players, [0, 1, 2, 3])
+    readyAll(players)
+    expect(state(players).phase).toBe("complete")
   })
 })
 
@@ -162,7 +200,7 @@ describe("whole games", () => {
       submitAll(players)
       for (let b = 0; b < n; b++) {
         solve(players)
-        solverOf(players).act("submitGuess")
+        readyAll(players)
         for (const c of players) c.act("ready")
       }
       expect(players[0].view.phase).toBe("ended")
@@ -212,7 +250,7 @@ describe("fuzz and duplicates", () => {
         const c = pick(players)
         const s = state(players)
         const cards = s.guess ? [...s.guess.slots.filter(Boolean), ...s.guess.pool].map(e => e.card) : [0]
-        const action = pick(["submitBoard", "moveCard", "moveCard", "moveCard", "rotateCard", "submitGuess", "secondAttempt", "ready"])
+        const action = pick(["submitBoard", "moveCard", "moveCard", "moveCard", "rotateCard", "setReady", "setReady", "secondAttempt", "ready"])
         const mine = s.boards[c.me]
         c.act(action, {
           submitBoard: { key: mine ? keyOf(rng() < 0.9 ? mine.dealt : [1, 2, 3, 4]) : [], clues: rng() < 0.9 ? CLUES : ["", "", "", ""] },
@@ -244,11 +282,11 @@ describe("fuzz and duplicates", () => {
         const key = answer(players)
         const s = solverOf(players)
         key.forEach((k, i) => twice(s, "moveCard", { card: k.card, to: i, from: undefined }))
-        twice(s, "submitGuess", {})
+        for (const c of players) if (c.me !== owner(players)) twice(c, "setReady", { ready: true })
         if (state(players).phase === "scored") {
           twice(s, "secondAttempt", {})
           key.forEach((k, i) => { if (!state(players).guess.locked[i]) twice(s, "moveCard", { card: k.card, to: i }) })
-          twice(s, "submitGuess", {})
+          for (const c of players) if (c.me !== owner(players)) twice(c, "setReady", { ready: true })
         }
         for (const c of players) twice(c, "ready", {})
       }

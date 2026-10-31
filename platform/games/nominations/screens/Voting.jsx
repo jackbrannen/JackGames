@@ -11,23 +11,18 @@ export default function Voting() {
   const { view, act, theme, nameOf } = useRoomCtx()
   const r = view.game.round
   const [pick, setPick] = useState(null)
-  const [shown, setShown] = useState(false)
 
   if (r.mine) {
     const bluff = r.mine.role === "bluffer"
-    const footer = shown
-      ? <FooterText>Give your speech when it's your turn.</FooterText>
-      : <FooterButton onClick={async () => setShown(true)}>Show who you argue for</FooterButton>
+    const footer = <FooterText>Give your speech when it's your turn.</FooterText>
     return (
       <Page turn={{ color: theme.accent, ink: "#000", who: "You're up", what: "Give your speech" }} footer={footer}>
         <style>{"@keyframes nom-reveal { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }"}</style>
         <Well>{r.text}</Well>
         <Title note={bluff ? "Convince everyone this is true of this person:" : "You said this fits:"}>{bluff ? "You're the bluffer" : "You're the truth-teller"}</Title>
-        {shown && (
-          <div style={{ animation: "nom-reveal 0.35s ease-out" }}>
-            <Box kind="secret"><Big testId="target">{nameOf(r.mine.target)}</Big></Box>
-          </div>
-        )}
+        <div style={{ animation: "nom-reveal 0.35s ease-out" }}>
+          <Box kind="secret"><Big testId="target">{nameOf(r.mine.target)}</Big></Box>
+        </div>
         <Note mb={24}>{bluff ? "Make them think you're NOT the bluffer by making it sound like you picked this person on your own." : "Be convincing: you score for everyone who doesn't point the finger at you."}</Note>
         <Speakers />
       </Page>

@@ -24,7 +24,7 @@ export default function Assigning() {
   const ready = !!me && g.ready.includes(me)
   const full = g.board.every(c => c != null)
   const chips = g.chips.map(c => ({ id: c.id, label: c.hint, bg: tier(c.depth).bg, ink: tier(c.depth).ink, border: tier(c.depth).border }))
-  const slots = g.slots.map((id, i) => ({ key: id, label: id === me ? `${nameOf(id)} (you)` : nameOf(id), chip: g.board[i] }))
+  const slots = g.slots.map((id, i) => ({ key: id, label: nameOf(id), chip: g.board[i] }))
 
   let footer = null
   if (me) {

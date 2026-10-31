@@ -5,11 +5,41 @@ import { useEffect, useState } from "react"
 import { useRoomCtx } from "../room/RoomContext.js"
 import { Modal, ConfirmModal, ModalButtons, modalStyle } from "./Modal.jsx"
 import { usePoke } from "./usePoke.js"
+import { stillWaitingOnMe } from "./WaitingList.jsx"
 import RulesList from "./RulesList.jsx"
 import { teamsOf } from "../../worker/room/lobbyRules.js"
 import SettingsModal, { settingEntries } from "./SettingsForm.jsx"
 import { teamColor } from "./teams.js"
 import { FONT_SIZE, FONT_WEIGHT, OPACITY, GREEN } from "./styles.js"
+
+// After you send a message, the Message tile rests for 10 s: a ring fills
+// up, then it opens again. Module-level so closing the menu doesn't reset it.
+export const MESSAGE_COOLDOWN_MS = 10_000
+let lastMessageAt = 0
+
+function useMessageCooldown() {
+  const [, tick] = useState(0)
+  const left = Math.max(0, lastMessageAt + MESSAGE_COOLDOWN_MS - Date.now())
+  useEffect(() => {
+    if (!left) return
+    const t = setTimeout(() => tick(n => n + 1), left)
+    return () => clearTimeout(t)
+  }, [left])
+  return left
+}
+
+function CooldownRing({ leftMs, color }) {
+  const r = 12, c = 2 * Math.PI * r
+  const done = 1 - leftMs / MESSAGE_COOLDOWN_MS
+  return (
+    <svg width={28} height={28} viewBox="0 0 28 28" aria-label="Message again in a moment" style={{ display: "block" }}>
+      <style>{`@keyframes msgRing { from { stroke-dashoffset: ${c * (1 - done)}; } to { stroke-dashoffset: 0; } }`}</style>
+      <circle cx={14} cy={14} r={r} fill="none" stroke={color} strokeOpacity={0.25} strokeWidth={4} />
+      <circle cx={14} cy={14} r={r} fill="none" stroke={color} strokeWidth={4} strokeDasharray={c} transform="rotate(-90 14 14)"
+        style={{ animation: `msgRing ${leftMs}ms linear forwards` }} />
+    </svg>
+  )
+}
 
 export default function Menu() {
   const { view, theme, def, screens, menuOpen, setMenuOpen, footerH, act, me, toast } = useRoomCtx()
@@ -20,12 +50,13 @@ export default function Menu() {
   useEffect(() => { setPanel(null) }, [gamePhase, view.phase])
   useEffect(() => { if (!menuOpen) setPanel(null) }, [menuOpen])
 
+  const msgLeft = useMessageCooldown()
   const playing = view.phase === "playing"
   const tiles = [
     { id: "players", icon: "👥", label: "Players" },
-    me && { id: "message", icon: "💬", label: "Message" },
+    me && { id: "message", icon: msgLeft ? <CooldownRing key={lastMessageAt} leftMs={msgLeft} color="white" /> : "💬", label: "Message", disabled: !!msgLeft },
     me && playing && !view.pause && { id: "pause", icon: "⏸️", label: "Pause", run: () => act("pause").catch(e => toast(e.message)) },
-    { id: "rules", icon: "📋", label: "Rules" },
+    { id: "rules", icon: "📋", label: "How to play" },
     me && playing && settingEntries(def, true).length > 0 && { id: "settings", icon: "⚙️", label: "Settings" },
     ...(me && (view.phase !== "lobby") ? (screens.menuTiles ?? []).filter(t => !t.show || t.show(view)) : []),
     me && playing && { id: "lobby", icon: "🏠", label: "Lobby" },
@@ -48,9 +79,9 @@ export default function Menu() {
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", paddingBottom: 12 }}>
             {tiles.map(t => (
-              <button key={t.id} onClick={() => { if (t.run) { t.run(); close() } else setPanel(t.id) }}
+              <button key={t.id} aria-disabled={t.disabled || undefined} onClick={() => { if (t.disabled) return; if (t.run) { t.run(); close() } else setPanel(t.id) }}
                 style={{ background: "transparent", color: t.id === "lobby" ? "#FF8A75" : "white", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "14px 8px", gap: 6 }}>
-                <span style={{ fontSize: FONT_SIZE.title }}>{t.icon}</span>
+                <span style={{ fontSize: FONT_SIZE.title, height: 34, display: "flex", alignItems: "center" }}>{t.icon}</span>
                 <span style={{ fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.heavy, opacity: OPACITY.normal }}>{t.label}</span>
               </button>
             ))}
@@ -61,9 +92,8 @@ export default function Menu() {
       {panel === "players" && <PlayersPanel onClose={close} />}
       {panel === "message" && <MessagePanel onClose={close} />}
       {panel === "rules" && (
-        <Modal theme={theme} onClose={close} title="How to play">
+        <Modal theme={theme} onClose={close} title="How to play" footer={<button onClick={close} style={modalStyle.cancel(theme.dark)}>Got it</button>}>
           <RulesList gameId={def.id} />
-          <button onClick={close} style={modalStyle.cancel(theme.dark)}>Got it</button>
         </Modal>
       )}
       {panel === "settings" && <SettingsModal midGame onClose={close} />}
@@ -89,7 +119,7 @@ function PlayersPanel({ onClose }) {
   const { poke, justSent, cooling } = usePoke()
   const [removing, setRemoving] = useState(null)
   const active = view.players.filter(p => !p.left)
-  const teams = teamsOf(def)
+  const teams = teamsOf(def, view.settings)
   const groups = teams.length
     ? teams.map(t => ({ key: t.key, label: t.label, color: teamColor(def, theme, t.key), players: active.filter(p => p.team === t.key) }))
         .concat([{ key: "none", label: "No side yet", color: theme.wl, players: active.filter(p => !teams.some(t => t.key === p.team)) }])
@@ -114,8 +144,7 @@ function PlayersPanel({ onClose }) {
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.bold, color: "white" }}>
                       <span>{p.name}</span>
-                      {p.id === view.me && <span style={{ fontSize: FONT_SIZE.min, opacity: OPACITY.muted }}>you</span>}
-                      {me && p.id !== view.me && (
+                      {me && p.id !== view.me && !stillWaitingOnMe(view) && (
                         <button onClick={() => poke(p.id)} disabled={cooling && justSent !== p.id} aria-label={`Poke ${p.name}`}
                           style={{ background: "transparent", color: justSent === p.id ? GREEN : "white", fontSize: FONT_SIZE.heading, padding: "0 4px", lineHeight: 1 }}>
                           {justSent === p.id ? "✓" : "👉"}
@@ -157,7 +186,7 @@ function MessagePanel({ onClose }) {
   async function send() {
     setBusy(true)
     setError("")
-    try { await act("message", { text }); onClose() } catch (e) { setError(e.message); setBusy(false) }
+    try { await act("message", { text }); lastMessageAt = Date.now(); onClose() } catch (e) { setError(e.message); setBusy(false) }
   }
   return (
     <Modal theme={theme} onClose={onClose} title="Message everyone">

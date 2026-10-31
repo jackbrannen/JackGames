@@ -6,7 +6,9 @@
 //    null for the tray). The board shows the move at once and falls back to
 //    the room's board if the room refuses it (the toast says why).
 // 2. While a finger holds a chip, the phone sends live messages (never
-//    saved). Everyone else sees that chip faded with the holder's name.
+//    saved) with where it is on the board. Everyone else sees that chip
+//    faded in its spot, and a copy of it following the finger, labelled
+//    with who has it. Nothing on the board shifts while it's held.
 // 3. Chips that move because of someone else's drop slide to their new spot
 //    (swaps included), so nothing teleports.
 //
@@ -14,13 +16,17 @@
 // slots: [{ key, label, chip }]   chip = a chip id or null
 // shared: false for a board only you see (Typecast's casting): no live
 // messages go out.
+// columns: how many slots side by side (Decrypto stacks its 3 clues in 1).
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { useRoomCtx } from "../room/RoomContext.js"
+import { useLiveSender } from "../room/liveSender.js"
 import { FONT_SIZE, FONT_WEIGHT, OPACITY } from "./styles.js"
+import { HolderTag } from "./kit.jsx"
 
 const HOLD_REFRESH_MS = 1000
 const HOLD_EXPIRES_MS = 3000
 const EDGE_PX = 70
+const GHOST_HALF = 85   // half the widest a held chip or its name tag gets (170)
 const SCROLL_STEP = 12
 
 function scrollParent(el) {
@@ -31,12 +37,12 @@ function scrollParent(el) {
   return null
 }
 
-export default function DragBoard({ id, chips, slots, onMove, editable = true, emptyTray = "Every card is placed", slotBg, slotInk, trayLabel, shared = true }) {
+export default function DragBoard({ id, chips, slots, onMove, editable = true, emptyTray = "Every card is placed", slotBg, slotInk, trayLabel, shared = true, columns = 2 }) {
   const { conn, theme, nameOf, toast } = useRoomCtx()
   const serverBoard = slots.map(s => s.chip ?? null)
   const [override, setOverride] = useState(null)   // the board while a drop is on its way
   const [drag, setDrag] = useState(null)           // { chip, from, width, x, y }
-  const [held, setHeld] = useState({})             // playerId -> { chip, at }
+  const [held, setHeld] = useState({})             // playerId -> { chip, at, x, y } (x, y: fractions of the board)
   const board = override ?? serverBoard
   const boxRef = useRef(null)
   const chipEls = useRef(new Map())
@@ -48,7 +54,7 @@ export default function DragBoard({ id, chips, slots, onMove, editable = true, e
   // Who's holding what, from everyone else's live messages.
   useEffect(() => conn.onEvent(msg => {
     if (msg.t !== "live" || msg.data?.board !== id) return
-    setHeld(h => ({ ...h, [msg.from]: { chip: msg.data.hold, at: Date.now() } }))
+    setHeld(h => ({ ...h, [msg.from]: { chip: msg.data.hold, at: Date.now(), x: msg.data.x, y: msg.data.y } }))
   }), [conn, id])
   useEffect(() => {
     const t = setInterval(() => setHeld(h => {
@@ -85,8 +91,12 @@ export default function DragBoard({ id, chips, slots, onMove, editable = true, e
     lastRects.current = now
   })
 
-  function live(hold) {
-    if (shared) conn.live({ board: id, hold })
+  const sendLive = useLiveSender()
+  function live(hold, x, y) {
+    if (!shared) return
+    const r = boxRef.current?.getBoundingClientRect()
+    const pos = hold && r && x != null ? { x: (x - r.left) / r.width, y: (y - r.top) / r.height } : {}
+    sendLive({ board: id, hold, ...pos })
   }
 
   function start(e, chip, from) {
@@ -97,7 +107,7 @@ export default function DragBoard({ id, chips, slots, onMove, editable = true, e
     dragRef.current = d
     scrollRef.current = scrollParent(boxRef.current)
     setDrag(d)
-    live(chip)
+    live(chip, e.clientX, e.clientY)
   }
 
   useEffect(() => {
@@ -111,7 +121,7 @@ export default function DragBoard({ id, chips, slots, onMove, editable = true, e
         if (d.y < r.top + EDGE_PX) sc.scrollTop -= SCROLL_STEP
         else if (d.y > r.bottom - EDGE_PX) sc.scrollTop += SCROLL_STEP
       }
-      if (d && Date.now() - d.sentAt > HOLD_REFRESH_MS) { d.sentAt = Date.now(); live(d.chip) }
+      if (d && Date.now() - d.sentAt > HOLD_REFRESH_MS) { d.sentAt = Date.now(); live(d.chip, d.x, d.y) }
       raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
@@ -120,6 +130,8 @@ export default function DragBoard({ id, chips, slots, onMove, editable = true, e
       if (!d) return
       d.x = e.clientX
       d.y = e.clientY
+      d.sentAt = Date.now()
+      live(d.chip, d.x, d.y)
       setDrag({ ...d })
     }
     const up = e => {
@@ -187,12 +199,12 @@ export default function DragBoard({ id, chips, slots, onMove, editable = true, e
         }}
       >
         {c.label}
-        {holder && <div style={{ fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.bold, marginTop: 4 }}>{nameOf(holder)} has it</div>}
       </div>
     )
   }
 
   const ghost = drag && byId.get(drag.chip)
+  const others = Object.entries(held).filter(([, v]) => v.chip && v.x != null && byId.has(v.chip) && v.chip !== drag?.chip)
   return (
     <div ref={boxRef} data-board={id} style={{ position: "relative", userSelect: "none", WebkitUserSelect: "none" }}>
       <div data-tray data-testid="tray" style={{ display: "flex", flexWrap: "wrap", gap: 8, minHeight: 52, padding: 8, marginBottom: 16, background: theme.dark }}>
@@ -200,7 +212,7 @@ export default function DragBoard({ id, chips, slots, onMove, editable = true, e
         {tray.map(c => chipEl(c.id, null))}
         {tray.length === 0 && <div style={{ fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.bold, color: "white", opacity: OPACITY.moderate, alignSelf: "center", padding: "0 6px" }}>{emptyTray}</div>}
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+      <div style={{ display: "grid", gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, gap: 8 }}>
         {slots.map((s, i) => (
           <div key={s.key} data-slot={i} data-testid="slot" style={{ background: slotBg ?? theme.panel, color: slotInk ?? theme.ink, padding: 10, minWidth: 0, touchAction: "none" }}>
             <div style={{ fontSize: FONT_SIZE.note, fontWeight: FONT_WEIGHT.heavy, marginBottom: 8, overflowWrap: "anywhere" }}>{s.label}</div>
@@ -210,6 +222,17 @@ export default function DragBoard({ id, chips, slots, onMove, editable = true, e
           </div>
         ))}
       </div>
+      {others.map(([who, v]) => {
+        const c = byId.get(v.chip)
+        return (
+          // Kept far enough in from the sides that a chip held near an edge
+          // stays on the board.
+          <div key={who} data-testid="live-ghost" style={{ position: "absolute", left: `clamp(${GHOST_HALF}px, ${v.x * 100}%, calc(100% - ${GHOST_HALF}px))`, top: `${v.y * 100}%`, transform: "translate(-50%, -50%)", pointerEvents: "none", zIndex: 50, transition: "left 0.16s linear, top 0.16s linear" }}>
+            <div style={{ background: c.bg, color: c.ink, border: c.border ? `2px solid ${c.border}` : "none", borderRadius: 10, padding: "10px 14px", fontSize: FONT_SIZE.note, fontWeight: FONT_WEIGHT.heavy, lineHeight: 1.25, width: "fit-content", maxWidth: 170, overflowWrap: "anywhere", boxShadow: "0 8px 24px rgba(0,0,0,0.35)" }}>{c.label}</div>
+            <HolderTag who={nameOf(who)} after="has it" bg={theme.accent} style={{ marginTop: 4, width: "max-content", maxWidth: 170 }} />
+          </div>
+        )
+      })}
       {ghost && (
         <div style={{ position: "fixed", left: drag.x, top: drag.y, transform: "translate(-50%, -50%)", pointerEvents: "none", zIndex: 200 }}>
           <div style={{

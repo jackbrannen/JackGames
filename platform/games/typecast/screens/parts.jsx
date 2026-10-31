@@ -14,10 +14,10 @@ export const cap = w => (w ? w.charAt(0).toUpperCase() + w.slice(1) : w)
 // A name on a board: a player, or a name the room added on the roster.
 export function useNameFor() {
   const { view, nameOf } = useRoomCtx()
-  return (id, { you = true } = {}) => {
+  return id => {
     const custom = view.game.names.find(n => n.id === id)
     if (custom) return custom.name
-    return id === view.me && you ? `${nameOf(id)} (you)` : nameOf(id)
+    return nameOf(id)
   }
 }
 

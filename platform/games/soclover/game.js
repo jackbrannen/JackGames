@@ -2,8 +2,10 @@
 // rotates them on their own clover board, and writes one clue for each of
 // the four leaves (each leaf sits between two cards' outward words). Then
 // the boards are solved one at a time: everyone except the board's author
-// moves the cards on one shared, live board, and anyone taps Submit. Two
-// attempts per board; the points go into one team score.
+// moves the cards on one shared, live board, and taps Ready when they like
+// it; any change un-readies everyone, and once every solver is ready it's
+// scored (like First to Worst). Two attempts per board, never more; the
+// points go into one team score.
 //
 // Ported from the live soclover_* SQL (start_game's deal, submit_clues,
 // force_advance_clues, next_board, submit_guess, start_attempt2,
@@ -68,12 +70,24 @@ function dealGuess(g, ctx, locked = [false, false, false, false]) {
   const keep = g.guess?.slots.map((s, i) => (locked[i] ? s : null)) ?? [null, null, null, null]
   const kept = new Set(keep.filter(Boolean).map(s => s.card))
   const cards = b.dealt.filter(c => !kept.has(c))
+  // A board's first deal has no guess yet; the only re-deal is the second
+  // try, even when the first got nothing right (that used to count as a
+  // first try again, so a board could be tried over and over).
   g.guess = {
-    attempt: g.guess && locked.some(Boolean) ? 2 : 1,
+    attempt: g.guess ? 2 : 1,
     locked,
     slots: keep,
     pool: shuffle(ctx.rng, cards).map(card => ({ card, rot: Math.floor(ctx.rng() * 4) })),
+    ready: [],
   }
+}
+
+// Every solver who's here is ready, with all 4 slots filled: score it.
+function maybeScore(g, ctx) {
+  const who = solvers(g, ctx)
+  const ready = g.guess.ready ?? []
+  if (!who.length || g.guess.slots.some(s => !s) || !who.every(id => ready.includes(id))) return
+  score(g)
 }
 
 // On to the next board that has real clues and an author still here.
@@ -183,9 +197,10 @@ export default {
     },
     guessing: {
       waitingAmong: (g, ctx) => solvers(g, ctx),
-      waitingOn: (g, ctx) => solvers(g, ctx),
+      waitingOn: (g, ctx) => solvers(g, ctx).filter(id => !(g.guess.ready ?? []).includes(id)),
     },
     scored: {
+      waitingList: false,   // everyone acts together; nobody is "done"
       waitingAmong: (g, ctx) => solvers(g, ctx),
       waitingOn: (g, ctx) => solvers(g, ctx),
     },
@@ -231,6 +246,7 @@ export default {
         if (to !== null && !(Number.isInteger(to) && to >= 0 && to < 4)) throw ctx.error("That's not a spot on the board.")
         if (to === found.at) return
         if ((found.at !== null && gs.locked[found.at]) || (to !== null && gs.locked[to])) throw ctx.error("That one's locked in.")
+        gs.ready = []   // the board changed: everyone looks again
         const entry = found.entry
         if (found.at === null) gs.pool = gs.pool.filter(p => p.card !== card)
         else gs.slots[found.at] = null
@@ -250,14 +266,18 @@ export default {
         if (!found) throw ctx.error("That card isn't on this board.")
         if (found.at !== null && g.guess.locked[found.at]) throw ctx.error("That one's locked in.")
         found.entry.rot = (found.entry.rot + 1) % 4
+        g.guess.ready = []
       },
     },
-    submitGuess: {
+    // Ready when you like the board (or Not ready). Everyone ready scores it.
+    setReady: {
       phase: ["guessing"],
       who: solver,
-      run(g, ctx) {
-        if (g.guess.slots.some(s => !s)) throw ctx.error("Fill all 4 slots first.")
-        score(g)
+      run(g, ctx, { ready = true }) {
+        if (ready && g.guess.slots.some(s => !s)) throw ctx.error("Fill all 4 slots first.")
+        g.guess.ready = (g.guess.ready ?? []).filter(id => id !== ctx.player)
+        if (ready) g.guess.ready.push(ctx.player)
+        maybeScore(g, ctx)
       },
     },
     secondAttempt: {
@@ -281,7 +301,7 @@ export default {
     if (g.phase === "writing" && mine) v.mine = { dealt: mine.dealt, submitted: mine.submitted }
     if (g.phase !== "writing" && g.bi < g.order.length) {
       const b = board(g)
-      v.board = { owner: owner(g), clues: b.clues, attempt: g.guess.attempt, locked: g.guess.locked, slots: g.guess.slots, pool: g.guess.pool, points: b.points, correct: g.phase === "guessing" ? null : b.correct }
+      v.board = { owner: owner(g), clues: b.clues, attempt: g.guess.attempt, locked: g.guess.locked, slots: g.guess.slots, pool: g.guess.pool, ready: g.guess.ready ?? [], points: b.points, correct: g.phase === "guessing" ? null : b.correct }
       if (g.phase === "complete" || me === owner(g)) v.board.key = b.key
     }
     v.total = g.order.reduce((a, id) => a + (g.boards[id].points ?? 0), 0)
@@ -295,7 +315,8 @@ export default {
 
   onLeave(g, id, ctx) {
     if (g.phase === "writing") { maybeStartGuessing(g, ctx); return }
-    if (owner(g) === id) nextBoard(g, ctx, g.bi + 1)
+    if (owner(g) === id) { nextBoard(g, ctx, g.bi + 1); return }
+    if (g.phase === "guessing") { g.guess.ready = (g.guess.ready ?? []).filter(x => x !== id); maybeScore(g, ctx) }
   },
 
   endGame(g) {

@@ -17,6 +17,28 @@ export function Title({ children, note, testId }) {
   )
 }
 
+// A player's name inside a sentence ("The Assassin picked Kit96."): the
+// game's accent color, heavy. Lists of names don't use it. A name too long
+// for the line breaks rather than running off the screen.
+export function Name({ children, color }) {
+  const { theme } = useRoomCtx()
+  return <span data-testid="name" style={{ color: color ?? theme.nameInk ?? theme.accent, fontWeight: FONT_WEIGHT.black, overflowWrap: "anywhere" }}>{children}</span>
+}
+
+// The tag on a card someone is moving ("Bo has it", "Moved by Bo"). The name
+// is heavy and the words around it lighter; a long name is cut short with
+// "…" so the words always show and the tag never runs past `style`'s width.
+export function HolderTag({ before, who, after, bg, ink = "#000000", style }) {
+  const words = t => <span style={{ fontWeight: FONT_WEIGHT.semibold, opacity: OPACITY.normal, flexShrink: 0 }}>{t}</span>
+  return (
+    <div data-testid="holder-tag" style={{ display: "flex", gap: 4, maxWidth: "100%", boxSizing: "border-box", background: bg, color: ink, fontSize: FONT_SIZE.min, padding: "2px 6px", whiteSpace: "nowrap", ...style }}>
+      {before && <>{words(before)}{" "}</>}
+      <span style={{ fontWeight: FONT_WEIGHT.black, overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 }}>{who}</span>
+      {after && <>{" "}{words(after)}</>}
+    </div>
+  )
+}
+
 // Secondary copy: instructions, explanations.
 export const Note = ({ children, mb = 16 }) => <p style={{ ...noteStyle, marginBottom: mb }}>{children}</p>
 

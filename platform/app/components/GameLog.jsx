@@ -1,14 +1,12 @@
 // The hub's game log (Jack only): every game played, on Cloudflare and,
 // imported, on the old Supabase games. By Player counts each person's games;
-// By Session lists each room. Dummy Games are never logged. Test players
-// (named Test, Firefox, Bot…) go in their own section, and Alice/Bob are
-// left out, as on the old hub.
+// By Session lists each room. Dummy Games are never logged, and test
+// players (named Test, Firefox, Bot…, or Alice/Bob) are left out entirely.
 import { useEffect, useState } from "react"
 import { GAMES } from "../../games/index.js"
 import { FONT_SIZE, FONT_WEIGHT, OPACITY, SPACE } from "./styles.js"
 
-const isTestName = key => /\b(test|player|first|last|bot|firefox|safari|chrome)\w*/.test(key)
-const isAliceBob = key => /\b(alice|bob)\b/.test(key)
+const isTestName = key => /\b(test|player|first|last|bot|firefox|safari|chrome)\w*/.test(key) || /\b(alice|bob)\b/.test(key)
 const titleCase = s => s.split(" ").map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(" ")
 const shortDate = at => new Date(at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
 const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString()
@@ -19,7 +17,7 @@ export function summarize(items) {
   for (const e of items) {
     const players = e.players
       .map(p => { const name = titleCase(`${p.firstName} ${p.lastName}`); return { name, key: name.toLowerCase() } })
-      .filter(p => !isAliceBob(p.key))
+      .filter(p => !isTestName(p.key))
     if (!players.length) continue
     sessions.push({ ...e, players: players.sort((a, b) => a.name.localeCompare(b.name)) })
     for (const p of players) {
@@ -36,13 +34,7 @@ export function summarize(items) {
     .map(p => ({ ...p, games: [...p.games.values()].sort((a, b) => b.last - a.last), total: [...p.games.values()].reduce((n, g) => n + g.count, 0) }))
     .sort((a, b) => b.total - a.total)
   sessions.sort((a, b) => b.at - a.at)
-  // A session is a test one only if every remaining player is a test player.
-  return {
-    real: personRows.filter(p => !isTestName(p.key)),
-    test: personRows.filter(p => isTestName(p.key)),
-    sessionsReal: sessions.filter(s => s.players.some(p => !isTestName(p.key))),
-    sessionsTest: sessions.filter(s => s.players.every(p => isTestName(p.key))),
-  }
+  return { people: personRows, sessions }
 }
 
 const muted = `rgba(255,255,255,${OPACITY.muted})`
@@ -88,17 +80,6 @@ function Session({ session }) {
   )
 }
 
-function TestSection({ children }) {
-  return (
-    <>
-      <div style={{ margin: `${SPACE.lg}px 0 ${SPACE.sm}px`, fontSize: FONT_SIZE.eyebrow, fontWeight: FONT_WEIGHT.heavy, textTransform: "uppercase", letterSpacing: "0.18em", color: muted }}>
-        Test agents
-      </div>
-      <div style={{ opacity: OPACITY.muted }}>{children}</div>
-    </>
-  )
-}
-
 export default function GameLog({ onClose }) {
   const [log, setLog] = useState(null)
   const [error, setError] = useState("")
@@ -115,7 +96,7 @@ export default function GameLog({ onClose }) {
     background: tab === key ? "#2a2a33" : "transparent", color: tab === key ? "white" : muted,
     fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.heavy, padding: "8px 14px",
   })
-  const empty = log && (tab === "player" ? !log.real.length && !log.test.length : !log.sessionsReal.length && !log.sessionsTest.length)
+  const empty = log && (tab === "player" ? !log.people.length : !log.sessions.length)
   const note = text => <div style={{ color: muted, fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.semibold, paddingTop: 40 }}>{text}</div>
 
   return (
@@ -132,18 +113,8 @@ export default function GameLog({ onClose }) {
         {error && note(error)}
         {!log && !error && note("Loading…")}
         {empty && note("No games logged yet.")}
-        {log && tab === "player" && (
-          <>
-            {log.real.map(p => <Person key={p.key} person={p} />)}
-            {log.test.length > 0 && <TestSection>{log.test.map(p => <Person key={p.key} person={p} />)}</TestSection>}
-          </>
-        )}
-        {log && tab === "session" && (
-          <>
-            {log.sessionsReal.map(s => <Session key={`${s.source}:${s.game}:${s.code}:${s.at}`} session={s} />)}
-            {log.sessionsTest.length > 0 && <TestSection>{log.sessionsTest.map(s => <Session key={`${s.source}:${s.game}:${s.code}:${s.at}`} session={s} />)}</TestSection>}
-          </>
-        )}
+        {log && tab === "player" && log.people.map(p => <Person key={p.key} person={p} />)}
+        {log && tab === "session" && log.sessions.map(s => <Session key={`${s.source}:${s.game}:${s.code}:${s.at}`} session={s} />)}
       </div>
     </div>
   )

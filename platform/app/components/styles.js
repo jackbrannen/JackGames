@@ -18,6 +18,12 @@ export const FONT_SIZE = {
   card:          77,   // Word Birds' letter cards
 }
 
+// A word that shrinks to fit its box instead of breaking mid-word (Decrypto's
+// keywords): its parent needs containerType: "inline-size". Never below the
+// 13px floor; a heavy uppercase letter is about 0.72em wide.
+export const fitFont = (text, maxPx, perChar = 0.72) =>
+  `max(${FONT_SIZE.min}px, min(${maxPx}px, calc(100cqw / ${(Math.max(1, String(text).length) * perChar).toFixed(2)})))`
+
 export const FONT_WEIGHT = {
   regular:  400,
   medium:   500,
@@ -136,10 +142,4 @@ export const STYLE = {
     fontWeight: FONT_WEIGHT.bold,
   },
 
-  // "you" label next to player name
-  youLabel: {
-    fontSize:    FONT_SIZE.small - 2,  // 12px
-    opacity:     OPACITY.muted,
-    marginLeft:  6,
-  },
 }

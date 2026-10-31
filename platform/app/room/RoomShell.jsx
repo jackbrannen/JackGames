@@ -14,6 +14,7 @@ import Menu from "../components/Menu.jsx"
 import Notifications from "../components/Notifications.jsx"
 import RoomBars, { topBar, BAR_H } from "../components/RoomBars.jsx"
 import VoteModal from "../components/VoteModal.jsx"
+import ProposalModal from "../components/ProposalModal.jsx"
 import PauseModal from "../components/PauseModal.jsx"
 import Picker from "../components/Picker.jsx"
 import LoadingScreen from "../components/LoadingScreen.jsx"
@@ -109,6 +110,7 @@ export default function RoomShell({ def, code }) {
       <Menu />
       <PauseModal />
       <VoteModal />
+      <ProposalModal />
       {view.picking && <Picker />}
       <RoomBars />
       <Notifications />

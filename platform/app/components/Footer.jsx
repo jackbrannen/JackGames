@@ -50,11 +50,12 @@ export function FooterText({ children }) {
   )
 }
 
-export function FooterRows({ top, bottom }) {
+// `even` gives both rows the same height (the end screen's two actions).
+export function FooterRows({ top, bottom, even = false }) {
   return (
     <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
-      <div style={{ flex: 3, display: "flex" }}>{top}</div>
-      {bottom && <div style={{ flex: 2, display: "flex", borderTop: DIVIDER }}>{bottom}</div>}
+      <div style={{ flex: even ? 1 : 3, display: "flex" }}>{top}</div>
+      {bottom && <div style={{ flex: even ? 1 : 2, display: "flex", borderTop: DIVIDER }}>{bottom}</div>}
     </div>
   )
 }

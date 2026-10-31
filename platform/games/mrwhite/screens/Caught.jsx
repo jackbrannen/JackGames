@@ -5,7 +5,7 @@ import { useRoomCtx } from "../../../app/room/RoomContext.js"
 import FooterButton from "../../../app/components/FooterButton.jsx"
 import { FooterText } from "../../../app/components/Footer.jsx"
 import TextEntry from "../../../app/components/TextEntry.jsx"
-import { Box, Big, Label, Lead, Note } from "../../../app/components/kit.jsx"
+import { Box, Big, Label, Lead, Note, Name } from "../../../app/components/kit.jsx"
 import { Page } from "./parts.jsx"
 
 export function Guess() {
@@ -17,7 +17,7 @@ export function Guess() {
     ? <FooterButton onClick={() => act("guessWord", { text })} disabled={!text.trim()}>Submit guess</FooterButton>
     : view.me ? <FooterText>Waiting for {nameOf(g.mrWhite)} to guess…</FooterText> : null
   return (
-    <Page title={mine ? "You were Mr. White!" : `${nameOf(g.mrWhite)} was Mr. White!`} footer={footer}>
+    <Page title={mine ? "You were Mr. White!" : <><Name>{nameOf(g.mrWhite)}</Name> was Mr. White!</>} footer={footer}>
       {mine ? (
         <>
           <Lead>Your word was {g.myWord}. Everyone else had a different word.</Lead>
@@ -46,7 +46,7 @@ export function Judge() {
         <FooterButton onClick={() => act("ready")}>It counts</FooterButton>
       </div>
     )
-  } else if (view.me) footer = <FooterText>You're in. Waiting for the others.</FooterText>
+  } else if (view.me) footer = <FooterText>Waiting for the others.</FooterText>
   return (
     <Page title="Does the guess count?" footer={footer}>
       <Box kind="reveal">

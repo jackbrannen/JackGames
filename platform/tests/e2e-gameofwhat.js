@@ -1,5 +1,5 @@
 // The Game of What in 4 browsers: questions, answers, votes, likes, results, end.
-import { launch, finish, createRoom, joinAll, view, shot, button, waitFor, waitAll, gamePhase } from "./e2elib.js"
+import { launch, finish, createRoom, joinAll, view, shot, button, waitFor, waitAll, gamePhase, startGame } from "./e2elib.js"
 
 const env = await launch([{ username: "Ana" }, { username: "Bo" }, { username: "Cy" }, { username: "Di" }])
 const { phones, check } = env
@@ -9,7 +9,7 @@ const failed = await finish(env, async () => {
   const code = await createRoom("gameofwhat")
   await joinAll(phones, "gameofwhat", code)
   await shot(ana, "gow-01-lobby")
-  await button(ana, "Start game").click()
+  await startGame(ana)
   await waitAll(phones, () => window.__jgRoom.view.game?.phase === "writing")
 
   await button(ana, "Get a random idea").click()

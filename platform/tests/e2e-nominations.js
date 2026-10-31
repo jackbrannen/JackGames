@@ -1,5 +1,5 @@
 // Nominations in 6 browsers: writing, picking, a round, the reveal, the end.
-import { launch, finish, createRoom, joinAll, view, shot, button, waitFor, waitAll } from "./e2elib.js"
+import { launch, finish, createRoom, joinAll, view, shot, button, waitFor, waitAll, startGame } from "./e2elib.js"
 
 const env = await launch(["Ana", "Bo", "Cy", "Di", "Ed", "Flo"].map(username => ({ username })))
 const { phones, check } = env
@@ -9,7 +9,7 @@ const failed = await finish(env, async () => {
   const code = await createRoom("nominations")
   await joinAll(phones, "nominations", code)
   await shot(phones[0], "nom-01-lobby")
-  await button(phones[0], "Start game").click()
+  await startGame(phones[0])
   await waitAll(phones, () => window.__jgRoom.view.game?.phase === "writing")
   await shot(phones[0], "nom-02-writing")
   for (const [i, p] of phones.entries()) {
@@ -48,7 +48,6 @@ const failed = await finish(env, async () => {
     if (r === 0) {
       const leaks = views.filter((v, i) => !speakers.includes(me[i])).some(v => JSON.stringify(v.game.round).includes('"bluffer"'))
       check("voters' phones don't know who's bluffing", !leaks)
-      await button(speakerPhones[0], "Show who you argue for").click()
       await speakerPhones[0].page.getByTestId("target").waitFor()
       await shot(speakerPhones[0], "nom-05-speaker")
       await shot(voters[0], "nom-06-vote")

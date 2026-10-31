@@ -22,7 +22,7 @@ export default function Confirm() {
       </div>
     )
   } else if (me) {
-    footer = <FooterText>You're in. Waiting for the others.</FooterText>
+    footer = <FooterText>You said {view.gate?.noIds.includes(me) ? "No" : "Agree"}. Waiting for the others.</FooterText>
   }
   return (
     <Screen status={status(view)} board={<MatchupStrip you="Agree or say no" judge="Agree or say no" />} footer={footer}>

@@ -126,7 +126,7 @@ export default {
   theme: {
     bg: "#FEE471", ink: "#221A12", inkRgb: "34,26,18",
     dark: "#221A12", mid: "#3A2E1B", wl: "#5A4A32", panel: "#FFFFFF",
-    accent: "#FBDF54", btn: "#221A12", btnText: "#FFF8ED", notifBg: "#1C140B",
+    accent: "#FBDF54", nameInk: "#945D00", btn: "#221A12", btnText: "#FFF8ED", notifBg: "#1C140B",
   },
   players: { min: 4, max: null, continueMin: 2 },
   teams: "boysGirls",

@@ -13,12 +13,29 @@ export const modalStyle = {
   cancel: dark => ({ width: "100%", background: dark, color: "rgba(255,255,255,0.85)", fontSize: FONT_SIZE.note, fontWeight: FONT_WEIGHT.heavy, padding: 14 }),
 }
 
-export function Modal({ theme, onClose, title, children, zIndex = 95, testId }) {
+// `footer` stays put at the bottom while the rest scrolls (How to play's
+// Got it).
+export function Modal({ theme, onClose, title, children, footer, zIndex = 95, testId }) {
+  const box = modalStyle.box(theme.mid)
   return (
     <div onClick={onClose} style={{ ...modalStyle.backdrop, zIndex }}>
-      <div data-testid={testId} onClick={e => e.stopPropagation()} style={modalStyle.box(theme.mid)}>
-        {title && <div style={modalStyle.title}>{title}</div>}
-        {children}
+      <div data-testid={testId} onClick={e => e.stopPropagation()} style={footer ? { ...box, overflowY: "hidden", padding: 0, gap: 0 } : box}>
+        {footer
+          ? (
+            <>
+              <div style={{ overflowY: "auto", minHeight: 0, padding: 24, display: "flex", flexDirection: "column", gap: 16 }}>
+                {title && <div style={modalStyle.title}>{title}</div>}
+                {children}
+              </div>
+              <div style={{ flexShrink: 0, padding: "0 24px 24px" }}>{footer}</div>
+            </>
+          )
+          : (
+            <>
+              {title && <div style={modalStyle.title}>{title}</div>}
+              {children}
+            </>
+          )}
       </div>
     </div>
   )

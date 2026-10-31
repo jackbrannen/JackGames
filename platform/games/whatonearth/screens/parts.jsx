@@ -75,7 +75,7 @@ export function Scores() {
             <div key={r.id} data-testid="score-row" style={{ display: "flex" }}>
               <div style={{ minWidth: 48, padding: "10px 0", textAlign: "center", background: lead ? theme.accent : theme.dark, color: lead ? "#000" : "#FFF", fontSize: FONT_SIZE.bodyLg, fontWeight: FONT_WEIGHT.black }}>{r.score}</div>
               <div style={{ flex: 1, minWidth: 0, padding: "10px 16px", background: theme.panel, fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.bold, overflowWrap: "anywhere" }}>
-                {nameOf(r.id)}{r.id === view.me && <span style={{ fontSize: FONT_SIZE.min, opacity: OPACITY.muted, marginLeft: 6 }}>you</span>}
+                {nameOf(r.id)}
               </div>
             </div>
           )

@@ -17,7 +17,8 @@
 
 export const RINGS = ["A", "B", "C"]
 export const ZONES = ["A", "B", "C", "AB", "AC", "BC", "ABC", "OUTSIDE"]
-const PLACE_ZONES = [...ZONES, "NA"]
+// N/A is gone (Jack, 2026-10-30): every word goes in one of the zones.
+const PLACE_ZONES = ZONES
 export const TEAMS = ["boys", "girls"]
 export const WORDS_EACH = 5
 export const MORE_WORDS = 3
@@ -153,11 +154,6 @@ function resolve(g, ctx, zone) {
     endWith(g, ctx, g.firstEmpty ? [g.firstEmpty, team] : [team])
     return
   }
-  if (zone === "NA") {
-    // Stumped the Knower: a new word, no penalty, and the team goes again.
-    if (!draw(g, ctx, team, 1)) toReplenish(g, team, 1)
-    return
-  }
   const got = draw(g, ctx, team, penalty)
   advanceTurn(g, ctx)
   if (!g.over && got < penalty) toReplenish(g, team, penalty - got)
@@ -173,7 +169,7 @@ export default {
   theme: {
     bg: "#C0C9BC", ink: "#2A303C", inkRgb: "42,48,60",
     dark: "#2C3827", mid: "#3E4F37", wl: "#506647", panel: "#94A68D", input: "#FFFFFF",
-    accent: "#F4C542", btn: "#2A303C", btnText: "#FFF4F0", notifBg: "#1F2A1B",
+    accent: "#F4C542", nameInk: "#945D00", btn: "#2A303C", btnText: "#FFF4F0", notifBg: "#1F2A1B",
   },
   players: { min: 3, max: null },
   teams: "boysGirls",
@@ -192,6 +188,9 @@ export default {
     if (me && me === L.knower) v.rules = L.rules
     return v
   },
+
+  // The Knower is on neither side, so never has to pick one.
+  teamExempt: lobby => (lobby?.knower ? [lobby.knower] : []),
 
   startCheck(players, lobby) {
     if (!lobby?.knower || !players.some(p => p.id === lobby.knower)) return "One player has to be the Knower."
@@ -240,6 +239,7 @@ export default {
       waitingOn: (g, ctx) => teamPlayers(g, ctx).filter(id => !g.submitted[id]),
     },
     playing: {
+      waitingList: false,   // everyone acts together; nobody is "done"
       waitingAmong: (g, ctx) => (g.pending ? [g.knower] : onTeam(g, ctx, g.active)),
       waitingOn: (g, ctx) => (g.pending ? [g.knower] : onTeam(g, ctx, g.active)),
       needs: (g, ctx) => (g.pending ? [g.knower] : []),
@@ -357,7 +357,6 @@ export default {
         if (g.pending) throw ctx.error("Waiting for the Knower.")
         if (g.decision) throw ctx.error("Decide whether to keep going first.")
         if (!hand(g, g.active).some(c => c.id === card)) throw ctx.error("Pick a word from your hand.")
-        if (zone === "NA") throw ctx.error("Only the Knower can use N/A.")
         if (!ZONES.includes(zone)) throw ctx.error("Pick a zone.")
         g.pending = { card, zone, by: ctx.player }
         g.sel = null

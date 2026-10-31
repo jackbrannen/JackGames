@@ -29,6 +29,9 @@ async function closeResults(n) {
 // The active team picks its first word and `zone`; the Knower answers `actual`.
 async function turn(zone, actual, { shots = false } = {}) {
   const p = await activePhone()
+  // Words only answer taps once this phone knows it's picking time (on the
+  // live site a "Try another word" can still be on its way).
+  await waitFor(p, () => { const g = window.__jgRoom.view.game; return !g.pending && !g.decision })
   await p.page.getByTestId("hand-word").first().click()
   await tap(p, zone)
   await waitFor(kai, z => window.__jgRoom.view.game.sel?.zone === z && !!window.__jgRoom.view.game.sel?.card, zone)

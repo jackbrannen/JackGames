@@ -1,6 +1,6 @@
 // Shared setup for the browser tests: phone-sized browsers with saved
 // profiles, room helpers and a PASS/FAIL log.
-import { chromium } from "playwright"
+import { chromium, webkit } from "playwright"
 import { mkdirSync, existsSync } from "node:fs"
 
 export const BASE = process.env.BASE ?? "http://127.0.0.1:3433"
@@ -11,8 +11,11 @@ mkdirSync(SHOTS, { recursive: true })
 
 const CACHED = `${process.env.HOME}/Library/Caches/ms-playwright/chromium_headless_shell-1243/chrome-headless-shell-mac-arm64/chrome-headless-shell`
 
+// BROWSER=webkit runs Safari's engine (what Game Tester and iPhones use).
 export async function launch(people) {
-  const browser = await chromium.launch(existsSync(chromium.executablePath()) ? {} : { executablePath: CACHED })
+  const browser = process.env.BROWSER === "webkit"
+    ? await webkit.launch()
+    : await chromium.launch(existsSync(chromium.executablePath()) ? {} : { executablePath: CACHED })
   const results = []
   const check = (name, ok, detail = "") => {
     results.push({ name, ok })
@@ -82,4 +85,29 @@ export async function finish({ browser, phones, results, check }, run) {
   const failed = results.filter(r => !r.ok)
   console.log(`\n${results.length - failed.length} passed, ${failed.length} failed. Screenshots: ${SHOTS}`)
   return failed.length
+}
+
+// A few strokes across the drawing canvas, with the mouse.
+export async function scribble(p, n = 3) {
+  const box = await p.page.getByTestId("canvas").boundingBox()
+  for (let i = 0; i < n; i++) {
+    const y = box.y + box.height * (0.3 + 0.2 * i)
+    await p.page.mouse.move(box.x + box.width * 0.2, y)
+    await p.page.mouse.down()
+    for (let k = 1; k <= 8; k++) await p.page.mouse.move(box.x + box.width * (0.2 + 0.07 * k), y + (k % 2 ? 12 : -12))
+    await p.page.mouse.up()
+  }
+}
+
+// Whether every drawing on the page has loaded from the room.
+export const imagesLoaded = p => p.page.evaluate(() => {
+  const imgs = [...document.querySelectorAll("img")].filter(i => i.src.includes("/img/"))
+  return imgs.length > 0 && imgs.every(i => i.complete && i.naturalWidth > 0)
+})
+
+// Start game asks on every phone first (ProposalModal); this taps Start
+// game in the footer, then Start game in that confirm.
+export async function startGame(p) {
+  await button(p, "Start game").click()
+  await p.page.getByTestId("proposal").getByRole("button", { name: "Start game", exact: true }).click()
 }

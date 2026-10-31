@@ -5,6 +5,33 @@ import { GAMES } from "../games/index.js"
 import { PLATFORM_ACTIONS } from "../worker/room/core.js"
 import { seatedRoom, joinedRoom } from "./harness.js"
 
+describe("Game Tester", () => {
+  it("lists every game", () => {
+    const menu = readFileSync(new URL("../../tools/GameTester/Sources/Games.swift", import.meta.url), "utf8")
+    expect(Object.keys(GAMES).filter(id => !menu.includes(`id: "${id}"`))).toEqual([])
+  })
+})
+
+// Lobby steps a game needs before Start (Codenames: a cluegiver each side).
+const PREP = {
+  codenames: players => {
+    for (const team of ["red", "blue"]) {
+      const first = players.find(c => c.view.players.find(p => p.id === c.me).team === team)
+      first.act("setCluegiver", { playerId: first.me })
+    }
+  },
+  fishbowl: players => clueUp(players),
+  reversecharades: players => clueUp(players),
+}
+
+// The clue-writing lobby step (Fishbowl, Reverse Charades).
+function clueUp(players) {
+  for (const c of players) {
+    for (let i = 0; i < 4; i++) c.act("addClue", { text: `${c.profile.username} clue ${i}` })
+    c.act("setClueReady", { ready: true })
+  }
+}
+
 const rulesOf = id => readFileSync(new URL(`../games/${id}/rules.md`, import.meta.url), "utf8")
 
 for (const def of Object.values(GAMES)) {
@@ -29,8 +56,20 @@ for (const def of Object.values(GAMES)) {
         typecast: { addName: "add a name", removeName: "remove", lockRoster: "lock in the list", castMove: "drag one word", submitCasting: "submit your casting", guessMove: "dragging the words", setReady: "tap ready" },
         secretphrase: { startAnswer: "start my answer", endAnswer: "done answering", revealPhrase: "guess the phrase", vote: "everyone votes" },
         thingsinrings: { becomeKnower: "be the knower", stepDown: "step down", setRings: "writes a secret rule", addPrefill: "starter words", removePrefill: "starter words", setKnowerReady: "taps ready", submitWords: "writes 5 words", submitMore: "writes 3 more", select: "picks a word", guess: "place it", resolve: "really belongs", keepGoing: "keep going", setHandSize: "how many words each team holds", moveWord: "move a word" },
-        soclover: { submitBoard: "submit my board", moveCard: "drags the cards", rotateCard: "turn", submitGuess: "taps submit", secondAttempt: "try again" },
+        soclover: { submitBoard: "submit my board", moveCard: "drags the cards", rotateCard: "turn", setReady: "taps ready", secondAttempt: "try again" },
         whatonearth: { begin: "ready", award: "got it", endEarly: "end early", newWord: "new word", adjustScore: "scores" },
+        copycats: { submitQuestion: "write a question", submitAnswer: "answers truthfully", vote: "votes for", like: "like" },
+        firsttoworst: { submitWords: "writes 5 things", lockRanking: "lock it in", move: "drag a word to a new spot", pick: "picks the one", setReady: "tap ready" },
+        codenames: { setCluegiver: "picks one cluegiver", giveClue: "gives one clue", select: "selects it", submitGuess: "submit the guess", endTurn: "end the turn" },
+        drawful: { submitDrawing: "done drawing", submitAnswer: "writes a fake title", vote: "votes for", like: "like" },
+        exquisitecorpse: { submitLayer: "done drawing", showNext: "reveal" },
+        telestrations: { submitText: "lock it in", submitDrawing: "done drawing", showNext: "reveal" },
+        avalon: { propose: "picks the team", recordVote: "enters the result", playCard: "plays a card", proceed: "the assassin then picks", assassinate: "if that's merlin" },
+        soundboard: { submitWords: "your 5 sounds", lockIn: "lock in", select: "selects a word", submitGuess: "submit guess", submitTopup: "3 more words", adjustScore: "scores" },
+        decrypto: { submitClues: "write one clue", move: "drag a number", lockIn: "lock in decode" },
+        fishbowl: { addClue: "add clue", removeClue: "remove", setClueReady: "i'm ready", startTurn: "start turn", passTurn: "pass turn", correct: "correct", skip: "skip", endEarly: "end early", adjustScore: "scores" },
+        reversecharades: { addClue: "add clue", removeClue: "remove", setClueReady: "i'm ready", startTurn: "start turn", correct: "correct", skip: "skip", endEarly: "end early", adjustScore: "scores" },
+        hearingvoices: { begin: "taps start", select: "tap a card", submit: "taps submit" },
         samepage: { submitAnswers: "submit your answers", setMatchCount: "count how many", resolveRound: "resolve the round" },
       }[def.id] ?? {}
       for (const name of Object.keys(def.actions ?? {})) expect(rules).toContain(words[name] ?? name.toLowerCase())
@@ -41,7 +80,8 @@ for (const def of Object.values(GAMES)) {
       // Games that start themselves (Things in Rings) test this in their own file.
       if (!def.secrets || def.autoStart) return
       const n = Math.max(def.players.min, 6)
-      const { players } = def.teams === "boysGirls" ? seatedRoom(n / 2, n / 2, { gameId: def.id }) : joinedRoom(def.id, n)
+      const { players } = def.teams !== "none" ? seatedRoom(n / 2, n / 2, { gameId: def.id, teams: def.teams }) : joinedRoom(def.id, n)
+      PREP[def.id]?.(players)
       expect(players[0].act("start").ok).toBe(true)
       const core = players[0].core
       expect(core.s.gameId).toBe(def.id)
@@ -77,6 +117,15 @@ describe("UI standards", () => {
       for (const [, v] of read(f).matchAll(/opacity:\s*(0?\.\d+)/g)) {
         expect(Number(v), `${f} uses opacity ${v}`).toBeGreaterThanOrEqual(0.65)
       }
+    }
+  })
+
+  it("punctuation touching a name is coloured with it", () => {
+    // "<Name>Cleo37</Name>'s" leaves the 's white; it goes inside the Name.
+    const jsx = dir => readdirSync(new URL(dir, import.meta.url), { recursive: true }).filter(f => f.endsWith(".jsx")).map(f => `${dir}${f}`)
+    for (const f of [...jsx("../games/"), ...shared]) {
+      const loose = read(f).match(/<\/Name>[^\s<{]|[“‘"(]<Name[ >]/g)
+      expect(loose, `${f}: put the punctuation inside <Name>`).toBeNull()
     }
   })
 

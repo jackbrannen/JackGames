@@ -1,6 +1,37 @@
 name = "jackgames"
 main = "worker/index.js"
 compatibility_date = "2024-12-01"
+# Kept on alongside the custom domains (Game Tester and the tests use it).
+workers_dev = true
+
+# games.jackbrannen.com is the platform; every old game subdomain points here
+# too and is redirected to its game (worker/redirect.js).
+routes = [
+  { pattern = "games.jackbrannen.com", custom_domain = true },
+  { pattern = "avalon.jackbrannen.com", custom_domain = true },
+  { pattern = "codenames.jackbrannen.com", custom_domain = true },
+  { pattern = "copycats.jackbrannen.com", custom_domain = true },
+  { pattern = "decrypto.jackbrannen.com", custom_domain = true },
+  { pattern = "drawful.jackbrannen.com", custom_domain = true },
+  { pattern = "exquisitecorpse.jackbrannen.com", custom_domain = true },
+  { pattern = "firsttoworst.jackbrannen.com", custom_domain = true },
+  { pattern = "fishbowl.jackbrannen.com", custom_domain = true },
+  { pattern = "gameofwhat.jackbrannen.com", custom_domain = true },
+  { pattern = "hearingvoices.jackbrannen.com", custom_domain = true },
+  { pattern = "mrwhite.jackbrannen.com", custom_domain = true },
+  { pattern = "nominations.jackbrannen.com", custom_domain = true },
+  { pattern = "overboard.jackbrannen.com", custom_domain = true },
+  { pattern = "reversecharades.jackbrannen.com", custom_domain = true },
+  { pattern = "samepage.jackbrannen.com", custom_domain = true },
+  { pattern = "secretphrase.jackbrannen.com", custom_domain = true },
+  { pattern = "soclover.jackbrannen.com", custom_domain = true },
+  { pattern = "soundboard.jackbrannen.com", custom_domain = true },
+  { pattern = "telestrations.jackbrannen.com", custom_domain = true },
+  { pattern = "thingsinrings.jackbrannen.com", custom_domain = true },
+  { pattern = "typecast.jackbrannen.com", custom_domain = true },
+  { pattern = "whatonearth.jackbrannen.com", custom_domain = true },
+  { pattern = "wordbirds.jackbrannen.com", custom_domain = true },
+]
 
 [assets]
 directory = "./dist"

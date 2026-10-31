@@ -1,6 +1,6 @@
 // Overboard in 4 browsers: writing, the shared drag board (live holds,
 // refusals, swaps), answering with reactions, the 50% end and the results.
-import { launch, finish, createRoom, joinAll, view, shot, button, waitFor, waitAll } from "./e2elib.js"
+import { launch, finish, createRoom, joinAll, view, shot, button, waitFor, waitAll, startGame } from "./e2elib.js"
 
 const env = await launch(["Ana", "Bo", "Cy", "Di"].map(username => ({ username })))
 const { phones, check } = env
@@ -26,7 +26,7 @@ const failed = await finish(env, async () => {
   const code = await createRoom("overboard")
   await joinAll(phones, "overboard", code)
   await shot(phones[0], "ob-01-lobby")
-  await button(phones[0], "Start game").click()
+  await startGame(phones[0])
   await waitAll(phones, () => window.__jgRoom.view.game?.phase === "writing")
   await shot(phones[0], "ob-02-writing")
   for (const [i, p] of phones.entries()) {

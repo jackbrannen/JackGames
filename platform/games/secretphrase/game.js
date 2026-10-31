@@ -167,6 +167,7 @@ export default {
 
   phases: {
     answering: {
+      waitingList: false,   // everyone acts together; nobody is "done"
       waitingAmong: g => [actor(g)],
       waitingOn: g => [actor(g)],
       needs: g => [actor(g)],

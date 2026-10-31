@@ -2,7 +2,7 @@
 // turning cards, a draft surviving a reload, solving together on one live
 // board (holds shown, two people moving cards), a second try with locked
 // cards, every board and the co-op end screen.
-import { launch, finish, createRoom, joinAll, view, shot, button, waitFor, waitAll } from "./e2elib.js"
+import { launch, finish, createRoom, joinAll, view, shot, button, waitFor, waitAll, startGame } from "./e2elib.js"
 
 const env = await launch([{ username: "Al" }, { username: "Bo" }, { username: "Cy" }])
 const { phones, check } = env
@@ -56,7 +56,7 @@ async function solve(solvers, key, wrong = []) {
 const failed = await finish(env, async () => {
   const code = await createRoom("soclover")
   await joinAll(phones, "soclover", code)
-  await button(phones[0], "Start game").click()
+  await startGame(phones[0])
   await waitAll(phones, () => window.__jgRoom.view.game?.phase === "writing")
 
   for (const [n, p] of phones.entries()) {
@@ -65,13 +65,25 @@ const failed = await finish(env, async () => {
       await p.page.locator('[data-cslot="1"] [data-testid="rotate"]').click()
       await shot(p, "sc-01-arranging")
       // The draft survives a reload.
-      await p.page.getByLabel("Top clue").fill("zzkeep")
+      const top = p.page.getByTestId("clue-input").first()
+      await top.fill("zzkeep")
       await p.page.reload()
-      await p.page.getByLabel("Top clue").waitFor()
-      check("a half-made board survives a reload", (await p.page.getByLabel("Top clue").inputValue()) === "zzkeep" && (await p.page.locator("[data-cslot] [data-card]").count()) === 4)
+      await p.page.getByTestId("clue-input").first().waitFor()
+      check("a half-made board survives a reload", (await p.page.getByTestId("clue-input").first().inputValue()) === "zzkeep" && (await p.page.locator("[data-cslot] [data-card]").count()) === 4)
     }
-    for (const [i, leaf] of ["Top", "Right", "Bottom", "Left"].entries()) await p.page.getByLabel(`${leaf} clue`).fill(`zz${p.username}${i}`)
-    if (n === 0) await shot(p, "sc-02-clued")
+    for (let i = 0; i < 4; i++) await p.page.getByTestId("clue-input").nth(i).fill(`zz${p.username}${i}`)
+    if (n === 0) {
+      await shot(p, "sc-02-clued")
+      // Turning the whole board moves the clues round with it, and back.
+      const before = await p.page.getByTestId("clue-input").first().inputValue()
+      await button(p, "↻ Turn board").click()
+      await p.page.waitForTimeout(700)
+      await shot(p, "sc-02b-turned")
+      const after = await p.page.getByTestId("clue-input").first().inputValue()
+      check("turning the board shows another leaf's clue on top", after !== before, `${before} → ${after}`)
+      for (let t = 0; t < 3; t++) { await button(p, "↻ Turn board").click(); await p.page.waitForTimeout(600) }
+      check("four turns bring it back", (await p.page.getByTestId("clue-input").first().inputValue()) === before)
+    }
     await button(p, "Submit my board").click()
   }
   await waitAll(phones, () => window.__jgRoom.view.game?.phase === "guessing")
@@ -89,23 +101,31 @@ const failed = await finish(env, async () => {
       await drag(solvers[0], "[data-cpool] [data-card]", '[data-cslot="0"]', { release: false })
       await solvers[1].page.getByText("Al has it").or(solvers[1].page.getByText(`${solvers[0].username} has it`)).first().waitFor({ timeout: 4000 })
       check("everyone sees who's holding a card", true)
+      // It glides there live: the other phone shows it over the slot it's being dragged to.
+      await solvers[1].page.waitForTimeout(900)
+      const ghost = await solvers[1].page.getByTestId("remote-card").boundingBox()
+      const slot = await solvers[1].page.locator('[data-cslot="0"]').boundingBox()
+      const cx = ghost.x + ghost.width / 2, cy = ghost.y + ghost.height / 2
+      check("the held card follows the finger on the other phones", cx > slot.x && cx < slot.x + slot.width && cy > slot.y && cy < slot.y + slot.height, `${Math.round(cx)},${Math.round(cy)} vs slot ${Math.round(slot.x)},${Math.round(slot.y)}`)
       await shot(solvers[1], "sc-03-someone-holding")
       await solvers[0].page.mouse.up()
       await waitFor(solvers[0], () => !!window.__jgRoom.view.game.board.slots[0])
       await solve(solvers, key, [3])
       await shot(solvers[0], "sc-04-solving")
       await shot(author, "sc-05-author-watching")
-      await button(solvers[1], "Submit").click()
+      await button(solvers[1], "Ready").click()
+      check("one Ready isn't enough", (await g(phones[0])).phase === "guessing")
+      await button(solvers[0], "Ready").click()
       await waitAll(phones, () => window.__jgRoom.view.game.phase === "scored")
       await shot(solvers[0], "sc-06-scored")
       check("three right on the first try", (await g(author)).board.correct.filter(Boolean).length === 3)
       await button(solvers[0], "Try again").click()
       await waitAll(phones, () => window.__jgRoom.view.game.phase === "guessing")
       await solve(solvers, key)
-      await button(solvers[0], "Submit second try").click()
+      for (const p of solvers) await button(p, "Ready (second try)").click()
     } else {
       await solve(solvers, key)
-      await button(solvers[0], "Submit").click()
+      for (const p of solvers) await button(p, "Ready").click()
     }
     await waitAll(phones, () => window.__jgRoom.view.game.phase === "complete")
     if (b === 0) {

@@ -1,5 +1,6 @@
 // "Play something else": pick any game on the platform. The room makes the
-// new room and moves everyone there, already joined (SPEC 9.3.3).
+// new room and moves everyone there, already joined (SPEC 9.3.3). From the
+// end screen, half of the other players have to say yes first.
 import { useState } from "react"
 import { GAMES } from "../../games/index.js"
 import { useRoomCtx } from "../room/RoomContext.js"
@@ -11,7 +12,11 @@ export default function Picker({ onClose }) {
   const [busy, setBusy] = useState(null)
   async function pick(id) {
     setBusy(id)
-    try { await act("pickGame", { gameId: id }) } catch (e) { toast(e.message); setBusy(null) }
+    try {
+      await act("pickGame", { gameId: id })
+      // From the end screen this asks the others first: the vote takes over.
+      onClose?.()
+    } catch (e) { toast(e.message); setBusy(null) }
   }
   return (
     <div data-testid="picker" onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.92)", zIndex: 240, overflowY: "auto" }}>

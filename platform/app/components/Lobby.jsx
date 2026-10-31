@@ -46,9 +46,9 @@ export default function Lobby() {
   const [panel, setPanel] = useState(null)
   const autoJoined = useRef(false)
 
-  const teams = teamsOf(def)
+  const teams = teamsOf(def, view.settings)
   const active = view.players.filter(p => !p.left)
-  const problem = startProblem(def, active, view.lobby)
+  const problem = startProblem(def, active, view.lobby, view.settings)
   const LobbySlot = screens.LobbySlot
   const needNames = !profile?.firstName || !profile?.lastName || !!filler
   const canJoin = !!name.trim() && !!first.trim() && !!last.trim() && !joining && connected
@@ -107,7 +107,7 @@ export default function Lobby() {
       <div style={{ width: 8, height: 8, borderRadius: "50%", flexShrink: 0, background: p.presence === "here" ? GREEN : `rgba(${theme.inkRgb},0.25)` }} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontSize: FONT_SIZE.sectionHeader, fontWeight: FONT_WEIGHT.bold, overflow: "hidden", textOverflow: "ellipsis" }}>
-          {p.name}{p.id === view.me && <span style={{ fontSize: FONT_SIZE.min, opacity: OPACITY.muted, marginLeft: 6 }}>you</span>}
+          {p.name}
         </div>
         {screens.lobbyTag?.(view, p) && <div data-testid="lobby-tag" style={{ fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.heavy }}>{screens.lobbyTag(view, p)}</div>}
         {p.presence === "away" && <div style={{ fontSize: FONT_SIZE.min, fontStyle: "italic", opacity: OPACITY.muted }}>stepped away</div>}
@@ -120,6 +120,9 @@ export default function Lobby() {
   )
 
   const myTeam = me && teams.find(t => t.key === me.team)
+  // Outside the sides (the Things in Rings Knower): no side to pick.
+  const exempt = new Set(def.teamExempt?.(view.lobby) ?? [])
+  const meExempt = !!me && exempt.has(me.id)
   const codeWords = splitCode(view.code)
 
   return (
@@ -189,7 +192,7 @@ export default function Lobby() {
                 <div key={t.key} style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ background: colorOf(t.key), color: "white", padding: 8, fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.heavy }}>{t.label}</div>
                   <div style={{ display: "flex", flexDirection: "column", gap: GAP.card, marginTop: GAP.card }}>
-                    {active.filter(p => p.team === t.key).map(playerRow)}
+                    {active.filter(p => p.team === t.key && !exempt.has(p.id)).map(playerRow)}
                   </div>
                 </div>
               ))}
@@ -197,11 +200,11 @@ export default function Lobby() {
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: GAP.card }}>{active.map(playerRow)}</div>
           )}
-          {teams.length > 0 && active.some(p => !teams.some(t => t.key === p.team)) && (
+          {teams.length > 0 && active.some(p => exempt.has(p.id) || !teams.some(t => t.key === p.team)) && (
             <div style={{ marginTop: 12 }}>
-              <div style={{ fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.heavy, opacity: OPACITY.muted, marginBottom: 6 }}>No side yet</div>
+              <div style={{ fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.heavy, opacity: OPACITY.muted, marginBottom: 6 }}>{active.some(p => !exempt.has(p.id) && !teams.some(t => t.key === p.team)) ? "No side yet" : "Not on a side"}</div>
               <div style={{ display: "flex", flexDirection: "column", gap: GAP.card }}>
-                {active.filter(p => !teams.some(t => t.key === p.team)).map(playerRow)}
+                {active.filter(p => exempt.has(p.id) || !teams.some(t => t.key === p.team)).map(playerRow)}
               </div>
             </div>
           )}
@@ -213,7 +216,7 @@ export default function Lobby() {
 
         <div style={{ padding: `${SPACE.xl}px ${SIDE}px 0`, display: "flex", flexDirection: "column", gap: 8 }}>
           {/* Your side: a full-width bar in its color, and one switch button */}
-          {me && teams.length > 0 && (myTeam
+          {me && teams.length > 0 && !meExempt && (myTeam
             ? (
               <>
                 <div data-testid="my-team" style={{ background: colorOf(myTeam.key), color: "white", padding: "14px 16px", fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.black }}>
@@ -240,27 +243,28 @@ export default function Lobby() {
           </p>
           {me && (
             <button onClick={() => setLeaving(true)}
-              style={{ background: "transparent", color: theme.ink, opacity: OPACITY.muted, fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.bold, padding: "10px 0", textAlign: "left" }}>
+              style={{ alignSelf: "flex-start", background: "transparent", color: theme.ink, border: `2px solid rgba(${theme.inkRgb},0.65)`, fontSize: FONT_SIZE.note, fontWeight: FONT_WEIGHT.heavy, padding: "12px 18px" }}>
               Leave game
             </button>
           )}
         </div>
       </div>
 
-      <Footer>
-        {view.preparing
-          ? <FooterText>Setting up the game…</FooterText>
-          : def.autoStart
-            ? <FooterText>{problem ? "Starts as soon as everything's set" : "Starting…"}</FooterText>
-          : me
-            ? <FooterButton onClick={() => act("start")} disabled={!!problem}>Start game</FooterButton>
-            : <FooterText>Join to play</FooterText>}
-      </Footer>
+      {/* No footer (and no menu) until you've joined. */}
+      {me && (
+        <Footer>
+          {/* A lobby step's own action (I'm ready) comes first: never a grayed-out Start beside it. */}
+          {view.preparing
+            ? <FooterText>Setting up the game…</FooterText>
+            : screens.lobbyFooter?.(view, me) ?? (def.autoStart
+              ? <FooterText>{problem ? "Starts as soon as everything's set" : "Starting…"}</FooterText>
+              : <FooterButton onClick={() => act("requestConfirm", { kind: "start" })} disabled={!!problem}>Start game</FooterButton>)}
+        </Footer>
+      )}
 
       {panel === "rules" && (
-        <Modal theme={theme} onClose={() => setPanel(null)} title="How to play" zIndex={200}>
+        <Modal theme={theme} onClose={() => setPanel(null)} title="How to play" zIndex={200} footer={<button onClick={() => setPanel(null)} style={modalStyle.cancel(theme.dark)}>Got it</button>}>
           <RulesList gameId={def.id} />
-          <button onClick={() => setPanel(null)} style={modalStyle.cancel(theme.dark)}>Got it</button>
         </Modal>
       )}
       {panel === "settings" && <SettingsModal onClose={() => setPanel(null)} />}

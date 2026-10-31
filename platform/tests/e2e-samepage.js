@@ -1,5 +1,5 @@
 // Same Page in 3 browsers: settings, a full round, the timer, the end screen.
-import { launch, finish, createRoom, joinAll, view, shot, button, waitFor, waitAll, gamePhase } from "./e2elib.js"
+import { launch, finish, createRoom, joinAll, view, shot, button, waitFor, waitAll, gamePhase, startGame } from "./e2elib.js"
 
 const env = await launch([{ username: "Ana" }, { username: "Bo" }, { username: "Cy" }])
 const { phones, check } = env
@@ -24,7 +24,7 @@ const failed = await finish(env, async () => {
   const after = (await view(cy)).settings
   check("Bo's save keeps Ana's change made while Bo's pop-up was open", after.rounds === 4 && after.target === 3, `rounds ${after.rounds}, target ${after.target}`)
 
-  await button(ana, "Start game").click()
+  await startGame(ana)
   await waitAll(phones, () => window.__jgRoom.view.game?.phase === "answering")
   await shot(bo, "sp-02-answering")
   for (const [i, p] of phones.entries()) {

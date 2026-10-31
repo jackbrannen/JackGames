@@ -1,6 +1,7 @@
 // The race: cards on the table. Anyone calls Round done and picks the
 // winner. Either player can ask for new letters; the other has to agree.
 import { useState } from "react"
+import { Name } from "../../../app/components/kit.jsx"
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
 import Screen from "../../../app/components/Screen.jsx"
 import FooterButton from "../../../app/components/FooterButton.jsx"
@@ -45,7 +46,7 @@ export default function Cards() {
         </Modal>
       )}
       {theyAsked && (
-        <Modal theme={theme} title={`${nameOf(g.redealBy)} wants new letters. Agree?`} zIndex={150}>
+        <Modal theme={theme} title={<><Name color={theme.accent}>{nameOf(g.redealBy)}</Name> wants new letters. Agree?</>} zIndex={150}>
           <ModalButtons theme={theme} cancelLabel="Keep these letters" onCancel={() => run("answerNewLetters", { accept: false })}
             actions={[{ label: "Agree to new letters", disabled: busy, onClick: () => run("answerNewLetters", { accept: true }) }]} />
         </Modal>

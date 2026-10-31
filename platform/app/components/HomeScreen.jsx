@@ -14,6 +14,13 @@ export async function createRoom(gameId, isDummy = false) {
   return data.code
 }
 
+// The title never breaks inside a word: each line shrinks until its
+// longest line fits the screen (a heavy letter is about 0.62em wide).
+function titleSize(lines) {
+  const longest = Math.max(...lines.map(l => l.length))
+  return `min(96px, 16vw, calc((100vw - 48px) / ${(longest * 0.62).toFixed(2)}))`
+}
+
 export default function HomeScreen({ def }) {
   const t = def.theme
   const [creating, setCreating] = useState(null)
@@ -40,10 +47,10 @@ export default function HomeScreen({ def }) {
 
   return (
     <div style={{ minHeight: "100dvh", background: t.bg, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "40px 24px" }}>
-      <h1 style={{ fontSize: "clamp(52px, 16vw, 96px)", fontWeight: 900, color: t.ink, letterSpacing: "-2px", lineHeight: 0.9, textAlign: "center", marginBottom: 12 }}>
+      <h1 style={{ fontSize: titleSize(def.title), fontWeight: 900, color: t.ink, letterSpacing: "-2px", lineHeight: 0.95, textAlign: "center", marginBottom: 20, whiteSpace: "nowrap" }}>
         {def.title.map((line, i) => <span key={i}>{line}{i < def.title.length - 1 && <br />}</span>)}
       </h1>
-      <p style={{ color: muted, fontSize: 14, fontWeight: 700, textAlign: "center", marginBottom: 56 }}>{def.tagline}</p>
+      <p style={{ color: muted, fontSize: 14, fontWeight: 700, textAlign: "center", marginBottom: 56, maxWidth: 400, textWrap: "balance" }}>{def.tagline}</p>
       <div style={{ width: "100%", maxWidth: 400, display: "flex", flexDirection: "column", gap: 8 }}>
         <button onClick={() => create(false)} disabled={!!creating}
           style={{ background: t.btn, color: t.btnText, fontSize: 22, fontWeight: 900, padding: "22px 40px", width: "100%" }}>

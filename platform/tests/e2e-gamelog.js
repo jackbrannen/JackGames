@@ -1,8 +1,9 @@
 // The hub's game log in 3 browsers plus Jack's: a game is logged when it
-// starts, a Dummy Game never is, and only Jack sees View logs.
-import { launch, finish, createRoom, joinAll, shot, button, waitFor, waitAll, phone, BASE } from "./e2elib.js"
+// starts, a Dummy Game never is, only Jack sees View logs, and test players
+// (Bo Test, Cy Test) never show in it.
+import { launch, finish, createRoom, joinAll, shot, button, waitFor, waitAll, phone, BASE, startGame } from "./e2elib.js"
 
-const env = await launch([{ username: "Ana" }, { username: "Bo" }, { username: "Cy" }])
+const env = await launch([{ username: "Ana", lastName: "Lopez" }, { username: "Bo" }, { username: "Cy" }])
 const { browser, phones, check } = env
 const [ana] = phones
 const logged = async () => (await (await fetch(`${BASE}/api/logs`)).json()).items
@@ -12,7 +13,7 @@ const failed = await finish(env, async () => {
   const code = await createRoom("samepage")
   await joinAll(phones, "samepage", code)
   check("a game isn't logged before it starts", !(await logged()).some(e => e.code === code))
-  await button(ana, "Start game").click()
+  await startGame(ana)
   await waitAll(phones, () => window.__jgRoom.view.phase === "playing")
   const entry = (await logged()).find(e => e.code === code)
   check("a started game is logged with everyone seated",
@@ -28,7 +29,7 @@ const failed = await finish(env, async () => {
     await p.page.goto(`${BASE}/samepage/${dummy}`)
     await waitFor(p, () => !!window.__jgRoom?.view?.me)
   }
-  await button(ana, "Start game").click()
+  await startGame(ana)
   await waitAll(phones, () => window.__jgRoom.view.phase === "playing")
   check("a started Dummy Game is never logged", !(await logged()).some(e => e.code === dummy))
 
@@ -40,13 +41,16 @@ const failed = await finish(env, async () => {
   await button(jack, "View logs").click()
   await jack.page.getByTestId("log-person").first().waitFor()
   await shot(jack, "log-01-by-player")
-  check("By player lists Ana's Same Page game", await jack.page.getByTestId("log-person").filter({ hasText: "Ana Test" }).filter({ hasText: "Same Page" }).count() > 0)
+  check("By player lists Ana's Same Page game", await jack.page.getByTestId("log-person").filter({ hasText: "Ana Lopez" }).filter({ hasText: "Same Page" }).count() > 0)
   await button(jack, "By session").click()
   await jack.page.getByTestId("log-session").first().waitFor()
   await shot(jack, "log-02-by-session")
   const text = await jack.page.getByTestId("game-log").innerText()
   check("By session shows the real game", text.includes(code))
   check("By session never shows the Dummy Game", !text.includes(dummy))
+  check("test players are hidden from the logs", !/Bo Test|Cy Test|Test agents/i.test(text))
+  await button(jack, "By player").click()
+  check("test players are hidden from By player", (await jack.page.getByTestId("log-person").filter({ hasText: /Bo Test|Cy Test/ }).count()) === 0)
   await jack.context.close()
 })
 process.exit(failed ? 1 : 0)

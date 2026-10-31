@@ -18,7 +18,7 @@ export function StatusBar({ label, right }) {
   const { theme } = useRoomCtx()
   return (
     <div data-testid="status-bar" style={{ position: "sticky", top: 0, zIndex: 40, padding: `14px ${SIDE}px`, background: theme.status ?? theme.dark, display: "flex", alignItems: "center", gap: 12, color: theme.statusInk ?? "white" }}>
-      <div style={{ flex: 1, minWidth: 0, fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.heavy, textTransform: "uppercase", letterSpacing: "0.12em", opacity: OPACITY.normal, lineHeight: 1.4 }}>{label}</div>
+      <div style={{ flex: 1, minWidth: 0, fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.heavy, textTransform: "uppercase", letterSpacing: "0.12em", opacity: OPACITY.normal, lineHeight: 1.4, overflowWrap: "anywhere" }}>{label}</div>
       {right && (
         <div data-testid="status-score" style={{ maxWidth: "60%", display: "flex", flexWrap: "wrap", justifyContent: "flex-end", alignItems: "center", gap: 6, fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.black }}>
           {right}

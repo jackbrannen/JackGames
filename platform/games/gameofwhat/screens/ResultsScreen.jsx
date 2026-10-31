@@ -15,7 +15,7 @@ export default function ResultsScreen() {
   const lastQuestion = g.qi + 1 >= g.total
   const ready = view.gate?.readyIds.includes(view.me)
   const footer = !me ? null : ready
-    ? <FooterText>You're in. Waiting for the others.</FooterText>
+    ? <FooterText>Waiting for the others.</FooterText>
     : <FooterButton onClick={() => act("ready")}>{lastQuestion ? "Show the winner" : "Next question"}</FooterButton>
   const scores = rankRows(view.players.filter(p => !p.left).map(p => ({ id: p.id, name: p.name, score: g.scores[p.id] ?? 0, likeCount: g.likeTotals[p.id] ?? 0 })))
 

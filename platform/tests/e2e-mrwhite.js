@@ -1,6 +1,6 @@
 // Mr. White in 5 browsers: Claude deals the words, statements, an innocent
 // eliminated, then Mr. White caught and guessing.
-import { launch, finish, createRoom, joinAll, view, shot, button, waitFor, waitAll, gamePhase } from "./e2elib.js"
+import { launch, finish, createRoom, joinAll, view, shot, button, waitFor, waitAll, gamePhase, startGame } from "./e2elib.js"
 
 const env = await launch(["Ana", "Bo", "Cy", "Di", "Ed"].map(username => ({ username })))
 const { phones, check } = env
@@ -8,7 +8,7 @@ const { phones, check } = env
 const failed = await finish(env, async () => {
   const code = await createRoom("mrwhite")
   await joinAll(phones, "mrwhite", code)
-  await button(phones[0], "Start game").click()
+  await startGame(phones[0])
   await waitAll(phones, () => window.__jgRoom.view.game?.phase === "statements")
   const views = await Promise.all(phones.map(view))
   const words = views.map(v => v.game.myWord)

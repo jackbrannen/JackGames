@@ -13,7 +13,7 @@ export default function Result() {
   const ready = view.gate?.readyIds.includes(view.me)
   const last = g.ti + 1 >= g.total
   const footer = !view.me ? null : ready
-    ? <FooterText>You're in. Waiting for the others.</FooterText>
+    ? <FooterText>Waiting for the others.</FooterText>
     : <FooterButton onClick={() => act("ready")}>{last ? "See the final score" : "Next turn"}</FooterButton>
   return (
     <Page footer={footer}>

@@ -23,6 +23,7 @@ export default function Selections({
   options = [], selectedId = null, onSelect, onDeselect, disabled = false,
   mineLabel = "Your answer: you can't vote for yourself",
   likes = null, // { counts: { [id]: n }, mine: Set, onToggle(id) }
+  tags = null,  // { [id]: "2 votes" }, a small note after an option's text
 }) {
   const { theme } = useRoomCtx()
   const [flashId, setFlashId] = useState(null)
@@ -48,7 +49,7 @@ export default function Selections({
           <div key={opt.id}>
             <div style={{ display: "flex", alignItems: "stretch", gap: 8 }}>
               <div style={{ flex: 1, minWidth: 0, display: "flex", opacity: opt.isMine ? OPACITY.muted : 1 }}>
-                <PickRow selected={selectedId === opt.id} onClick={() => tap(opt)} disabled={disabled && !opt.isMine} tag={opt.isMine ? "your answer" : null}>
+                <PickRow selected={selectedId === opt.id} onClick={() => tap(opt)} disabled={disabled && !opt.isMine} tag={[opt.isMine && "your answer", tags?.[opt.id]].filter(Boolean).join(" · ") || null}>
                   {opt.text}
                 </PickRow>
               </div>

@@ -4,6 +4,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
     <title>Jack Games</title>
+    <script>
+      // An old game subdomain (wordbirds.jackbrannen.com) goes to that game here
+      // (worker/index.js does the same for every other path).
+      (function () {
+        var m = location.hostname.match(/^([a-z]+)\.jackbrannen\.com$/)
+        if (m && m[1] !== "games") location.replace("https://games.jackbrannen.com/" + m[1])
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

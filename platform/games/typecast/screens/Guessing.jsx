@@ -4,7 +4,7 @@
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
 import FooterButton from "../../../app/components/FooterButton.jsx"
 import DragBoard from "../../../app/components/DragBoard.jsx"
-import { Title, Box } from "../../../app/components/kit.jsx"
+import { Title, Box, Name } from "../../../app/components/kit.jsx"
 import { Page, CREAM, INK, chipsFor, chipOf, useNameFor, guessLabel } from "./parts.jsx"
 
 export default function Guessing() {
@@ -25,7 +25,7 @@ export default function Guessing() {
   return (
     <Page label={guessLabel(g)} footer={footer}>
       <Title note={isCaster ? "Your picks stay hidden until everyone is ready." : "Work together: everyone moves the same words."}>
-        {isCaster ? "Your words: watch the group guess" : `Match the words the way ${nameOf(g.caster)} did`}
+        {isCaster ? "Your words: watch the group guess" : <>Match the words the way <Name>{nameOf(g.caster)}</Name> did</>}
       </Title>
       {g.changed && <Box kind="secret" mb={16}><b>The board changed.</b> Take another look.</Box>}
       <DragBoard id={`guess${g.gi}`} chips={chipsFor(g.pool)} slotBg={CREAM} slotInk={INK} editable={!!me && !isCaster} emptyTray="Every word is placed"

@@ -1,7 +1,7 @@
 // The phrase is out: everyone votes on whether the official guess was
 // right. Votes can change until one side wins; an exact split is Correct.
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
-import { Title, PickRow, PickList } from "../../../app/components/kit.jsx"
+import { Title, PickRow, PickList, Name } from "../../../app/components/kit.jsx"
 import { FooterText } from "../../../app/components/Footer.jsx"
 import { Page, Phrase, VoteTracker } from "./parts.jsx"
 
@@ -13,7 +13,7 @@ export default function Confirm() {
   const footer = view.me ? <FooterText>{mine === undefined ? "Vote above" : "Tap the other one to change your vote"}</FooterText> : null
   return (
     <Page footer={footer}>
-      <Title note={`Vote based on what ${nameOf(g.turn.guesser)} said out loud.`}>Did they guess the phrase?</Title>
+      <Title note={<>Vote based on what <Name>{nameOf(g.turn.guesser)}</Name> said out loud.</>}>Did they guess the phrase?</Title>
       <Phrase kind="reveal" />
       {view.me && (
         <PickList mb={24}>

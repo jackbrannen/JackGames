@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest"
 import { seatedRoom } from "../../tests/harness.js"
-import { ZONES } from "./game.js"
+import TIR, { ZONES } from "./game.js"
+import { startProblem } from "../../worker/room/lobbyRules.js"
 
 const g = c => c.view.game
 const state = players => players[0].core.s.game
@@ -110,9 +111,9 @@ describe("the lobby", () => {
   })
 
   it("puts the starter words on the board", () => {
-    const room = start(2, 2, { prefill: [["A", "apple"], ["OUTSIDE", "rock"], ["NA", "zebra"]] })
+    const room = start(2, 2, { prefill: [["A", "apple"], ["OUTSIDE", "rock"]] })
     const placed = state(room.players).cards.filter(c => c.zone)
-    expect(placed.map(c => [c.zone, c.text])).toEqual([["A", "apple"], ["OUTSIDE", "rock"], ["NA", "zebra"]])
+    expect(placed.map(c => [c.zone, c.text])).toEqual([["A", "apple"], ["OUTSIDE", "rock"]])
     expect(room.knower.act("addPrefill", { zone: "A", text: "x" }).error).toBe("That can't be done right now.")
   })
 })
@@ -161,7 +162,7 @@ describe("a turn", () => {
     expect(waiting.act("select", { card, zone: "A" }).error).toBe("It's not your team's turn.")
     expect(activePlayer(room).act("select", { card, zone: "AB" }).ok).toBe(true)
     expect(g(waiting).sel).toMatchObject({ card, zone: "AB" })
-    expect(activePlayer(room).act("guess", { card, zone: "NA" }).error).toBe("Only the Knower can use N/A.")
+    expect(activePlayer(room).act("guess", { card, zone: "NA" }).error).toBe("Pick a zone.")
     expect(activePlayer(room).act("guess", { card, zone: "AB" }).ok).toBe(true)
     expect(activePlayer(room).act("resolve", { zone: "AB" }).error).toBe("Only the Knower can do that.")
     expect(room.knower.act("resolve", { zone: "AB" }).ok).toBe(true)
@@ -201,14 +202,19 @@ describe("a turn", () => {
     expect(state(room.players).attempt).toBe(1)
   })
 
-  it("N/A gives a new word with no penalty, and the team goes again", () => {
+  it("has no N/A: the Knower must pick a real zone", () => {
     const room = start()
-    const team = state(room.players).active
-    const before = handOf(room, team).length
-    play(room, "A", "NA")
-    expect(handOf(room, team)).toHaveLength(before)
-    expect(state(room.players).active).toBe(team)
-    expect(state(room.players).decision).toBe(false)
+    const s = state(room.players)
+    const card = handOf(room, s.active)[0].id
+    activePlayer(room).act("guess", { card, zone: "A" })
+    expect(room.knower.act("resolve", { zone: "NA" }).error).toBe("Pick a zone.")
+  })
+
+  it("never makes the Knower pick a side", () => {
+    const players = [{ id: "k", name: "Kai", team: null }, { id: "a", name: "A", team: "boys" }, { id: "b", name: "B", team: "girls" }]
+    const lobby = { knower: "k", ready: true }
+    expect(startProblem(TIR, players, lobby, {})).toBe(null)
+    expect(startProblem(TIR, players, { knower: "a", ready: true }, {})).toBe("Kai needs to pick a side.")
   })
 })
 
@@ -347,7 +353,7 @@ describe("fuzz and duplicates", () => {
       const room = setUp(lobby())
       const twice = (c, a, args) => { for (let i = 0; i < times; i++) c.act(a, args) }
       room.teamPlayers.forEach((c, i) => twice(c, "submitWords", { words: [1, 2, 3, 4, 5].map(n => `w${i}-${n}`) }))
-      for (const [zone, actual, go] of [["A", "A", true], ["B", "C", null], ["AB", "NA", null], ["C", "C", false]]) {
+      for (const [zone, actual, go] of [["A", "A", true], ["B", "C", null], ["AB", "BC", null], ["C", "C", false]]) {
         const s = state(room.players)
         const card = handOf(room, s.active)[0].id
         twice(activePlayer(room), "guess", { card, zone })

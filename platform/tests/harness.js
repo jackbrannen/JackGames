@@ -1,6 +1,7 @@
 // Drives RoomCore the way the Durable Object does, with fake phones and a
 // fake clock, so whole games run in milliseconds.
 import { RoomCore, newRoomState } from "../worker/room/core.js"
+import { TEAM_SETS } from "../worker/room/lobbyRules.js"
 
 export class Sim {
   constructor({ gameId = "wordbirds", seed = 1, isDummy = false } = {}) {
@@ -15,6 +16,8 @@ export class Sim {
     this.holdPrepare = false
     this.heldPrepares = []
     this.logs = []
+    this.records = []
+    this.images = new Map()
     this.room = this.makeRoom("FIRSTROOM", { gameId, seed, isDummy })
   }
 
@@ -32,6 +35,9 @@ export class Sim {
       if (c) c.receive(JSON.parse(JSON.stringify(msg)))
     }
     if (fx.log) this.logs.push(fx.log)
+    for (const r of fx.records) this.records.push(r)
+    if (fx.clearImages) this.images.clear()
+    for (const [id, data] of fx.images) this.images.set(id, data)
     if (fx.destroy) {
       for (const [code, r] of this.rooms) if (r === core) this.rooms.delete(code)
       return
@@ -183,13 +189,14 @@ export function joinedRoom(gameId, n, opts = {}) {
 }
 
 // A seated room: `boys` and `girls` players, all connected and joined.
-export function seatedRoom(boys, girls, opts = {}) {
+export function seatedRoom(boys, girls, { teams = "boysGirls", ...opts } = {}) {
+  const [one, two] = TEAM_SETS[teams].map(t => t.key)
   const sim = new Sim(opts)
   const players = []
   for (let i = 0; i < boys; i++) players.push(sim.client(profile(`B${i + 1}`)).connect())
   for (let i = 0; i < girls; i++) players.push(sim.client(profile(`G${i + 1}`)).connect())
   players.forEach((c, i) => {
-    const r = c.join(i < boys ? "boys" : "girls")
+    const r = c.join(i < boys ? one : two)
     if (!r.ok) throw new Error(r.error)
   })
   return { sim, players }

@@ -24,7 +24,7 @@ export function Reveal() {
     footer = isOut(view)
       ? <FooterText>Waiting for the group…</FooterText>
       : ready
-        ? <FooterText>You're in. Waiting for the others.</FooterText>
+        ? <FooterText>Waiting for the others.</FooterText>
         : <FooterButton onClick={() => act("ready")}>Next round</FooterButton>
   }
   return (

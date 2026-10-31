@@ -98,7 +98,7 @@ export default function Answering() {
             {header && <div style={{ margin: i === 0 ? "0 0 12px" : "28px 0 12px" }}><DepthTag depth={c.depth} /></div>}
             <div data-testid="card" style={{ background: theme.mid, borderLeft: `5px solid ${t.onDark}`, padding: "18px 18px 10px", marginBottom: 10 }}>
               <div style={{ fontSize: FONT_SIZE.note, fontWeight: FONT_WEIGHT.black, color: t.onDark, marginBottom: 8 }}>
-                {nameOf(c.answerer)}{c.answerer === view.me && <span style={{ opacity: OPACITY.moderate, fontWeight: FONT_WEIGHT.bold }}> · you</span>}
+                {nameOf(c.answerer)}
               </div>
               <div style={{ fontSize: FONT_SIZE.heading + 2, fontWeight: FONT_WEIGHT.heavy, lineHeight: 1.35, marginBottom: 14, overflowWrap: "anywhere" }}>{c.question}</div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>

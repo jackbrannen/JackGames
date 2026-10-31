@@ -24,10 +24,14 @@ export function useTeamColor() {
   return key => teamColor(def, theme, key)
 }
 
+// A word and a zone are the same size of chip, so "leverage in the Blue
+// zone" reads as two matching pieces.
+export const CHIP = { display: "inline-block", padding: "6px 10px", fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.heavy, lineHeight: 1.3 }
+
 // "Gold zone" on the zone's own color.
 export function ZoneChip({ zone, label }) {
   return (
-    <span style={{ background: ZONE_COLORS[zone], color: zoneInk(zone), padding: "2px 8px", fontWeight: FONT_WEIGHT.black, whiteSpace: "nowrap" }}>
+    <span data-testid="zone-chip" style={{ ...CHIP, background: ZONE_COLORS[zone], color: zoneInk(zone), whiteSpace: "nowrap" }}>
       {label ?? zoneTitle(zone)}
     </span>
   )
@@ -36,8 +40,9 @@ export function ZoneChip({ zone, label }) {
 export function WordChip({ children, selected = false, onClick, muted = false, testId = "word" }) {
   const { theme } = useRoomCtx()
   const style = {
+    ...CHIP,
     background: selected ? theme.btn : muted ? theme.mid : "#D9E2D5", color: selected ? theme.btnText : muted ? "#FFFFFF" : DARK_TEXT,
-    padding: "7px 12px", fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.heavy, cursor: onClick ? "pointer" : "default", overflowWrap: "anywhere", textAlign: "left",
+    cursor: onClick ? "pointer" : "default", overflowWrap: "anywhere", textAlign: "left",
   }
   return onClick
     ? <button data-testid={testId} aria-pressed={selected} onClick={onClick} style={style}>{children}</button>
@@ -84,7 +89,7 @@ export function ZonePanel({ zone, cards, texts, textLabel }) {
   )
 }
 
-// The diagram, an N/A button under it, and the panel for the chosen zone.
+// The diagram and the panel for the chosen zone.
 // `selected`/`onTap` let a screen own the selection; otherwise taps only
 // inspect, on this phone.
 export function Board({ cards, texts, textLabel = "Hints", selected, onTap, full = false, disabled = false }) {
@@ -92,17 +97,10 @@ export function Board({ cards, texts, textLabel = "Hints", selected, onTap, full
   const [inspect, setInspect] = useState(null)
   const zone = selected !== undefined ? selected : inspect
   const tap = onTap ?? (z => setInspect(prev => (prev === z ? null : z)))
-  const na = cards.filter(c => c.zone === "NA").length
   return (
     <>
       <div style={{ margin: full ? "0 auto 8px" : `0 -${SIDE}px 8px`, maxWidth: full ? 320 : undefined }}>
         <Venn onZoneTap={disabled ? undefined : tap} selectedZone={zone} zoneWords={zoneWords(cards)} full={full} disabled={disabled} />
-      </div>
-      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 12 }}>
-        <button data-testid="zone-NA" onClick={() => !disabled && tap("NA")} aria-pressed={zone === "NA"}
-          style={{ background: ZONE_COLORS.NA, color: DARK_TEXT, padding: "8px 14px", fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.heavy, outline: zone === "NA" ? `3px solid ${theme.btn}` : "none" }}>
-          N/A · {na}
-        </button>
       </div>
       <ZonePanel zone={zone} cards={cards} texts={texts} textLabel={textLabel} />
     </>
@@ -123,12 +121,12 @@ export function RingList({ texts }) {
 }
 
 // Status bar: the round, and how many words each team still holds.
-export function Page({ footer, footerH, turn, children }) {
+export function Page({ footer, footerH, turn, board, children }) {
   const { view } = useRoomCtx()
   const color = useTeamColor()
   const g = view.game
   const left = team => g.cards.filter(c => c.owner === team && !c.zone).length
   const right = g.phase === "writing" ? null : ["boys", "girls"].map(k => <ScoreChip key={k} color={color(k)}>{TEAM_LABEL[k]} {left(k)} left</ScoreChip>)
   const label = g.phase === "writing" ? "Writing words" : g.phase === "replenish" ? "More words" : `Round ${g.round}`
-  return <Screen status={{ label, right }} turn={turn} footer={footer} footerH={footerH}>{children}</Screen>
+  return <Screen status={{ label, right }} turn={turn} board={board} footer={footer} footerH={footerH}>{children}</Screen>
 }

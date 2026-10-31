@@ -107,7 +107,7 @@ export default {
     bg: "#a2d291", ink: "#1A2418", inkRgb: "26,36,24",
     status: "#7bc688", statusInk: "#1A2418",
     dark: "#323340", mid: "#43445A", wl: "#54566F", panel: "#c5dc93", input: "#c5dc93",
-    accent: "#FBDF54", btn: "#323340", btnText: "#FFFFFF", notifBg: "#323340",
+    accent: "#FBDF54", nameInk: "#945D00", btn: "#323340", btnText: "#FFFFFF", notifBg: "#323340",
   },
   players: { min: 6, max: null },
   teams: "none",

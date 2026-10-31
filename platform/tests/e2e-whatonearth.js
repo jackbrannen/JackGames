@@ -1,7 +1,7 @@
 // What On Earth in 4 browsers: who sees the word, the translator card, New
 // word, Got it!, End early and No one, Earthling-only pause, every round and
 // the end screen.
-import { launch, finish, createRoom, joinAll, view, shot, button, waitFor, waitAll } from "./e2elib.js"
+import { launch, finish, createRoom, joinAll, view, shot, button, waitFor, waitAll, startGame } from "./e2elib.js"
 
 const env = await launch([{ username: "Al" }, { username: "Bo" }, { username: "Cy" }, { username: "Di" }])
 const { phones, check } = env
@@ -16,7 +16,7 @@ const failed = await finish(env, async () => {
   const code = await createRoom("whatonearth")
   await joinAll(phones, "whatonearth", code)
   await shot(phones[0], "woe-01-lobby")
-  await button(phones[0], "Start game").click()
+  await startGame(phones[0])
   await waitAll(phones, () => window.__jgRoom.view.game?.phase === "ready")
 
   for (let r = 0; r < 4; r++) {

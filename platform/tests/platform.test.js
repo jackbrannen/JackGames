@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest"
 import { Sim, seatedRoom, profile } from "./harness.js"
 import { DUMMY_DELETE_MS, EMPTY_DELETE_MS } from "../worker/room/core.js"
+import { oldGameRedirect } from "../worker/redirect.js"
 
 const game = c => c.view.game
 
@@ -334,5 +335,76 @@ describe("live messages", () => {
     sim.advance(100)
     expect(core.message(players[0].connId, { t: "live", data: { x: 3 } }).sends).toHaveLength(3)
     expect(core.s.seq).toBe(seqBefore)
+  })
+})
+
+describe("Start game asks everyone", () => {
+  it("shows the confirm on every phone; anyone can cancel or go ahead", () => {
+    const { players } = seatedRoom(2, 2)
+    expect(players[0].act("requestConfirm", { kind: "start" }).ok).toBe(true)
+    for (const c of players) expect(c.view.proposal).toMatchObject({ kind: "start", by: players[0].me })
+    players[1].act("answerConfirm", { yes: false })
+    expect(players[0].view.proposal).toBe(null)
+    expect(players[0].view.phase).toBe("lobby")
+    players[3].act("requestConfirm", { kind: "start" })
+    players[2].act("answerConfirm", { yes: true })
+    expect(players[0].view.phase).toBe("playing")
+    expect(players[0].view.proposal).toBe(null)
+    expect(players[1].act("answerConfirm", { yes: true }).error).toBe("That's already been decided.")
+  })
+
+  it("won't ask while the game can't start", () => {
+    const { players } = seatedRoom(1, 1)
+    expect(players[0].act("requestConfirm", { kind: "start" }).error).toMatch(/Need/)
+  })
+})
+
+describe("switching games from the end screen", () => {
+  it("needs a yes from half of the other players", () => {
+    const { players } = seatedRoom(2, 2)
+    players[0].act("start")
+    players[0].core.s.phase = "ended"
+    players[0].act("pickGame", { gameId: "samepage" })
+    expect(players[1].view.vote).toMatchObject({ kind: "switch", gameId: "samepage", openedBy: players[0].me })
+    players[1].act("castVote", { choice: "yes" })
+    expect(players[0].view.next).toBe(null)
+    players[2].act("castVote", { choice: "yes" })
+    expect(players[0].view.vote).toBe(null)
+    expect(players[0].view.next?.gameId).toBe("samepage")
+  })
+
+  it("closes when most of the others say no, or the asker cancels", () => {
+    const { players } = seatedRoom(2, 2)
+    players[0].act("start")
+    players[0].core.s.phase = "ended"
+    players[0].act("pickGame", { gameId: "samepage" })
+    players[1].act("castVote", { choice: "no" })
+    players[2].act("castVote", { choice: "no" })
+    expect(players[0].view.vote).toBe(null)
+    expect(players[0].view.next).toBe(null)
+    players[0].act("pickGame", { gameId: "samepage" })
+    players[0].act("castVote", { choice: "no" })
+    expect(players[0].view.vote).toBe(null)
+  })
+})
+
+// The old Vercel games' subdomains, as they were in DNS on 2026-10-31.
+const OLD_SUBDOMAINS = ["avalon", "codenames", "copycats", "decrypto", "drawful", "exquisitecorpse", "firsttoworst", "fishbowl", "gameofwhat", "hearingvoices", "mrwhite", "nominations", "overboard", "reversecharades", "samepage", "secretphrase", "soclover", "soundboard", "telestrations", "thingsinrings", "typecast", "whatonearth", "wordbirds"]
+
+describe("old game addresses", () => {
+  const go = u => oldGameRedirect(new URL(u))
+  it("send each old subdomain, any path, to its game", () => {
+    for (const sub of OLD_SUBDOMAINS) {
+      expect(go(`https://${sub}.jackbrannen.com/`)).toBe(`https://games.jackbrannen.com/${sub}`)
+      expect(go(`https://${sub}.jackbrannen.com/ROBINMEADOW/play?x=1`)).toBe(`https://games.jackbrannen.com/${sub}`)
+    }
+  })
+  it("leave the platform's own addresses alone", () => {
+    expect(go("https://games.jackbrannen.com/wordbirds/ROBINMEADOW")).toBeNull()
+    expect(go("https://jackgames.jackbrannen.workers.dev/wordbirds")).toBeNull()
+    expect(go("http://127.0.0.1:3433/")).toBeNull()
+  })
+  it("send an unknown subdomain to the hub", () => {
+    expect(go("https://alphajam.jackbrannen.com/")).toBe("https://games.jackbrannen.com/")
   })
 })

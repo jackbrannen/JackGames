@@ -1,7 +1,8 @@
 // Solving one board together. Everyone but its author moves the cards on
-// the same live board; anyone taps Submit. After a first try that isn't
-// perfect, the right cards lock and there's one more try. Then the answer,
-// and the next board once half the room is ready.
+// the same live board and taps Ready when they like it; any change
+// un-readies everyone, and it's scored once every solver is ready. After a
+// first try that isn't perfect, the right cards lock and there's one more
+// try. Then the answer, and the next board once half the room is ready.
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
 import FooterButton from "../../../app/components/FooterButton.jsx"
 import { FooterText } from "../../../app/components/Footer.jsx"
@@ -21,7 +22,7 @@ export default function Solving() {
   if (g.phase === "complete") {
     const ready = view.gate?.readyIds.includes(view.me)
     const footer = !view.me ? null : ready
-      ? <FooterText>You're in. Waiting for the others.</FooterText>
+      ? <FooterText>Waiting for the others.</FooterText>
       : <FooterButton onClick={() => act("ready")}>{last ? "See the final score" : "Next board"}</FooterButton>
     const emoji = b.points === 5 ? "🎉" : b.points >= 3 ? "✨" : "💪"
     return (
@@ -44,14 +45,20 @@ export default function Solving() {
     )
   }
 
-  const footer = solver
-    ? <FooterButton disabled={placed < 4} onClick={() => act("submitGuess")}>{placed < 4 ? `Place all ${4 - placed} remaining` : b.attempt === 2 ? "Submit second try" : "Submit"}</FooterButton>
-    : null
+  const ready = b.ready.includes(view.me)
+  let footer = null
+  if (solver) {
+    footer = placed < 4
+      ? <FooterText>Place all {4 - placed} remaining</FooterText>
+      : ready
+        ? <FooterButton variant="secondary" onClick={() => act("setReady", { ready: false })}>Not ready</FooterButton>
+        : <FooterButton onClick={() => act("setReady", { ready: true })}>{b.attempt === 2 ? "Ready (second try)" : "Ready"}</FooterButton>
+  }
   return (
     <Page footer={footer}>
       {mine
         ? <Lead>Your board. Watch the others solve it.</Lead>
-        : <Lead>{b.attempt === 2 ? "Second try. " : ""}Everyone moves the cards on this board together. Anyone can submit.</Lead>}
+        : <Lead>{b.attempt === 2 ? "Second try. " : ""}Everyone moves the cards on this board together. Tap Ready when you like it; any change un-readies everyone.</Lead>}
       <Clover id="solve" shared slots={b.slots} pool={b.pool} clues={b.clues} editable={solver} locked={b.locked}
         marks={b.locked.map(l => (l ? "right" : null))}
         onMove={(card, to, from) => act("moveCard", { card, to, from })}

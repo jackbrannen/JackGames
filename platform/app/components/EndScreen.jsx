@@ -1,15 +1,15 @@
 // The shared end screen (SPEC 9.3): a small "Game over" label, then the
-// result as the big line, the scores (ties share a rank), Play something
-// else under them and Play again in the footer (a new room, everyone moved
-// there already joined).
+// result as the big line, the scores (ties share a rank), and Play again
+// over Play something else in the footer (a new room, everyone moved there
+// already joined; switching games asks the others first).
 import { useState } from "react"
 import { useRoomCtx } from "../room/RoomContext.js"
 import { teamsOf } from "../../worker/room/lobbyRules.js"
-import Footer, { FooterText } from "./Footer.jsx"
+import Footer, { FooterText, FooterRows } from "./Footer.jsx"
 import FooterButton from "./FooterButton.jsx"
 import Picker from "./Picker.jsx"
 import { ThumbsUpIcon } from "./Selections.jsx"
-import { BOTTOM_PAD, FONT_SIZE, FONT_WEIGHT, OPACITY, SIDE } from "./styles.js"
+import { FONT_SIZE, FONT_WEIGHT, OPACITY, SIDE, FOOTER_H } from "./styles.js"
 import { teamColor } from "./teams.js"
 import { listNames } from "../lib/names.js"
 
@@ -38,7 +38,11 @@ export function EndHeader({ result, note }) {
   )
 }
 
-const pageStyle = (theme, barH) => ({ minHeight: "100dvh", background: theme.bg, color: theme.ink, padding: `32px ${SIDE}px`, paddingTop: 32 + barH, paddingBottom: BOTTOM_PAD, animation: "endGameIn 300ms ease-out both", overflowX: "hidden" })
+// Two full rows: Play again, then Play something else.
+export const END_FOOTER_H = FOOTER_H * 2
+export const END_PAD = `calc(${END_FOOTER_H + 24}px + env(safe-area-inset-bottom))`
+
+const pageStyle = (theme, barH) => ({ minHeight: "100dvh", background: theme.bg, color: theme.ink, padding: `32px ${SIDE}px`, paddingTop: 32 + barH, paddingBottom: END_PAD, animation: "endGameIn 300ms ease-out both", overflowX: "hidden" })
 
 export default function EndScreen() {
   const { view, def, theme, barH, screens } = useRoomCtx()
@@ -78,7 +82,6 @@ export default function EndScreen() {
               <div style={{ padding: "13px 16px", flex: 1, minWidth: 0, background: theme.panel, color: theme.ink }}>
                 <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
                   <span style={{ fontSize: FONT_SIZE.sectionHeader, fontWeight: FONT_WEIGHT.bold }}>{r.label}</span>
-                  {r.you && <span style={{ fontSize: FONT_SIZE.min, opacity: OPACITY.muted }}>you</span>}
                   {r.rank === 1 && <span style={{ fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.heavy }}>{r.tied ? "Tied" : "Winner"}</span>}
                 </div>
                 {r.sub && <div style={{ fontSize: FONT_SIZE.min, opacity: OPACITY.muted, marginTop: 2 }}>{r.sub}</div>}
@@ -114,25 +117,23 @@ function CoopEnd({ coop, Extra }) {
   )
 }
 
-// Play something else (in the page, under the results) and the Play again
-// footer. Games that draw their own end screen (Mr. White) wrap it in this.
+// Play again and Play something else, one row each in the sticky footer.
+// Games that draw their own end screen (Mr. White) wrap it in this.
 export function EndActions({ children }) {
   const { view, theme, act, me } = useRoomCtx()
   const [picking, setPicking] = useState(false)
+  const busy = view.spawning || view.next
   return (
     <>
       {children}
-      {me && (
-        <button onClick={() => setPicking(true)}
-          style={{ background: theme.panel, color: theme.ink, fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.heavy, padding: "14px 24px", width: "100%", marginTop: 24 }}>
-          Play something else
-        </button>
-      )}
-      <Footer>
-        {view.spawning || view.next
+      <Footer height={me && !busy ? END_FOOTER_H : FOOTER_H}>
+        {busy
           ? <FooterText>Setting up the next game…</FooterText>
           : me
-            ? <FooterButton onClick={() => act("playAgain")}>Play again</FooterButton>
+            ? <FooterRows
+                top={<FooterButton onClick={() => act("playAgain")}>Play again</FooterButton>}
+                bottom={<FooterButton variant="secondary" onClick={async () => setPicking(true)}>Play something else</FooterButton>}
+                even />
             : <FooterText>You'll join the next game</FooterText>}
       </Footer>
       {picking && <Picker onClose={() => setPicking(false)} />}

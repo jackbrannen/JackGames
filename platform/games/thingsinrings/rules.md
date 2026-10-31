@@ -17,7 +17,7 @@ On your team's turn, anyone on the team picks a word from your hand and a zone; 
 If you got it right, the word stays on the board and your team decides: keep going with another word, or stop here. Keep going is risky: a miss after that costs 2 new words instead of 1. If you got it wrong, the Knower moves the word to its real zone, your team draws a new word as a penalty, and the turn passes.
 
 ## Stumped the Knower
-If a word doesn't fit any zone, the Knower puts it in N/A. That's not a miss: your team draws a new word and goes again. Only the Knower can use N/A.
+Every word belongs in one of the zones; anything that fits no ring goes outside the rings.
 
 ## Running low
 If the pool runs out, everyone on a team writes 3 more words, then play picks up where it left off.

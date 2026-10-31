@@ -63,6 +63,19 @@ export class Room extends DurableObject {
       return new Response(null, { status: 101, webSocket: client })
     }
 
+    // A drawing, by the id a view gave out. Ids are random, so only phones
+    // whose view named one can fetch it.
+    const img = url.pathname.match(/^\/img\/([A-Za-z0-9-]{1,64})$/)
+    if (img && this.core) {
+      const dataUrl = await this.ctx.storage.get(`img:${img[1]}`)
+      if (!dataUrl) return new Response("not found", { status: 404 })
+      const [head, b64] = dataUrl.split(",")
+      const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0))
+      return new Response(bytes, {
+        headers: { "Content-Type": head.slice(5, head.indexOf(";")), "Cache-Control": "private, max-age=86400, immutable" },
+      })
+    }
+
     return new Response("not found", { status: 404 })
   }
 
@@ -125,6 +138,11 @@ export class Room extends DurableObject {
       this.core = null
       return
     }
+    if (fx.clearImages) {
+      const old = [...(await this.ctx.storage.list({ prefix: "img:" })).keys()]
+      for (let i = 0; i < old.length; i += 128) await this.ctx.storage.delete(old.slice(i, i + 128))
+    }
+    if (fx.images.length) await this.ctx.storage.put(Object.fromEntries(fx.images.map(([id, data]) => [`img:${id}`, data])))
     // Saved before anything goes out, so a deploy or eviction never loses a move.
     if (fx.persist) await this.ctx.storage.put("room", this.core.s)
     const sockets = this.socketsById()
@@ -137,6 +155,7 @@ export class Room extends DurableObject {
     }
     await this.scheduleAlarm()
     if (fx.log) await logGame(this.env, fx.log).catch(e => console.error("couldn't log the game", e))
+    for (const r of fx.records) await recordsFor(this.env).push(r.key, r.items, r.keep).catch(e => console.error("couldn't save a record", e))
     if (fx.spawn) await this.spawn(fx.spawn)
     if (fx.prepare) await this.prepare()
   }

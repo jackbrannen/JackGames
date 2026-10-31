@@ -1,7 +1,7 @@
 // Game over: who won and everyone's word, Mr. White highlighted.
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
-import { EndActions, EndHeader } from "../../../app/components/EndScreen.jsx"
-import { BOTTOM_PAD, FONT_SIZE, FONT_WEIGHT, SIDE } from "../../../app/components/styles.js"
+import { EndActions, EndHeader, END_PAD } from "../../../app/components/EndScreen.jsx"
+import { FONT_SIZE, FONT_WEIGHT, SIDE } from "../../../app/components/styles.js"
 
 const HEADLINES = {
   caught: "Mr. White was caught!",
@@ -16,7 +16,7 @@ export default function End() {
   const note = g.how === "guessed" ? `They guessed “${g.guess}”.`
     : g.how === "caught" && g.guess ? `Their guess, “${g.guess}”, didn't count.` : null
   return (
-    <div style={{ minHeight: "100dvh", background: theme.bg, color: theme.ink, padding: `32px ${SIDE}px`, paddingTop: 32 + barH, paddingBottom: BOTTOM_PAD, animation: "endGameIn 300ms ease-out both" }}>
+    <div style={{ minHeight: "100dvh", background: theme.bg, color: theme.ink, padding: `32px ${SIDE}px`, paddingTop: 32 + barH, paddingBottom: END_PAD, animation: "endGameIn 300ms ease-out both" }}>
       <EndActions>
         <EndHeader result={HEADLINES[g.how] ?? "Game over"} note={note} />
         {/* One grid so every name cell shares the width of the longest name. */}

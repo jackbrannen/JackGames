@@ -6,7 +6,7 @@
     "dev": "node tests/dev.js",
     "build": "vite build",
     "test": "vitest run",
-    "e2e": "node tests/e2e-wordbirds.js && node tests/e2e-samepage.js && node tests/e2e-gameofwhat.js && node tests/e2e-mrwhite.js && node tests/e2e-nominations.js && node tests/e2e-overboard.js && node tests/e2e-typecast.js && node tests/e2e-secretphrase.js && node tests/e2e-whatonearth.js && node tests/e2e-thingsinrings.js && node tests/e2e-gamelog.js"
+    "e2e": "node tests/e2e-wordbirds.js && node tests/e2e-samepage.js && node tests/e2e-gameofwhat.js && node tests/e2e-mrwhite.js && node tests/e2e-nominations.js && node tests/e2e-overboard.js && node tests/e2e-typecast.js && node tests/e2e-secretphrase.js && node tests/e2e-whatonearth.js && node tests/e2e-thingsinrings.js && node tests/e2e-soclover.js && node tests/e2e-copycats.js && node tests/e2e-firsttoworst.js && node tests/e2e-codenames.js && node tests/e2e-drawful.js && node tests/e2e-exquisitecorpse.js && node tests/e2e-telestrations.js && node tests/e2e-avalon.js && node tests/e2e-soundboard.js && node tests/e2e-decrypto.js && node tests/e2e-fishbowl.js && node tests/e2e-reversecharades.js && node tests/e2e-hearingvoices.js && node tests/e2e-gamelog.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "0.71.2",

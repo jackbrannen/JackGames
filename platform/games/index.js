@@ -11,6 +11,18 @@ import secretphrase from "./secretphrase/game.js"
 import whatonearth from "./whatonearth/game.js"
 import thingsinrings from "./thingsinrings/game.js"
 import soclover from "./soclover/game.js"
+import copycats from "./copycats/game.js"
+import firsttoworst from "./firsttoworst/game.js"
+import codenames from "./codenames/game.js"
+import drawful from "./drawful/game.js"
+import exquisitecorpse from "./exquisitecorpse/game.js"
+import telestrations from "./telestrations/game.js"
+import avalon from "./avalon/game.js"
+import soundboard from "./soundboard/game.js"
+import decrypto from "./decrypto/game.js"
+import fishbowl from "./fishbowl/game.js"
+import reversecharades from "./reversecharades/game.js"
+import hearingvoices from "./hearingvoices/game.js"
 
 export const GAMES = {
   [wordbirds.id]: wordbirds,
@@ -24,4 +36,16 @@ export const GAMES = {
   [whatonearth.id]: whatonearth,
   [thingsinrings.id]: thingsinrings,
   [soclover.id]: soclover,
+  [copycats.id]: copycats,
+  [firsttoworst.id]: firsttoworst,
+  [codenames.id]: codenames,
+  [drawful.id]: drawful,
+  [exquisitecorpse.id]: exquisitecorpse,
+  [telestrations.id]: telestrations,
+  [avalon.id]: avalon,
+  [soundboard.id]: soundboard,
+  [decrypto.id]: decrypto,
+  [fishbowl.id]: fishbowl,
+  [reversecharades.id]: reversecharades,
+  [hearingvoices.id]: hearingvoices,
 }

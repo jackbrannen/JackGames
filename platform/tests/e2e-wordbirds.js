@@ -49,6 +49,10 @@ const byId = async id => {
 }
 const shot = (p, name) => p.page.screenshot({ path: `${SHOTS}/${name}.png` })
 const button = (p, name) => p.page.getByRole("button", { name, exact: true })
+async function startGame(p) {
+  await button(p, "Start game").click()
+  await p.page.getByTestId("proposal").getByRole("button", { name: "Start game", exact: true }).click()
+}
 const tile = (p, label) => p.page.getByTestId("menu").getByRole("button", { name: new RegExp(`${label}$`) })
 const waitAll = (fn, arg) => Promise.all(phones.map(p => waitFor(p, fn, arg)))
 const waitFor = (p, fn, arg, timeout = 10_000) => p.page.waitForFunction(fn, arg, { timeout })
@@ -96,7 +100,7 @@ try {
   check("all 4 joined, two per side", (await view(alex)).players.map(p => p.team).join() === "boys,boys,girls,girls")
 
   // ── 1. Full game ──────────────────────────────────────────────
-  await button(alex, "Start game").click()
+  await startGame(alex)
   await waitAll(() => window.__jgRoom.view.game?.phase === "ready")
   check("start moves every phone into the game", true)
   await playRound("boy", true)
@@ -203,7 +207,7 @@ try {
   await button(alex, "Remove Eve").click()
   await button(alex, "Remove player").click()
   await waitFor(alex, () => window.__jgRoom.view.players.length === 4)
-  await button(alex, "Start game").click()
+  await startGame(alex)
   await gamePhase(alex, "ready")
   await button(alex, "Menu").click()
   await tile(alex, "Lobby").click()

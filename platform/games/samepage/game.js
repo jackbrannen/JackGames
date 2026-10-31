@@ -66,12 +66,12 @@ export function maxMatch(g, i) {
 export default {
   id: "samepage",
   name: "Same Page",
-  title: ["Same", "Page"],
+  title: ["Same Page"],
   tagline: "Try to come up with the same answer as everyone else",
   theme: {
     bg: "#FF85FD", ink: "#3C3022", inkRgb: "60,48,34",
     dark: "#882F9E", mid: "#5C206B", wl: "#6E2682", panel: "#FFD1F5", input: "#FFBDF1",
-    accent: "#FFC857", btn: "#3C3022", btnText: "#FFF4F0", notifBg: "#4E1A5C",
+    accent: "#FFC857", nameInk: "#945D00", btn: "#3C3022", btnText: "#FFF4F0", notifBg: "#4E1A5C",
   },
   players: { min: 2, max: null },
   teams: "none",
@@ -127,6 +127,7 @@ export default {
     },
     resolveRound: {
       phase: ["reveal"],
+      confirmable: true,   // asks on every phone first (core.js do_requestConfirm)
       run(g, ctx) {
         const achieved = g.counts.reduce((a, b) => a + b, 0)
         g.lastRound = { achieved, target: g.target }

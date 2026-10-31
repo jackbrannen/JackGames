@@ -37,11 +37,14 @@ export default function Results({ question, items = [], notaCount = 0, skippedNa
               </div>
               <div style={{ minWidth: 0, flex: 1 }}>
                 <div style={{ fontSize: 18, fontWeight: 700, lineHeight: 1.3 }}>{item.text}</div>
-                <div style={{ display: "flex", alignItems: "baseline", gap: 6, marginTop: 5, flexWrap: "wrap" }}>
-                  <span style={label}>Written by</span>
-                  <span style={{ fontSize: 13, fontWeight: 700 }}>{item.authorNames.join(" & ")}</span>
-                  {item.isBonus && <span style={{ background: theme.accent, color: "#000", fontSize: 13, fontWeight: 900, padding: "1px 5px" }}>matched +1</span>}
-                </div>
+                {/* Anonymous games pass no names; a match still shows its bonus. */}
+                {(item.authorNames.length > 0 || item.isBonus) && (
+                  <div style={{ display: "flex", alignItems: "baseline", gap: 6, marginTop: 5, flexWrap: "wrap" }}>
+                    {item.authorNames.length > 0 && <span style={label}>Written by</span>}
+                    {item.authorNames.length > 0 && <span style={{ fontSize: 13, fontWeight: 700 }}>{item.authorNames.join(" & ")}</span>}
+                    {item.isBonus && <span style={{ background: theme.accent, color: "#000", fontSize: 13, fontWeight: 900, padding: "1px 5px" }}>matched +1</span>}
+                  </div>
+                )}
                 {item.voterNames.length > 0 && (
                   <div style={{ display: "flex", alignItems: "baseline", gap: 6, marginTop: 3, flexWrap: "wrap" }}>
                     <span style={label}>Chosen by</span>

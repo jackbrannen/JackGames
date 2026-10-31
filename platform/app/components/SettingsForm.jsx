@@ -38,7 +38,8 @@ function SettingsForm({ values, onChange, midGame, canEdit }) {
         const staged = midGame && key in view.staged
         return (
           <div key={key}>
-            <div style={{ fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.bold, opacity: OPACITY.normal, marginBottom: 8 }}>{s.label}</div>
+            <div style={{ fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.bold, opacity: OPACITY.normal, marginBottom: s.note ? 4 : 8 }}>{s.label}</div>
+            {s.note && <div style={{ fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.semibold, opacity: OPACITY.muted, lineHeight: 1.4, marginBottom: 8 }}>{s.note}</div>}
             {s.type === "choice" && (
               <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
                 {s.options.map(o => chip(value === o, formatSetting(s, o), () => onChange(key, o)))}

@@ -1,34 +1,54 @@
 // A team's turn: anyone on the team picks a word from the hand and a zone
-// (everyone sees the pick live), then Place it. The Knower taps where it
-// really goes. Right: keep going or stop. Wrong: a penalty word and the
-// turn passes. N/A: a new word and the team goes again.
-import { useEffect, useRef, useState } from "react"
+// (everyone sees the pick live, in a header that stays at the top while
+// you scroll), then Place it. The Knower taps where it really goes. Right:
+// keep going or stop. Wrong: a penalty word and the turn passes.
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
 import FooterButton from "../../../app/components/FooterButton.jsx"
 import { FooterText, FooterRows } from "../../../app/components/Footer.jsx"
 import { Modal, modalStyle } from "../../../app/components/Modal.jsx"
-import { Lead, Note, Label, Section } from "../../../app/components/kit.jsx"
-import { FONT_SIZE, FONT_WEIGHT, FOOTER_H, RED, GREEN } from "../../../app/components/styles.js"
-import { Page, Board, ZoneChip, WordChip, TEAM_LABEL, useTeamColor } from "./parts.jsx"
+import { Lead, Note, Label, Section, Name } from "../../../app/components/kit.jsx"
+import { FONT_SIZE, FONT_WEIGHT, OPACITY, FOOTER_H, SIDE, RED, GREEN } from "../../../app/components/styles.js"
+import { Page, Board, ZoneChip, WordChip, CHIP, TEAM_LABEL, useTeamColor } from "./parts.jsx"
+
+// The word and the zone in play, pinned under the status bar.
+function SelectionBar({ label, word, zone, note, testId = "selection-bar" }) {
+  const { theme } = useRoomCtx()
+  const ref = useRef(null)
+  const [top, setTop] = useState(0)
+  useLayoutEffect(() => {
+    const bar = ref.current?.parentElement?.querySelector('[data-testid="status-bar"]')
+    if (bar) setTop(bar.offsetHeight)
+  })
+  const empty = text => <span style={{ ...CHIP, border: `2px dashed rgba(${theme.inkRgb},0.65)`, padding: "4px 8px", fontWeight: FONT_WEIGHT.bold }}>{text}</span>
+  return (
+    <div ref={ref} data-testid={testId} style={{ position: "sticky", top, zIndex: 30, background: theme.bg, borderBottom: `2px solid rgba(${theme.inkRgb},0.15)`, padding: `12px ${SIDE}px` }}>
+      <Label>{label}</Label>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+        {word ? <WordChip>{word}</WordChip> : empty("Pick a word")}
+        <span style={{ fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.bold, opacity: OPACITY.moderate }}>in the</span>
+        {zone ? <ZoneChip zone={zone} /> : empty("Pick a zone")}
+      </div>
+      {note && <div style={{ marginTop: 8 }}><Note mb={0}>{note}</Note></div>}
+    </div>
+  )
+}
 
 function Result({ last, onClose }) {
   const { theme, nameOf } = useRoomCtx()
-  const na = last.actual === "NA"
-  const title = last.correct ? "Correct!" : na ? "Stumped the Knower!" : "Incorrect"
+  const title = last.correct ? "Correct!" : "Incorrect"
   return (
     <Modal theme={theme} onClose={onClose} testId="result">
-      <div data-testid="result-title" style={{ background: last.correct ? GREEN : na ? theme.wl : RED, color: "#FFFFFF", margin: "-24px -24px 0", padding: "18px 24px", fontSize: FONT_SIZE.title, fontWeight: FONT_WEIGHT.black }}>{title}</div>
-      <p style={modalStyle.body}>{nameOf(last.by)} ({TEAM_LABEL[last.team]}) {last.correct ? "got it:" : "guessed:"}</p>
-      <div style={{ fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.bold, lineHeight: 1.8 }}>
-        <WordChip>{last.text}</WordChip> {last.correct ? "belongs in the " : "in the "}<ZoneChip zone={last.guessed} />
+      <div data-testid="result-title" style={{ background: last.correct ? GREEN : RED, color: "#FFFFFF", margin: "-24px -24px 0", padding: "18px 24px", fontSize: FONT_SIZE.title, fontWeight: FONT_WEIGHT.black }}>{title}</div>
+      <p style={modalStyle.body}><Name color={theme.accent}>{nameOf(last.by)}</Name> ({TEAM_LABEL[last.team]}) {last.correct ? "got it:" : "guessed:"}</p>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.bold }}>
+        <WordChip>{last.text}</WordChip> {last.correct ? "belongs in the" : "in the"} <ZoneChip zone={last.guessed} />
       </div>
       {!last.correct && (
         <>
-          <p style={modalStyle.body}>{na ? "But it doesn't fit any zone:" : "But the Knower moved it:"}</p>
-          <div style={{ fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.bold, lineHeight: 1.8 }}><WordChip>{last.text}</WordChip> → <ZoneChip zone={last.actual} /></div>
-          <p style={modalStyle.body}>
-            {na ? `${TEAM_LABEL[last.team]} get a new word and go again. No penalty.` : `${TEAM_LABEL[last.team]} take ${last.penalty === 2 ? "2 new words" : "a new word"} as a penalty.`}
-          </p>
+          <p style={modalStyle.body}>But the Knower moved it:</p>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.bold }}><WordChip>{last.text}</WordChip> → <ZoneChip zone={last.actual} /></div>
+          <p style={modalStyle.body}>{TEAM_LABEL[last.team]} take {last.penalty === 2 ? "2 new words" : "a new word"} as a penalty.</p>
         </>
       )}
       <button onClick={onClose} style={modalStyle.action(theme.accent, "#000")}>Continue</button>
@@ -92,7 +112,6 @@ export default function Playing() {
   } else if (picking) {
     zone = inspect ?? sel.zone
     onTap = z => {
-      if (z === "NA") { setInspect(prev => (prev === "NA" ? null : "NA")); return }
       setInspect(null)
       select(pick.current.card, pick.current.zone === z ? null : z)
     }
@@ -126,24 +145,21 @@ export default function Playing() {
     footer = <FooterText>{g.pending ? "Waiting for the Knower" : `Waiting for ${team}`}</FooterText>
   }
 
+  // The pinned header: the Knower's call to make, or the pick being built.
+  let bar = null
+  if (g.pending) {
+    bar = (
+      <SelectionBar testId="pending" label={<><Name>{nameOf(g.pending.by)}</Name> ({team}) placed</>} word={textOf(g.pending.card)} zone={g.pending.zone}
+        note={judging ? "Tap the zone where it really belongs, then Confirm." : null} />
+    )
+  } else if ((sel.card || sel.zone || picking) && !g.decision) {
+    bar = <SelectionBar label={myTurn ? "Your pick" : `${team}' pick`} word={sel.card ? textOf(sel.card) : null} zone={sel.zone} />
+  }
+
   return (
-    <Page footer={footer} footerH={footerH} turn={turn}>
+    <Page footer={footer} footerH={footerH} turn={turn} board={bar}>
       {g.firstEmpty && (
         <Lead>🎉 {TEAM_LABEL[g.firstEmpty]} emptied their hand! {TEAM_LABEL[g.firstEmpty === "boys" ? "girls" : "boys"]} get one more turn to tie.</Lead>
-      )}
-      {g.pending && (
-        <div data-testid="pending" style={{ fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.bold, lineHeight: 1.8, marginBottom: 12 }}>
-          {nameOf(g.pending.by)} ({team}) placed <WordChip>{textOf(g.pending.card)}</WordChip> in the <ZoneChip zone={g.pending.zone} />.
-          {judging && <Note mb={0}>Tap the zone where it really belongs (or N/A if it fits nowhere), then Confirm.</Note>}
-        </div>
-      )}
-      {!g.pending && (sel.card || sel.zone || picking) && !g.decision && (
-        <div data-testid="pick" style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 12, fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.bold }}>
-          <Label mb={0}>{myTurn ? "Your pick" : `${team}' pick`}</Label>
-          {sel.card ? <WordChip>{textOf(sel.card)}</WordChip> : <span>no word yet</span>}
-          <span>+</span>
-          {sel.zone ? <ZoneChip zone={sel.zone} /> : <span>no zone yet</span>}
-        </div>
       )}
       {myTurn && g.decision && <Lead>Keep going? A miss now costs you 2 words instead of 1.</Lead>}
       <Board cards={g.cards} texts={isKnower ? g.rules : g.hints} textLabel={isKnower ? "Rules" : "Hints"} selected={zone} onTap={onTap} />

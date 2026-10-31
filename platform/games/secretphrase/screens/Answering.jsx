@@ -5,7 +5,7 @@ import { useState } from "react"
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
 import FooterButton from "../../../app/components/FooterButton.jsx"
 import { ConfirmModal } from "../../../app/components/Modal.jsx"
-import { Lead, Label, Big, Note } from "../../../app/components/kit.jsx"
+import { Lead, Label, Big, Note, Name } from "../../../app/components/kit.jsx"
 import { FONT_SIZE, FONT_WEIGHT, RED } from "../../../app/components/styles.js"
 import { Page, Phrase, useTeam } from "./parts.jsx"
 
@@ -62,19 +62,19 @@ export default function Answering() {
   if (me === t.primary) {
     line = g.step === "primaryWait" ? "Tap Start when you're ready to answer using the secret phrase."
       : g.step === "primary" ? "You have to use this secret phrase in your answer."
-      : g.step === "secondaryDone" ? "Nice work!" : `Nice work! Waiting for ${nameOf(t.secondary)} now.`
+      : g.step === "secondaryDone" ? "Nice work!" : <>Nice work! Waiting for <Name>{nameOf(t.secondary)}</Name> now.</>
   } else if (me === t.secondary) {
-    line = g.step === "primaryWait" || g.step === "primary" ? `Waiting for ${nameOf(t.primary)} to answer…`
+    line = g.step === "primaryWait" || g.step === "primary" ? <>Waiting for <Name>{nameOf(t.primary)}</Name> to answer…</>
       : g.step === "primaryDone" ? "Tap Start when you're ready to answer using the secret phrase."
       : g.step === "secondary" ? "You have to use this secret phrase in your answer." : "Nice work!"
   } else if (me === t.guesser) {
-    line = g.step === "primaryWait" ? `Come up with a question ${nameOf(t.primary)} has to answer using the secret phrase.`
-      : g.step === "primaryDone" ? `Get ready to ask ${nameOf(t.secondary)} the same question.`
+    line = g.step === "primaryWait" ? <>Come up with a question <Name>{nameOf(t.primary)}</Name> has to answer using the secret phrase.</>
+      : g.step === "primaryDone" ? <>Get ready to ask <Name>{nameOf(t.secondary)}</Name> the same question.</>
       : g.step === "secondaryDone" ? (g.guessOpen ? "Make your official guess out loud." : "Get ready to make your guess.") : null
   } else if (phraseTeam) {
-    line = g.step === "secondaryDone" ? `${nameOf(t.guesser)} is about to guess.` : `Waiting for ${nameOf(current)} to answer…`
+    line = g.step === "secondaryDone" ? <><Name>{nameOf(t.guesser)}</Name> is about to guess.</> : <>Waiting for <Name>{nameOf(current)}</Name> to answer…</>
   } else if (me) {
-    line = `${nameOf(t.guesser)} is asking the questions this turn.`
+    line = <><Name>{nameOf(t.guesser)}</Name> is asking the questions this turn.</>
   }
 
   let footer = null

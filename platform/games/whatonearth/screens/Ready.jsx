@@ -3,7 +3,7 @@
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
 import FooterButton from "../../../app/components/FooterButton.jsx"
 import { FooterText } from "../../../app/components/Footer.jsx"
-import { Title, Lead, Label, Big, Box, Note } from "../../../app/components/kit.jsx"
+import { Title, Lead, Label, Big, Box, Note, Name } from "../../../app/components/kit.jsx"
 import { listNames } from "../../../app/lib/names.js"
 import { Page, Scores, useRoles } from "./parts.jsx"
 
@@ -22,11 +22,11 @@ export default function Ready() {
     <Page footer={footer}>
       {last && (
         <Title testId="last-result" note={`Last word: ${last.word}`}>
-          {last.alien ? `${listNames(last.earthlings.map(nameOf))} and ${nameOf(last.alien)} got it!` : "No one got it!"}
+          {last.alien ? <><Name>{listNames(last.earthlings.map(nameOf))}</Name> and <Name>{nameOf(last.alien)}</Name> got it!</> : "No one got it!"}
         </Title>
       )}
       {isEarthling
-        ? <Lead>{partner ? `You and ${nameOf(partner)} are the Earthlings this round.` : "You're the Earthling this round."} Tap Ready when you're set.</Lead>
+        ? <Lead>{partner ? <>You and <Name>{nameOf(partner)}</Name> are the Earthlings this round.</> : "You're the Earthling this round."} Tap Ready when you're set.</Lead>
         : <Lead>You're an Alien this round. Guess the word out loud.</Lead>}
       <Box kind="prompt">
         <Label>Earthlings</Label>

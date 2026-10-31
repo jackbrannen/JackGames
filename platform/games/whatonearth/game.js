@@ -158,6 +158,7 @@ export default {
   phases: {
     // Either Earthling taps Ready.
     ready: {
+      waitingList: false,   // everyone acts together; nobody is "done"
       waitingAmong: g => earthlings(g),
       waitingOn: g => earthlings(g),
       needs: g => earthlings(g),
@@ -167,6 +168,7 @@ export default {
       onTimer(g, ctx) { startAttempt(g, ctx) },
     },
     playing: {
+      waitingList: false,   // everyone acts together; nobody is "done"
       waitingAmong: g => earthlings(g),
       waitingOn: g => earthlings(g),
       needs: g => earthlings(g),

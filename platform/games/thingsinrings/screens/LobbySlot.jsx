@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from "react"
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
 import TextEntry from "../../../app/components/TextEntry.jsx"
 import { ConfirmModal } from "../../../app/components/Modal.jsx"
+import FooterButton from "../../../app/components/FooterButton.jsx"
+import { FooterText } from "../../../app/components/Footer.jsx"
 import { Note, Label, Section, Lead } from "../../../app/components/kit.jsx"
 import { FONT_SIZE, FONT_WEIGHT, OPACITY, SPACE, SIDE } from "../../../app/components/styles.js"
 import { RINGS } from "../game.js"
@@ -97,7 +99,7 @@ function Prefill({ lobby }) {
       <Lead mb={6}>Starter words (optional)</Lead>
       <Note>Tap a zone and add a word that belongs there, ideally one per zone. They give everyone some context.</Note>
       <div style={{ maxWidth: 320, margin: "0 auto 8px" }}>
-        <Venn full showNA onZoneTap={z => setZone(prev => (prev === z ? null : z))} selectedZone={zone} zoneWords={zoneWords(cards)} />
+        <Venn full onZoneTap={z => setZone(prev => (prev === z ? null : z))} selectedZone={zone} zoneWords={zoneWords(cards)} />
       </div>
       {zone && (
         <div data-testid="prefill-zone" style={{ background: theme.panel, padding: "14px 16px", marginBottom: 16 }}>
@@ -120,6 +122,17 @@ function Prefill({ lobby }) {
       )}
     </>
   )
+}
+
+// The lobby footer for the Knower: I'm ready once the rings are written.
+// Everyone else keeps the platform's "Starts as soon as everything's set".
+export function KnowerFooter() {
+  const { view, act, me } = useRoomCtx()
+  const lobby = view.lobby
+  if (!lobby || !me || lobby.knower !== me.id || lobby.ready) return null
+  return lobby.rulesSet
+    ? <FooterButton onClick={() => act("setKnowerReady", { ready: true })}>I'm ready</FooterButton>
+    : <FooterText>Write the rules and hints, then you're ready</FooterText>
 }
 
 export default function LobbySlot() {
@@ -153,9 +166,10 @@ export default function LobbySlot() {
       {mine && (
         <>
           {lobby.rulesSet ? <Prefill lobby={lobby} /> : <RingsForm lobby={lobby} />}
-          {lobby.rulesSet && (
-            <BigButton testId="knower-ready" quiet={lobby.ready} onClick={() => run("setKnowerReady", { ready: !lobby.ready })}>
-              {lobby.ready ? "Ready ✓ · tap to make changes" : "I'm ready"}
+          {/* I'm ready is the footer's job (KnowerFooter); here, only the way back. */}
+          {lobby.rulesSet && lobby.ready && (
+            <BigButton testId="knower-ready" quiet onClick={() => run("setKnowerReady", { ready: false })}>
+              Ready ✓ · tap to make changes
             </BigButton>
           )}
           <button onClick={() => run("stepDown")} style={{ background: "transparent", color: theme.ink, opacity: OPACITY.muted, fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.bold, padding: "10px 0" }}>

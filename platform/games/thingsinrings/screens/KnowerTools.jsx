@@ -6,7 +6,7 @@ import { FONT_SIZE, FONT_WEIGHT } from "../../../app/components/styles.js"
 import { ZONES } from "../game.js"
 import { ZONE_COLORS, ZONE_NAMES, zoneInk, TEAM_LABEL } from "./parts.jsx"
 
-const ORDER = [...ZONES, "NA"]
+const ORDER = ZONES
 const sub = { fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.heavy, marginBottom: 8 }
 
 export default function KnowerTools() {
@@ -46,7 +46,7 @@ export default function KnowerTools() {
             {ORDER.map(z => (
               <button key={z} onClick={async () => { await run("moveWord", { card: moving, zone: z }); setMoving(null) }}
                 style={{ background: ZONE_COLORS[z], color: zoneInk(z), fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.black, padding: "8px 10px" }}>
-                {z === "NA" ? "N/A" : ZONE_NAMES[z]}
+                {ZONE_NAMES[z]}
               </button>
             ))}
           </div>

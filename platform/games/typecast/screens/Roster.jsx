@@ -41,7 +41,7 @@ export default function Roster() {
       <div style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 20 }}>
         {players.map(p => (
           <div key={p.id} style={{ ...row, background: CREAM, color: INK }}>
-            {p.name}{p.id === view.me && <span style={{ fontSize: FONT_SIZE.min, opacity: OPACITY.muted }}>you</span>}
+            {p.name}
           </div>
         ))}
       </div>

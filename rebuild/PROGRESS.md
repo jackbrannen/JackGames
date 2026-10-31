@@ -1,11 +1,96 @@
 # Rebuild audit — working progress
 
+## Handoff (2026-10-31): the switch-over is done, start here in a new session
+
+**Where things stand:**
+1. **games.jackbrannen.com is the Cloudflare platform** (Jack's go-ahead, 2026-10-31). The 24 Vercel DNS records (games + 23 game subdomains) were deleted in the Cloudflare dashboard and attached to the `jackgames` Worker as custom domains (`routes` in platform/wrangler.toml). The workers.dev address stays on (`workers_dev = true`).
+2. The 23 old subdomains redirect (302) every path to their game: `wordbirds.jackbrannen.com/ANYTHING` → `games.jackbrannen.com/wordbirds` (`worker/redirect.js`, and a script in index.html for the bare address). Old room codes don't carry over.
+3. The final Supabase import ran: the game log holds 878 Supabase games and the platform's own.
+4. Paused: the 25 old Vercel projects (jack-games hub, the 23 games, and the older game-of-what duplicate), and the Supabase project hgbvzuqqdwaobxnxvvsu (resumable from its dashboard for a year; backups downloadable after). Reading List, Macros and Family Scheduler are untouched.
+5. The projects directory links to games.jackbrannen.com/<game> (deployed).
+6. Also this session: So Clover's swap preview (the card you hover over moves to your card's old spot while you hold it, on every phone); punctuation touching a name is part of the Name (test in crossgame.test.js); the shared HolderTag ("Bo has it") cuts long names short; long names wrap in titles and the status bar; First to Worst's moved row no longer flies in from above on the other phones.
+7. Tests: 1,067 simulation tests; all 24 browser scripts pass locally and against the live Worker at 360px.
+
+**Next steps:**
+1. Rollback, if ever needed: unpause the Vercel projects and Supabase, remove the custom domains from the Worker, and re-add the CNAMEs (DNS only) in the Cloudflare dashboard.
+2. The old Next.js game folders and their uncommitted edits are now history; nothing deploys them.
+
+## Handoff (2026-10-25, late night): start here in a new session
+
+**Where things stand:**
+1. The last six games are live (deployed 2026-10-29 with Jack's go-ahead, for his review): Avalon, Sound Board, Decrypto, Fishbowl, Reverse Charades, Hearing Voices. Every game is on the live site now (23). Their browser tests pass against the live site at 360px, and Game Tester lists them (it now installs into /Applications).
+2. Alpha Jam is retired (Jack, 2026-10-25): not rebuilt, its row removed from the projects directory (redeployed), and its Vercel project paused (alphajam.jackbrannen.com returns 503; unpause to bring it back).
+3. Platform additions:
+   3.1. `worker/room/clueBowl.js` + `app/components/ClueWriter.jsx`: the clue-writing lobby step (Fishbowl, Reverse Charades). Back to lobby keeps everyone's clues, un-readied (`lobbyReset`).
+   3.2. `teamsWhen(settings)`: a game's sides can switch off with a setting (Hearing Voices' Collaborative mode); `teamsOf(def, settings)` and `startProblem(..., settings)` take it into account.
+   3.3. `lobbyView` gets the settings; `ctx.timer.remaining(name)`; `ctx.record(key, items, keep)` writes to Records after the move is saved (Hearing Voices' high scores).
+   3.4. `DragBoard` takes `columns`; `app/components/TeamScorePanel.jsx` is Menu → Scores for side games; `public/` holds Avalon's and Hearing Voices' images.
+4. Decisions applied: Avalon keeps the in-person vote and the four roles, no continuing without anyone; Sound Board results 50%+, top-up waits for all; Decrypto Next round 50%+, a clue timeout is a Miscommunication, the tiebreak (fewest Miscommunications) kept and documented; Fishbowl pause by the clue-giver only, round rules stay in How to Play (Jack); Reverse Charades random controller and one pass through the bowl (Jack), pause by the playing side; Hearing Voices high scores in Records (the Supabase table was empty, nothing to import).
+5. Deviations to confirm with Jack:
+   5.1. Avalon: Merlin's card shows each evil player's art, so Merlin can tell which one is the Assassin (as in the old game; real Avalon hides that). Kept.
+   5.2. Decrypto: a game-deciding turn still shows its reveal (the code and the result) before the end screen; the old game jumped straight to Game over.
+   5.3. Fishbowl: one tap to start a turn (the old game had Begin my turn, then Start turn).
+   5.4. Fishbowl and Reverse Charades: the Min/Max clues settings and the clue lock are server-checked; the settings edit-lock is gone (every settings change is one server action, so nothing can race).
+   5.5. Hearing Voices, Teams: if the clue-giver leaves, their turns go to a teammate (the turn in progress restarts) so both sides keep the same number of turns; in Collaborative their turn is dropped.
+   5.6. Sound Board: Boys/Girls use the platform's one color pair, not the old navy/pink (UI standard).
+6. Tests: 1,055 simulation tests; all 24 browser scripts pass locally at 390px, and the six new ones at 360px.
+
+**Next steps:**
+1. Jack reviews the six on real phones; answer the deviations in 5.
+2. Nothing on the platform or in rebuild/ since the 09:02 commit is committed.
+3. When the Supabase games are switched off: rerun `POST /api/logs/import` once more.
+
+## Handoff (2026-10-25, night): start here in a new session
+
+**Where things stand:**
+1. Three more games are built and tested locally, **not deployed**: Drawful, Exquisite Corpse and Telestrations. The live site has fourteen games (Copycats, First to Worst and Codenames went out at 14:46 from a parallel session); locally there are seventeen. That session's First to Worst drag lists are also waiting to deploy (see the next handoff).
+2. Platform additions:
+   2.1. Drawings: `ctx.saveImage(dataUrl)` stores an image beside the room state and returns its id; `GET /api/room/<CODE>/img/<ID>` serves it. Starting a game clears the last game's images.
+   2.2. `app/components/DrawingCanvas.jsx`: the one canvas (no Fabric.js). Draw, Erase (your own marks only), Fill, undo/redo/clear, 7 sizes, 30 colors, pinch-zoom, and Exquisite Corpse's peek strip and fold line.
+   2.3. `worker/room/chains.js`: pass-the-chain rounds and the owner-led reveal (anyone once the owner is away or gone), shared by Exquisite Corpse and Telestrations.
+   2.4. Actions that repeat on a double tap now carry what the phone saw (`round`, `at`), so a second tap can't add to the next round or skip a reveal step.
+3. Decisions applied: Drawful's artist scores 1 per finder, drawing timer a lobby setting (default 90 s) with pause, real title shuffled in at random (fixes the "real one is usually first" bug); Exquisite Corpse's timer optional (default Off); Telestrations' step timer a setting (default 2 min) with pause; both reveals driven by the owner, anyone once they've stepped away; a leaver's Telestrations step is done by the next player so chains keep alternating.
+4. Deviations to confirm with Jack:
+   4.1. Drawful: a fake that matches the real title merges into it; its writer gets 1 point (as if they'd found it) and so does the artist.
+   4.2. Drawful: prompts come from the 231 bundled ones (the old Supabase pool), skipping the last 150 used in any room. The Claude prompt generator isn't ported (nothing called it).
+   4.3. Exquisite Corpse: the last round has no fold line (nobody adds after it).
+   4.4. ~~Telestrations: Random ideas no longer mixes in another player's first name.~~ Jack (2026-10-25): keep the names. Built: about one tap in four offers another player's first name, each once per player.
+   4.5. Telestrations: a step left empty when time runs out is skipped, and the next player does it (the old game sent whatever was typed, even nothing).
+   4.6. Erase only removes your own marks on every canvas (so Exquisite Corpse's strip can't be erased, as its instructions always said).
+5. Tests: 786 simulation tests; all 18 browser scripts pass locally at 390px, and the three new ones at 360px. Pinch-zoom can only be checked on a real phone.
+
+**Next steps:**
+1. With Jack's go-ahead: deploy (this also ships the First to Worst drag lists), run the three drawing games' browser tests and First to Worst's against the live site, add the drawing games to Game Tester's `liveGames`.
+2. Next batch. Remaining: AlphaJam, Avalon, Decrypto, Fishbowl, Hearing Voices, Reverse Charades, Sound Board.
+
+## Handoff (2026-10-25, evening): start here in a new session
+
+**Where things stand:**
+1. Copycats, First to Worst and Codenames are live (deployed 2026-10-25, 14:46, with Jack's go-ahead), and the browser tests pass against the live site at 360px. The live site has fourteen games, and Game Tester lists them.
+2. Platform additions:
+   2.1. A Red/Blue side set (`teams: "redBlue"`), worded in the singular ("Red needs 1 more to start").
+   2.2. Settings can carry a `note` (one line under the label).
+   2.3. `Selections` takes `tags` (a note after an option, e.g. "1 vote"); `Results` hides "Written by" when there are no names (anonymous mode).
+   2.4. Game handlers get `ctx.isDummy` and `ctx.shownIdeas()` (the random ideas this room has shown).
+   2.5. `seatedRoom` in the test harness takes `teams`; the cross-game secrets test seats any side game.
+3. Decisions applied: Copycats +2 for a correct guess, a fake matching the real answer merges into it and its writer gets +2, blanks never match; First to Worst has no opt-out and Play Again keeps the mode; Codenames keeps End turn, clues 1 to 9, a teammate takes over as cluegiver.
+4. Deviations: Jack (2026-10-25) approved all of them, except:
+   4.1. First to Worst's two lists are now drag-to-reorder (the private ranking and the shared list). The shared list is live: while someone drags, every phone shows the word sliding to where it would land, the others making room, with "{name} is moving this". Only the landing spot travels, as live messages (never saved); the first drop wins.
+   4.2. So Clover's shared board is live too (Jack, 2026-10-25): a held card glides under the holder's finger on every phone, positioned in board widths so any screen size lines up, sent at most every 120 ms.
+   4.3. First to Worst refuses a word copied from a random idea shown on your own phone only (Jack, 2026-10-25), as the old game did. The room records who saw each idea (`ideasSeen`, cleared at each start); `ctx.shownIdeas()` returns the acting player's.
+   4.4. Deployed 2026-10-25 (15:4x, Jack's go-ahead), together with the other session's Drawful, Exquisite Corpse and Telestrations (all their browser tests passed, live too). Live testing found that quick drags could lose their last live message (the room drops any within 100 ms, and messages bunch on a real network); `app/room/liveSender.js` now spaces them out, holds back the newest and resends it once the finger settles. Five live runs each of First to Worst and So Clover passed. Game Tester lists all 17 live games.
+5. Tests: 669 simulation tests; all 15 browser scripts pass locally at 390px, and the three new ones at 360px. Not yet run against the live site (needs a deploy).
+
+**Next steps:**
+1. Deploy the drag lists (4.1) when Jack says so. Another session is adding drawing support to platform files (core.js, Room.js, index.js); its unfinished work must not go out with that deploy, so check with it first.
+2. Next batch. Remaining: AlphaJam, Avalon, Decrypto, Drawful, Exquisite Corpse, Fishbowl, Hearing Voices, Reverse Charades, Sound Board, Telestrations.
+
 ## Handoff (2026-10-25, later): start here in a new session
 
 **Where things stand:**
-1. Three more games are built and tested locally, **not deployed**: What On Earth, Things in Rings and So Clover. The live site still has eight games; the next deploy (with Jack's go-ahead) adds these three.
+1. Three more games are live (deployed 2026-10-25 with Jack's go-ahead): What On Earth, Things in Rings and So Clover. The live site now has eleven games.
 2. Platform additions:
-   2.1. A game's own lobby step (SPEC 9.1.7): `lobbySetup`/`lobbyView`/`startCheck`/`onLobbyLeave`, lobby actions with `roomPhase: ["lobby"]`, `autoStart`, and the `LobbySlot`/`lobbyTag` screens. Things in Rings' Knower uses it. Back to lobby resets the step (the Knower sets up again).
+   2.1. A game's own lobby step (SPEC 9.1.7): `lobbySetup`/`lobbyView`/`startCheck`/`onLobbyLeave`, lobby actions with `roomPhase: ["lobby"]`, `autoStart`, and the `LobbySlot`/`lobbyTag` screens. Things in Rings' Knower uses it. Back to lobby resets the step (the Knower sets up again), as the old tir_reset_to_lobby did. Jack (2026-10-25): keep wiping it.
    2.2. Menu tiles can be limited with `show(view)` (Things in Rings' Knower tools).
    2.3. The co-op end screen shows a game's `EndExtra` (So Clover's board results).
    2.4. The browser tests' overflow check ignores shapes inside an SVG (the SVG clips them).
@@ -13,13 +98,12 @@
 4. Deviations to confirm with Jack:
    4.1. So Clover's decoy: the audit said "always a decoy", but the live game only added it with `fifth_card_enabled`, which was false in all 273 games. Jack (2026-10-25): never a decoy. Removed.
    4.2. What On Earth's New word restarts the clock (the live game resumed the remaining time).
-   4.3. So Clover's whole-board rotate button (a viewing aid for the old single guesser) isn't built; the side clue strips read sideways.
+   4.3. So Clover's whole-board rotate button (a viewing aid for the old single guesser) isn't built; the side clue strips read sideways. Jack (2026-10-25): leave it out.
    4.4. The old Things in Rings play board had no way to pick N/A; the platform has an N/A button under the board.
-5. Tests: 549 simulation tests; every browser script passes locally at 390px, and the three new ones at 360px. Secret Phrase's browser test once timed out waiting for Claude's phrases (10 s limit) and passed on a rerun.
+5. Tests: 548 simulation tests; every browser script passes locally at 390px, and the three new ones at 360px locally and on the live site. Live testing found one test race (Things in Rings: tapping a word before "Try another word" had reached that phone is correctly ignored; the script now waits). Secret Phrase's browser test once timed out waiting for Claude's phrases (10 s limit) and passed on a rerun.
 
 **Next steps:**
-1. Jack's go-ahead to deploy, then run the three new browser tests against the live site (`BASE=https://jackgames.jackbrannen.workers.dev WIDTH=360`).
-2. Next batch. Remaining: AlphaJam, Avalon, Codenames, Copycats, Decrypto, Drawful, Exquisite Corpse, First to Worst, Fishbowl, Hearing Voices, Reverse Charades, Sound Board, Telestrations.
+1. Next batch. Remaining: AlphaJam, Avalon, Codenames, Copycats, Decrypto, Drawful, Exquisite Corpse, First to Worst, Fishbowl, Hearing Voices, Reverse Charades, Sound Board, Telestrations.
 
 ## Handoff (2026-10-25): start here in a new session
 

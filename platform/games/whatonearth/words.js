@@ -1,6 +1,7 @@
 // Asks Claude for a game's words. Worker-only: game.js loads this with a
 // dynamic import, so the SDK never ships to phones. The prompt is copied
-// unchanged from WhatOnEarth/app/api/generate-words/route.js; instead of a
+// from WhatOnEarth/app/api/generate-words/route.js, plus a rule against
+// two-noun descriptions like "pickle juice" (Jack, 2026-10-30); instead of a
 // shared pool, each game gets its own batch, and the last 300 words used
 // anywhere are excluded.
 import Anthropic from "@anthropic-ai/sdk"
@@ -18,6 +19,7 @@ Rules:
 - Mix of: compound words, iconic terms, actions, cultural references, body parts, food items
 - Should be "a thing" everyone knows, not generic descriptions
 - NO generic adjective+noun (like "big sandwich" or "ugly sweater")
+- Every multi-word entry must be ONE established thing with its own name, the kind of term a dictionary or everyday speech treats as a unit (cold shower, swear jar, belly button). Never two ordinary nouns stuck together that just describe something (pickle juice, dog bed, apple slice, cat hair)
 
 Good examples (mostly 1-2 words):
 - spooning
@@ -35,6 +37,11 @@ Bad examples (too long/obscure):
 - middle school dance
 - hot lava floor
 - competitive eating contest
+
+Bad examples (two things, not one term):
+- pickle juice
+- dog bed
+- cat hair
 
 Format: one per line, no numbering, no quotes, no punctuation.`
 

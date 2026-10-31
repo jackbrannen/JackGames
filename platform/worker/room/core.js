@@ -4,8 +4,10 @@
 // drive it directly with a fake clock. Room.js adapts it to a Durable Object.
 //
 // Every entry point (connect, disconnect, message, alarm) returns effects:
-//   { sends: [[connId, msg]], persist, spawn, destroy, prepare, log }
+//   { sends: [[connId, msg]], persist, spawn, destroy, prepare, log, images, clearImages, records }
 // The adapter saves the state when persist is set, then sends, in order.
+// Drawings (images) are stored beside the state, never inside it or a view:
+// a game keeps only their ids, and phones fetch them by id over HTTP.
 // Views always go out before the reply to the action that caused them.
 
 import { GAMES } from "../../games/index.js"
@@ -18,11 +20,14 @@ export const STALE_MS = 25_000         // no heartbeat this long = the socket is
 export const EMPTY_DELETE_MS = 24 * 3600_000
 export const DUMMY_DELETE_MS = 2 * 3600_000
 export const LIVE_MIN_MS = 100         // live messages: at most 10 a second per socket
+export const IMAGE_MAX_CHARS = 600_000 // one drawing, as a data URL
+const IMAGE_RE = /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/
 
 const PLATFORM_ACTIONS = new Set([
   "join", "leave", "remove", "setTeam", "setSetting", "start",
   "pause", "resume", "ready", "decline", "openVote", "castVote",
   "pickGame", "playAgain", "poke", "message", "idea",
+  "requestConfirm", "answerConfirm",
 ])
 export { PLATFORM_ACTIONS }
 
@@ -75,6 +80,7 @@ export function newRoomState({ code, gameId, isDummy = false, players = [], sett
     ready: null,                 // { ids, noIds } for phases with advance: "majority" | "all"
     vote: null,                  // { kind, about, ballots, openedBy }
     picking: false,              // the room voted to play something else
+    proposal: null,              // { id, kind, action, by, key }: Start game (or a game's confirmable action) waiting on everyone's phone
     spawning: null,              // { gameId, at } while Play Again is being set up
     next: null,                  // { code, gameId, carriedIds }
     notice: null,                // why the room came back to the lobby
@@ -263,6 +269,8 @@ export class RoomCore {
     const before = JSON.stringify(this.s)
     const connsBefore = new Map([...this.conns].map(([k, v]) => [k, { ...v }]))
     const sendsBefore = this.fx.sends.length
+    const imagesBefore = this.fx.images.length
+    const recordsBefore = this.fx.records.length
     let data = null
     try {
       if (typeof action !== "string") throw fail("Unknown action.")
@@ -274,6 +282,8 @@ export class RoomCore {
       this.rng = rngFor(this.s)
       this.conns = connsBefore
       this.fx.sends.length = sendsBefore
+      this.fx.images.length = imagesBefore
+      this.fx.records.length = recordsBefore
       this.toasts = []
       if (!e?.userError) console.error("action failed", action, e)
       this.send(conn.connId, {
@@ -327,11 +337,11 @@ export class RoomCore {
     }
 
     if (s.phase !== "lobby") throw fail("This game has started. You'll join the next one.")
-    const teams = teamsOf(this.def)
+    const teams = teamsOf(this.def, s.settings)
     if (teams.length && !teams.some(t => t.key === team)) throw fail("Pick a side.")
     const p = {
       id: this.newId(), name, firstName: first, lastName: last,
-      team: teams.length ? team : null, seatKey: this.newId(), joinedAt: this.now(), left: false,
+      team: teams.length || teamsOf(this.def).some(t => t.key === team) ? team : null, seatKey: this.newId(), joinedAt: this.now(), left: false,
     }
     s.players.push(p)
     conn.playerId = p.id
@@ -430,12 +440,12 @@ export class RoomCore {
   }
 
   startProblem() {
-    return startProblem(this.def, this.s.players, this.lobbyView(null))
+    return startProblem(this.def, this.s.players, this.lobbyView(null), this.s.settings)
   }
 
   lobbyView(me) {
     const s = this.s
-    return this.def.lobbyView && s.lobby ? this.def.lobbyView(s.lobby, me) : null
+    return this.def.lobbyView && s.lobby ? this.def.lobbyView(s.lobby, me, s.settings) : null
   }
 
   // Games with autoStart (Things in Rings) start the moment nothing stands
@@ -457,6 +467,9 @@ export class RoomCore {
       }
     }
     s.notice = null
+    s.ideasSeen = {}
+    this.fx.clearImages = true   // the last game's drawings
+    s.shownExtras = {}
     this.applyStaged()
     s.timers = {}
     s.pause = null
@@ -524,6 +537,44 @@ export class RoomCore {
     this.checkGate()
   }
 
+  // Start game, and a game's actions marked `confirmable` (Same Page's
+  // Submit matches), first show a confirm on every phone. Anyone can then
+  // go ahead or cancel; it closes for everyone at once.
+  do_requestConfirm(conn, { kind, action }) {
+    const s = this.s
+    const p = this.seated(conn)
+    if (s.proposal && s.proposal.key === this.phaseKey()) return
+    if (kind === "start") {
+      if (s.phase !== "lobby") throw fail("The game has already started.")
+      const problem = this.startProblem()
+      if (problem) throw fail(problem)
+    } else if (kind === "action") {
+      const a = this.def.actions?.[action]
+      if (!a?.confirmable) throw fail("Unknown action.")
+      if (s.phase !== "playing" || (a.phase && !a.phase.includes(s.game?.phase))) throw fail("That can't be done right now.")
+    } else {
+      throw fail("Unknown action.")
+    }
+    s.proposal = { id: this.newId(), kind, action: kind === "action" ? action : null, by: p.id, key: this.phaseKey() }
+  }
+
+  do_answerConfirm(conn, { yes }) {
+    const s = this.s
+    this.seated(conn)
+    const prop = s.proposal
+    if (!prop || prop.key !== this.phaseKey()) { s.proposal = null; throw fail("That's already been decided.") }
+    s.proposal = null
+    if (!yes) return
+    if (prop.kind === "start") return this.do_start(conn)
+    return this.gameAction(conn, prop.action, {})
+  }
+
+  // Which moment a proposal belongs to: it lapses when the phase moves on.
+  phaseKey() {
+    const s = this.s
+    return `${s.phase}:${s.game?.phase ?? ""}`
+  }
+
   do_openVote(conn, { kind }) {
     const s = this.s
     const p = this.seated(conn)
@@ -545,15 +596,28 @@ export class RoomCore {
     const p = this.seated(conn)
     if (!s.vote) throw fail("The vote has closed.")
     if (!this.voteChoices().includes(choice)) throw fail("That choice isn't available.")
+    // The one who asked to switch games can call it off.
+    if (s.vote.kind === "switch" && s.vote.openedBy === p.id) {
+      if (choice === "no") s.vote = null
+      return
+    }
     s.vote.ballots[p.id] = choice
     this.tallyVote()
   }
 
   do_pickGame(conn, { gameId }) {
     const s = this.s
-    this.seated(conn)
+    const p = this.seated(conn)
     if (!GAMES[gameId]) throw fail("Unknown game.")
     if (!(s.phase === "ended" || (s.phase === "playing" && s.picking))) throw fail("Finish this game first.")
+    // Mid-game the room already voted to play something else. From the end
+    // screen, half of the other players here have to say yes first.
+    if (s.phase === "ended") {
+      if (s.vote || s.spawning || s.next) return
+      s.vote = { kind: "switch", gameId, about: [], ballots: { [p.id]: "yes" }, openedBy: p.id }
+      this.tallyVote()
+      return
+    }
     this.requestSpawn(gameId)
   }
 
@@ -574,9 +638,20 @@ export class RoomCore {
 
   // Random ideas (SPEC 9.5.3): drawn here so two players never get the same
   // one, and an idea once shown isn't offered again in this room.
+  // A game can mix its own ideas in (Telestrations: the other players' first
+  // names), about one tap in four, each shown to a player once a game.
   do_idea(conn) {
-    this.seated(conn)
+    const me = this.seated(conn)
     const s = this.s
+    const extras = s.phase === "playing" && this.def.ideaExtras ? this.def.ideaExtras(this.publicPlayers(), me.id) : []
+    s.shownExtras ??= {}
+    const seen = new Set(s.shownExtras[me.id] ?? [])
+    const fresh = extras.filter(x => !seen.has(x))
+    if (fresh.length && this.rng() < 0.25) {
+      const idea = fresh[Math.floor(this.rng() * fresh.length)]
+      s.shownExtras[me.id] = [...seen, idea]
+      return { idea }
+    }
     s.usedIdeas ??= []
     const used = new Set(s.usedIdeas)
     let idea = null
@@ -587,6 +662,10 @@ export class RoomCore {
     idea ??= IDEAS.find(i => !used.has(i)) ?? IDEAS[Math.floor(this.rng() * IDEAS.length)]
     s.usedIdeas.push(idea)
     if (s.usedIdeas.length > 2000) s.usedIdeas.splice(0, 500)
+    // Who saw it, so a game can refuse a word copied from your own ideas
+    // (First to Worst). Cleared when a game starts.
+    s.ideasSeen ??= {}
+    s.ideasSeen[me.id] = [...(s.ideasSeen[me.id] ?? []), idea].slice(-200)
     return { idea }
   }
 
@@ -640,12 +719,23 @@ export class RoomCore {
         start: (name, sec) => { startedTimers.add(name); this.startTimer(name, sec * 1000) },
         startMs: (name, ms) => { startedTimers.add(name); this.startTimer(name, ms) },
         cancel: name => { delete s.timers[name] },
+        // What's left on a timer, in ms (it holds still while paused), or null.
+        remaining: name => {
+          const t = s.timers[name]
+          if (!t) return null
+          return t.endsAt != null ? Math.max(0, t.endsAt - this.now()) : t.remainingMs ?? 0
+        },
       },
       applyStaged: () => this.applyStaged(),
       error: msg => fail(msg),
       notify: text => this.toast(text),
       end: onEnd,
       isAway: id => this.isAway(id),
+      isDummy: s.isDummy,
+      shownIdeas: () => s.ideasSeen?.[actorId] ?? [],   // the random ideas shown on this player's phone this game
+      saveImage: dataUrl => this.saveImage(dataUrl),
+      // Adds items to a list in Records, shared across rooms (Hearing Voices' high scores).
+      record: (key, items, keep) => { this.fx.records.push({ key, items, keep }) },
     }
   }
 
@@ -665,6 +755,17 @@ export class RoomCore {
       this.resetGate()
     }
     this.checkGate(depth + 1)
+  }
+
+  // A drawing sent with an action. Returns the id the game keeps; the image
+  // itself is saved beside the state (fx.images) and served by id.
+  saveImage(dataUrl) {
+    if (typeof dataUrl !== "string" || dataUrl.length > IMAGE_MAX_CHARS || !IMAGE_RE.test(dataUrl)) {
+      throw fail("That drawing couldn't be sent. Try again.")
+    }
+    const id = this.newId()
+    this.fx.images.push([id, dataUrl])
+    return id
   }
 
   startTimer(name, ms) {
@@ -734,7 +835,8 @@ export class RoomCore {
     s.vote = null
     s.picking = false
     s.notice = notice ?? null
-    s.lobby = this.def.lobbySetup?.() ?? null
+    // A game can keep part of its lobby step (Fishbowl keeps the clues).
+    s.lobby = this.def.lobbyReset && s.lobby ? this.def.lobbyReset(s.lobby) : this.def.lobbySetup?.() ?? null
     const gone = s.players.filter(p => p.left).map(p => p.id)
     s.players = s.players.filter(p => !p.left)
     for (const id of gone) delete s.presence[id]
@@ -796,6 +898,7 @@ export class RoomCore {
     const v = this.s.vote
     if (!v) return []
     if (v.kind === "menu") return ["keep", "lobby", "else"]
+    if (v.kind === "switch") return ["yes", "no"]
     return this.canContinueWithout(v.about) === true ? ["wait", "continue", "lobby", "else"] : ["wait", "lobby", "else"]
   }
 
@@ -811,6 +914,15 @@ export class RoomCore {
     const counts = {}
     for (const [id, c] of Object.entries(v.ballots)) {
       if (s.players.some(p => p.id === id && !p.left && !this.isAway(id))) counts[c] = (counts[c] ?? 0) + 1
+    }
+    if (v.kind === "switch") {
+      // Only the others count: 50%+ of them say yes, or more than half say no.
+      const others = here - (this.isAway(v.openedBy) ? 0 : 1)
+      const yes = Object.entries(v.ballots).filter(([id, c]) => c === "yes" && id !== v.openedBy && !this.isAway(id) && s.players.some(p => p.id === id && !p.left)).length
+      const no = counts.no ?? 0
+      if (yes * 2 >= others) { s.vote = null; this.requestSpawn(v.gameId) }
+      else if (no * 2 > others) { s.vote = null; this.toast(`Not enough players wanted to switch to ${GAMES[v.gameId]?.name ?? "that game"}.`) }
+      return
     }
     const winner = this.voteChoices().find(c => (counts[c] ?? 0) * 2 >= here && counts[c] > 0)
     if (!winner) return
@@ -844,9 +956,10 @@ export class RoomCore {
   normalize() {
     const s = this.s
     if (s.phase !== "playing") {
-      s.vote = null
+      if (!(s.phase === "ended" && s.vote?.kind === "switch")) s.vote = null
       s.picking = false
     }
+    if (s.proposal && s.proposal.key !== this.phaseKey()) s.proposal = null
     if (s.vote?.kind === "stuck" && !s.vote.about.some(id => this.isAway(id))) s.vote = null
   }
 
@@ -972,8 +1085,13 @@ export class RoomCore {
       pause: s.pause,
       gate,
       waiting,
+      // The waiting list is for phases where several people each hand
+      // something in: a ready gate, or a phase with waitingAmong that
+      // doesn't opt out. One player's turn (waitingOn alone) isn't listed.
+      waitingShown: s.phase === "playing" && !!(pd?.advance || (pd?.waitingAmong && pd.waitingList !== false)),
       stuck,
       vote: s.vote ? { ...s.vote, choices: this.voteChoices(), here: this.hereCount() } : null,
+      proposal: s.proposal && s.proposal.key === this.phaseKey() ? { id: s.proposal.id, kind: s.proposal.kind, action: s.proposal.action, by: s.proposal.by } : null,
       // For the Remove confirm: true, or why removing them ends the game.
       canContinue: s.phase === "playing"
         ? Object.fromEntries(s.players.filter(p => !p.left).map(p => [p.id, this.canContinueWithout([p.id])]))
@@ -1019,7 +1137,7 @@ export class RoomCore {
 }
 
 function blankFx() {
-  return { sends: [], persist: false, spawn: null, destroy: false, prepare: null, log: null }
+  return { sends: [], persist: false, spawn: null, destroy: false, prepare: null, log: null, images: [], clearImages: false, records: [] }
 }
 
 function clean(v) {

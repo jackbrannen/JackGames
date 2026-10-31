@@ -1,6 +1,6 @@
 // Secret Phrase in 4 browsers (2 Boys, 2 Girls): who sees the phrase when,
 // both answers, the lockout, the official guess, voting, and every turn.
-import { launch, finish, createRoom, joinAll, view, shot, button, waitFor, waitAll } from "./e2elib.js"
+import { launch, finish, createRoom, joinAll, view, shot, button, waitFor, waitAll, startGame } from "./e2elib.js"
 
 const env = await launch([
   { username: "Al", team: "Boys" }, { username: "Ben", team: "Boys" },
@@ -14,7 +14,7 @@ const failed = await finish(env, async () => {
   const code = await createRoom("secretphrase")
   await joinAll(phones, "secretphrase", code)
   await shot(phones[0], "sp-01-lobby")
-  await button(phones[0], "Start game").click()
+  await startGame(phones[0])
   await waitAll(phones, () => window.__jgRoom.view.game?.phase === "answering")
 
   for (let turn = 0; turn < 4; turn++) {

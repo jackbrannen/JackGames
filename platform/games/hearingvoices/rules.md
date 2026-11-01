@@ -14,7 +14,7 @@ Teams: the Correct answer and Wrong answer settings say how many points each gue
 In Teams, each round is a Boys turn then a Girls turn, and there are as many rounds as players on the bigger side. Clue-givers rotate through each side; the submitter changes every turn.
 
 ## Time's up
-When the clock runs out, everyone sees the turn's results. The game moves on once at least half of the players tap End round.
+When the clock runs out, everyone sees the turn's results. The game moves on once at least half of the players tap Next turn.
 
 ## Winning
 Teams: the side with more points wins. Collaborative: your final score goes on the high scores for that many players.

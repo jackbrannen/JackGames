@@ -44,7 +44,7 @@ export default function Footer({ height = FOOTER_H, pause = false, children }) {
 
 export function FooterText({ children }) {
   return (
-    <div data-testid="footer-text" style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: "white", fontSize: FONT_SIZE.note, fontWeight: FONT_WEIGHT.bold, opacity: OPACITY.moderate, padding: "0 12px", textAlign: "center", lineHeight: 1.3 }}>
+    <div data-testid="footer-text" style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: `rgba(255,255,255,${OPACITY.moderate})`, fontSize: FONT_SIZE.note, fontWeight: FONT_WEIGHT.bold, padding: "0 12px", textAlign: "center", lineHeight: 1.3 }}>
       {children}
     </div>
   )

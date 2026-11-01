@@ -54,3 +54,25 @@ input, select, textarea {
   0%   { opacity: 0; transform: scale(0.92); }
   100% { opacity: 1; transform: scale(1); }
 }
+
+/* The turn alert (useTurnAlert): the turn line, or the status bar on a
+   screen without one, flashes twice. */
+@keyframes turnFlash {
+  0%, 50%, 100% { box-shadow: inset 0 0 0 100vmax rgba(255, 255, 255, 0); }
+  25%, 75% { box-shadow: inset 0 0 0 100vmax rgba(255, 255, 255, 0.45); }
+}
+[data-jg-alert] [data-testid="turn-line"],
+[data-jg-alert] [data-testid="status-bar"] {
+  animation: turnFlash 0.9s ease-in-out;
+}
+
+/* Shared reveals (app/components/Reveal.jsx): a card turning face up, and a
+   line rising in once the cards are all over. */
+@keyframes revealFlip {
+  0% { transform: perspective(800px) rotateX(-180deg); }
+  100% { transform: perspective(800px) rotateX(0deg); }
+}
+@keyframes revealRise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}

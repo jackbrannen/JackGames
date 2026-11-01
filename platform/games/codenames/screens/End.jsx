@@ -1,7 +1,7 @@
 // Under the winner: the whole board, and each turn's clue with the cards it found.
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
 import { Section } from "../../../app/components/kit.jsx"
-import { FONT_SIZE, FONT_WEIGHT, OPACITY } from "../../../app/components/styles.js"
+import { FONT_SIZE, FONT_WEIGHT, OPACITY, SIDE } from "../../../app/components/styles.js"
 import { SIDE_NAME, titleCase } from "../game.js"
 import Board from "./Board.jsx"
 
@@ -13,7 +13,7 @@ export default function EndExtra() {
   return (
     <div style={{ marginTop: 24 }}>
       <Section>The board</Section>
-      <div style={{ margin: "0 -10px 20px" }}><Board cards={g.cards} compact showColors /></div>
+      <div style={{ margin: `0 -${SIDE}px 20px` }}><Board cards={g.cards} showColors /></div>
       <Section>Turn history</Section>
       {g.history.map((h, i) => (
         <div key={i} style={{ marginBottom: 12 }}>

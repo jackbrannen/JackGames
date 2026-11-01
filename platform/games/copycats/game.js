@@ -123,6 +123,7 @@ function maybeScore(g, ctx) {
     fakes: g.groups.filter(gr => !gr.real).map(gr => ({ id: gr.id, text: gr.text, authors: gr.authors, bonus: gr.authors.length > 1, voters: chosenBy(gr.id), likes: likeCount(gr.id) })),
     skipped: Object.keys(g.answers).filter(id => g.answers[id].skipped),
   }
+  ;(g.past ??= []).push(g.last)
   g.phase = "results"
 }
 
@@ -160,7 +161,7 @@ export default {
     if (settings.timer > 0) timer.startMs("write", settings.timer * 1000 + ANSWER_GRACE_MS)
     return {
       phase: "writing", order, targetOf, questions: {}, rounds: [], ri: 0, anonymous: !!settings.anonymous,
-      scores: zero(), likeTotals: zero(), answers: {}, votes: {}, likes: {}, groups: [], last: null, timeUp: false,
+      scores: zero(), likeTotals: zero(), answers: {}, votes: {}, likes: {}, groups: [], last: null, past: [], timeUp: false,
     }
   },
 
@@ -247,6 +248,7 @@ export default {
     const v = {
       phase: g.phase, ri: g.ri, total: g.rounds.length, scores: g.scores, likeTotals: g.likeTotals,
       last: g.last && g.anonymous ? anonymize(g.last) : g.last,
+      past: (g.past ?? []).map(r => (g.anonymous ? anonymize(r) : r)),
       asked: Object.keys(g.questions),
       myTarget: me && g.phase === "writing" ? g.targetOf[me] ?? null : null,
       myQuestion: me ? g.questions[me] ?? null : null,

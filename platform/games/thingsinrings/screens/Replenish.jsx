@@ -1,6 +1,7 @@
 // The pool ran dry: everyone on a team writes 3 more, then play picks up
 // where it left off.
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
+import { IdleFooter } from "../../../app/components/Screen.jsx"
 import { FooterText } from "../../../app/components/Footer.jsx"
 import { Title, WaitingNote } from "../../../app/components/kit.jsx"
 import { MORE_WORDS } from "../game.js"
@@ -14,7 +15,7 @@ export default function Replenish() {
   const team = g.teams[view.me]
   if (!team || g.more[view.me]) {
     return (
-      <Page footer={<FooterText>Waiting for the others.</FooterText>}>
+      <Page footer={<IdleFooter />}>
         <Title note="Once everyone's in, play picks up right where it left off.">The word pool ran out</Title>
         {team && <WaitingNote />}
       </Page>

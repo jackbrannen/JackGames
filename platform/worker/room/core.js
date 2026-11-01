@@ -478,6 +478,7 @@ export class RoomCore {
     s.phase = "playing"
     let ended = false
     s.game = this.def.setup({ ...this.gameCtx(null, new Set(), () => { ended = true }), prepared, lobby: s.lobby })
+    s.phaseAt = this.now()
     this.resetGate()
     if (ended) this.finish()
     else this.checkGate()
@@ -750,6 +751,7 @@ export class RoomCore {
     fn(g, this.gameCtx(actorId, started, () => { ended = true }))
     if (ended) { this.finish(); return }
     if (g.phase !== phaseBefore) {
+      s.phaseAt = this.now()
       for (const name of Object.keys(s.timers)) if (!started.has(name)) delete s.timers[name]
       s.vote = s.vote?.kind === "stuck" ? null : s.vote
       this.resetGate()
@@ -1082,6 +1084,9 @@ export class RoomCore {
       preparing: !!s.preparing,
       notice: s.notice,
       timers: s.timers,
+      // When the game's phase last changed, on the room's clock: reveals
+      // play from here, so every phone (and one that reloads) is in step.
+      phaseAt: s.phaseAt ?? null,
       pause: s.pause,
       gate,
       waiting,

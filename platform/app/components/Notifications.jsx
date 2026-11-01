@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from "react"
 import { useRoomCtx } from "../room/RoomContext.js"
 
-function playPing() {
+export function playPing() {
   try {
     const ctx = new (window.AudioContext || window.webkitAudioContext)()
     const osc = ctx.createOscillator()

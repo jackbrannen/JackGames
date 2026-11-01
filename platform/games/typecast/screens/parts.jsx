@@ -24,10 +24,11 @@ export function useNameFor() {
 export const chipsFor = words => words.map(w => ({ id: `w:${w}`, label: cap(w), bg: INK, ink: CREAM }))
 export const chipOf = w => (w ? `w:${w}` : null)
 
-export function Page({ label, footer, children }) {
+// `hold` keeps points out of the score while they're being revealed.
+export function Page({ label, footer, hold = 0, children }) {
   const { view, theme } = useRoomCtx()
   const g = view.game
-  const right = g.phase === "roster" ? null : <ScoreChip color={theme.btn} ink={theme.btnText}>Score {g.score}</ScoreChip>
+  const right = g.phase === "roster" ? null : <ScoreChip color={theme.btn} ink={theme.btnText}>Score {g.score - hold}</ScoreChip>
   return <Screen status={{ label, right }} footer={footer}>{children}</Screen>
 }
 

@@ -108,9 +108,10 @@ export default {
   title: ["Hearing", "Voices"],
   tagline: "Do a voice; your team guesses who from an emoji clue",
   theme: {
-    bg: "#16161C", ink: "#FFFFFF", inkRgb: "255,255,255",
-    dark: "#0F0F14", mid: "#24242C", wl: "#33333D", panel: "#24242C", input: "#33333D",
-    accent: "#FBDF54", btn: "#FBDF54", btnText: "#000000", notifBg: "#0B0B0F",
+    // Midnight plum with mint buttons (picked 2026-11-01).
+    bg: "#24162E", ink: "#FFFFFF", inkRgb: "255,255,255",
+    dark: "#170D1F", mid: "#33213F", wl: "#45305A", panel: "#33213F", input: "#45305A",
+    accent: "#4FD1C5", btn: "#4FD1C5", btnText: "#08201E", notifBg: "#100816",
     good: "#22A55B", bad: "#D9433F", collab: "#2A9D74",
   },
   players: { min: 3, max: null },
@@ -172,7 +173,7 @@ export default {
       waitingOn: g => (g.submitter ? [g.submitter] : []),
       onTimer(g) { g.phase = "timeup" },
     },
-    // Time's up: everyone sees the recap; 50%+ tap End round.
+    // Time's up: everyone sees the recap; 50%+ tap Next turn.
     timeup: {
       advance: "majority",
       onAdvance(g, ctx) { endTurn(g, ctx) },

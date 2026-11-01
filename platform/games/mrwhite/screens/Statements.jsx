@@ -2,7 +2,7 @@
 // statements. Moves on at 50%+ of the players still in.
 import { useState } from "react"
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
-import Screen from "../../../app/components/Screen.jsx"
+import Screen, { IdleFooter } from "../../../app/components/Screen.jsx"
 import FooterButton from "../../../app/components/FooterButton.jsx"
 import { FooterText } from "../../../app/components/Footer.jsx"
 import { Label, Lead, Note } from "../../../app/components/kit.jsx"
@@ -43,7 +43,7 @@ export default function Statements() {
   let footer = null
   if (view.me && !isOut(view)) {
     footer = ready
-      ? <FooterText>Waiting for the others.</FooterText>
+      ? <IdleFooter />
       : <FooterButton onClick={() => act("ready")}>Finish statements</FooterButton>
   }
   return (

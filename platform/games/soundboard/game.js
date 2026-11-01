@@ -99,9 +99,10 @@ export default {
   title: ["Sound", "Board"],
   tagline: "Make the sounds. Your team guesses what you meant",
   theme: {
-    bg: "#249E64", ink: "#FFFFFF", inkRgb: "255,255,255",
-    dark: "#1F8767", mid: "#219165", wl: "#1B7A55", panel: "#219165", input: "#29B55B",
-    accent: "#FBDF54", btn: "#FBDF54", btnText: "#000000", notifBg: "#0E2A1C",
+    // Steel blue with amber buttons, so the warm word cards stand out (picked 2026-11-01).
+    bg: "#3F5F8A", ink: "#FFFFFF", inkRgb: "255,255,255",
+    dark: "#283F5E", mid: "#36537A", wl: "#4D71A0", panel: "#36537A", input: "#4D71A0",
+    accent: "#FFB547", btn: "#FFB547", btnText: "#2A1A05", notifBg: "#1A2A40",
     cardInk: "#2A303C",
   },
   players: { min: 4, max: null },
@@ -122,7 +123,7 @@ export default {
     return {
       phase: "submit", words: {}, nextWord: 1, pool: [], board: Array(SLOTS).fill(null),
       written: {}, topped: {}, order, idx: { boys: 0, girls: 0 }, turn: settings.firstTeam, it: null,
-      picks: [], guess: [], guessBy: {}, scores: { boys: 0, girls: 0 }, last: null, winner: null, turnN: 0,
+      picks: [], guess: [], guessBy: {}, scores: { boys: 0, girls: 0 }, last: null, past: [], winner: null, turnN: 0,
       win: settings.winScore,
     }
   },
@@ -218,6 +219,7 @@ export default {
         const total = correct.reduce((n, id) => n + value(id), 0) - missed.reduce((n, id) => n + value(id), 0) - wrong.reduce((n, id) => n + value(id), 0)
         const snap = id => ({ id, text: g.words[id].text, value: value(id) })
         g.last = { team: g.turn, it: g.it, correct: correct.map(snap), missed: missed.map(snap), wrong: wrong.map(snap), total }
+        ;(g.past ??= []).push(g.last)
         for (const id of correct) g.words[id].scoredBy.push(ctx.player)
         // Found words leave; survivors gain a point; the gaps fill from the pool.
         const gaps = []
@@ -268,7 +270,7 @@ export default {
       written: Object.keys(g.written), topped: Object.keys(g.topped),
     }
     if (me && me === g.it) v.picks = g.picks
-    if (g.winner) v.words = Object.values(g.words)
+    if (g.winner) { v.words = Object.values(g.words); v.past = g.past ?? [] }
     return v
   },
 

@@ -1,6 +1,7 @@
 // How the turn went: the phrase, the score and the final votes. Next turn
 // at 50%+.
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
+import { IdleFooter } from "../../../app/components/Screen.jsx"
 import FooterButton from "../../../app/components/FooterButton.jsx"
 import { FooterText } from "../../../app/components/Footer.jsx"
 import { Title, Lead } from "../../../app/components/kit.jsx"
@@ -13,7 +14,7 @@ export default function Result() {
   const ready = view.gate?.readyIds.includes(view.me)
   const last = g.ti + 1 >= g.total
   const footer = !view.me ? null : ready
-    ? <FooterText>Waiting for the others.</FooterText>
+    ? <IdleFooter />
     : <FooterButton onClick={() => act("ready")}>{last ? "See the final score" : "Next turn"}</FooterButton>
   return (
     <Page footer={footer}>

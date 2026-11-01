@@ -3,6 +3,7 @@
 // beside it, as in the old game. ↻ Turn board spins the whole board to read
 // it from another side. Nobody else sees any of it until it's being solved.
 import { useEffect, useMemo, useRef, useState } from "react"
+import { IdleFooter } from "../../../app/components/Screen.jsx"
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
 import FooterButton from "../../../app/components/FooterButton.jsx"
 import { FooterText } from "../../../app/components/Footer.jsx"
@@ -56,7 +57,7 @@ export default function Writing() {
     return <Page footer={<FooterText>You're watching</FooterText>}><Title>Everyone's arranging their board</Title></Page>
   }
   if (g.mine.submitted) {
-    return <Page footer={<FooterText>Waiting for the others.</FooterText>} timer={{ name: "clues" }}><WaitingNote /></Page>
+    return <Page footer={<IdleFooter />} timer={{ name: "clues" }}><WaitingNote /></Page>
   }
 
   const rotate = card => setDraft(d => ({

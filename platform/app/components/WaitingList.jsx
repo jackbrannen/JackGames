@@ -68,11 +68,9 @@ export default function WaitingList() {
           </div>
         )
       })}
-      {gate && (
+      {gate?.canDecline && (
         <div style={{ fontSize: FONT_SIZE.min, opacity: OPACITY.muted, fontWeight: FONT_WEIGHT.semibold, marginTop: 10 }}>
-          {gate.canDecline
-            ? `${gate.done} agree · ${gate.declined} no · ${gate.needed} needed either way`
-            : `${gate.done} of ${gate.needed} needed`}
+          {`${gate.done} agree · ${gate.declined} no · ${gate.needed} needed either way`}
         </div>
       )}
     </div>

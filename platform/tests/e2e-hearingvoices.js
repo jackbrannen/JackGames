@@ -1,6 +1,6 @@
 // Hearing Voices in 4 browsers (2 Boys, 2 Girls): the "Get ready" screen,
 // the secret ring only on the clue-giver's phone, the side's shared pick,
-// a right and a wrong submit, Time's up and End round, then a short
+// a right and a wrong submit, Time's up and Next turn, then a short
 // Collaborative game in 3 browsers through to the high scores.
 import { launch, finish, createRoom, joinAll, view, shot, button, waitFor, waitAll, startGame } from "./e2elib.js"
 
@@ -55,9 +55,9 @@ const failed = await finish(env, async () => {
   await phones[0].page.getByTestId("time-up").waitFor()
   await phones[0].page.waitForTimeout(400)
   await shot(phones[0], "hv-06-time-up")
-  await phones[0].page.getByRole("button", { name: /^End round/ }).click()
-  await phones[2].page.getByRole("button", { name: /^End round/ }).click()
+  await phones[0].page.getByRole("button", { name: /^Next turn/ }).click()
+  await phones[2].page.getByRole("button", { name: /^Next turn/ }).click()
   await waitAll(phones, () => window.__jgRoom.view.game?.phase === "reveal" && window.__jgRoom.view.game.team === "girls")
-  check("End round at half moves on to the Girls", true)
+  check("Next turn at half moves on to the Girls", true)
 })
 process.exit(failed ? 1 : 0)

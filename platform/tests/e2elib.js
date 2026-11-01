@@ -52,7 +52,8 @@ export async function shot(p, name) {
     return document.documentElement.scrollWidth > w || out.length ? out.slice(0, 3).map(el => `${el.tagName}.${(el.innerText ?? "").slice(0, 30)}`) : null
   })
   if (wide) overflowCheck?.(`nothing wider than the screen on ${name}`, false, wide.join(" | "))
-  return p.page.screenshot({ path: `${SHOTS}/${name}.png` })
+  // FULLPAGE=1 captures below the fold too (end-screen recaps).
+  return p.page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: !!process.env.FULLPAGE })
 }
 export const button = (p, name) => p.page.getByRole("button", { name, exact: true })
 export const waitFor = (p, fn, arg, timeout = 10_000) => p.page.waitForFunction(fn, arg, { timeout })

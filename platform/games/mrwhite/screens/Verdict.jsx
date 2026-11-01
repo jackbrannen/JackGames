@@ -1,6 +1,6 @@
 // The shared pause, then "{name} was NOT Mr. White." Next round at 50%+.
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
-import Screen from "../../../app/components/Screen.jsx"
+import Screen, { IdleFooter } from "../../../app/components/Screen.jsx"
 import FooterButton from "../../../app/components/FooterButton.jsx"
 import { FooterText } from "../../../app/components/Footer.jsx"
 import { Box, Big, Lead } from "../../../app/components/kit.jsx"
@@ -24,7 +24,7 @@ export function Reveal() {
     footer = isOut(view)
       ? <FooterText>Waiting for the group…</FooterText>
       : ready
-        ? <FooterText>Waiting for the others.</FooterText>
+        ? <IdleFooter />
         : <FooterButton onClick={() => act("ready")}>Next round</FooterButton>
   }
   return (

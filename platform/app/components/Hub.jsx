@@ -51,7 +51,21 @@ const CATALOG = {
   fishbowl: ["Big Boys", ["Teams", "Acting"]],
 }
 
-const ORDER = Object.keys(CATALOG)
+
+// Within each group, games run in rainbow order of their background color
+// (reds through pinks), then the near-neutral ones (tans, grays, near-blacks)
+// from light to dark. Worked out from the colors, so a recolored game moves.
+function rainbowKey(hex) {
+  const n = parseInt(hex.slice(1), 16)
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => v / 255)
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min
+  const sat = max === 0 ? 0 : d / max
+  if (sat < 0.3 || max < 0.3) return 1000 + (1 - (max + min) / 2) * 100
+  let h = d === 0 ? 0 : max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4
+  h *= 60
+  if (h < 0) h += 360
+  return h >= 345 ? h - 360 : h
+}
 // Games that aren't ours, linked out, as on the old hub.
 const ELSEWHERE = [
   { name: "Secret Hitler", tagline: "No login required.", players: "5–10 players", min: 5, max: 10, types: ["Hidden roles"], url: "https://secret-hitler.online", bg: "#C73B32" },
@@ -145,7 +159,7 @@ export default function Hub() {
 
   const active = count !== null || types.size > 0
   const activeCount = (count !== null ? 1 : 0) + types.size
-  const shown = Object.values(GAMES).filter(g => fits(g.players.min, g.players.max, typesOf(g), count, types)).sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id))
+  const shown = Object.values(GAMES).filter(g => fits(g.players.min, g.players.max, typesOf(g), count, types)).sort((a, b) => rainbowKey(a.theme.bg) - rainbowKey(b.theme.bg))
   const elsewhere = ELSEWHERE.filter(g => fits(g.min, g.max, g.types, count, types))
   const toggle = t => setTypes(prev => { const n = new Set(prev); n.has(t) ? n.delete(t) : n.add(t); return n })
 

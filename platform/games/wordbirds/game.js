@@ -108,6 +108,7 @@ function startRound(g, ctx) {
   g.ready = []
   g.redealBy = null
   g.redeal = false
+  g.redeals = 0
   g.proposal = null
 }
 
@@ -147,6 +148,7 @@ export default {
       matchups: buildMatchups(rng, boys, girls),
       reverseChance: 10,
       scores: { boys: 0, girls: 0 },
+      past: [],
     }
     startRound(g, { rng })
     return g
@@ -175,6 +177,8 @@ export default {
       preReady: g => [g.proposal.by],
       onAdvance(g, ctx) {
         g.scores[g.proposal.team]++
+        const { boy, girl } = current(g)
+        ;(g.past ??= []).push({ boy, girl, winner: g.proposal.winner, team: g.proposal.team, by: g.proposal.by, cards: g.cards, redeals: g.redeals ?? 0 })
         nextRound(g, ctx)
       },
       onDecline(g) {
@@ -214,6 +218,7 @@ export default {
         g.cards = generateCards(ctx.rng, g.reverseChance, g.round)
         g.phase = "countdown"
         g.redeal = true
+        g.redeals = (g.redeals ?? 0) + 1
         ctx.timer.start("countdown", 3)
       },
     },

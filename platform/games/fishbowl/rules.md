@@ -5,7 +5,7 @@ Boys against Girls, with at least 2 on each side. You need at least 4 players.
 In the lobby, everyone writes clues: people, places, things, phrases, anything goes. Type a clue and tap Add clue; you can remove yours (with ✕) until you tap I'm ready, which locks them. The Min clues per player and Max clues per player settings say how many. The game can start once everyone is ready.
 
 ## The rounds
-Every clue goes in the bowl, and the same clues come back each round. Round 1, describe it: say anything but the clue itself. Round 2, one word: only a single word as your clue. Round 3, act it out: no words at all. (A 4th round, if the Rounds setting allows it: under a blanket.)
+Every clue goes in the bowl, and the same clues come back each round. Round 1, describe it: say anything but the clue itself. Round 2, one word: only a single word as your clue. Round 3, act it out: no words at all. Round 4, if the Rounds setting allows it, sound effects only: make sounds, no words.
 
 ## Your turn
 Sides take turns sending one player up, going through each side in the order they joined; the First turn setting says which side starts. When it's yours, tap Start turn (or pass turn to a teammate). Draw clues one at a time and get your side to guess them before the Turn length runs out. The other side doesn't guess.

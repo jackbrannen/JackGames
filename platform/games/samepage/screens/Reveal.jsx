@@ -1,5 +1,6 @@
-// Every answer, per prompt. The room counts matches aloud on the shared
-// steppers, then anyone submits.
+// Every answer, per prompt, turned over a prompt at a time on every phone
+// at once. The room counts matches aloud on the shared steppers, then
+// anyone submits.
 import { useRef, useState } from "react"
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
 import Screen from "../../../app/components/Screen.jsx"
@@ -7,6 +8,7 @@ import FooterButton from "../../../app/components/FooterButton.jsx"
 import { maxMatch } from "../game.js"
 import { status, PromptHeader, BankBanner } from "./parts.jsx"
 import { Note } from "../../../app/components/kit.jsx"
+import { useReveal, RevealCard } from "../../../app/components/Reveal.jsx"
 import { FONT_SIZE, FONT_WEIGHT, OPACITY } from "../../../app/components/styles.js"
 
 const plural = n => `${n} match${n === 1 ? "" : "es"}`
@@ -26,6 +28,7 @@ export function submitProposal(view) {
 export default function Reveal() {
   const { view, act, theme, me, toast, nameOf } = useRoomCtx()
   const g = view.game
+  const reveal = useReveal(g.prompts.length, { step: 1400 })
   // A tap counts from the value you last tapped until the room answers, so a
   // quick double tap on + goes 0 → 2 → 3, not 2 twice. (The room's new view
   // arrives before its reply, so dropping the tapped value then is safe.)
@@ -44,7 +47,7 @@ export default function Reveal() {
   }
 
   const footer = me ? (
-    <FooterButton onClick={() => act("requestConfirm", { kind: "action", action: "resolveRound" })}>
+    <FooterButton onClick={() => act("requestConfirm", { kind: "action", action: "resolveRound" })} disabled={!reveal.done}>
       {total > 0 ? `Submit ${plural(total)}` : "Submit no matches"}
     </FooterButton>
   ) : null
@@ -60,6 +63,7 @@ export default function Reveal() {
         return (
           <div key={i} data-testid="prompt" style={{ background: theme.panel, marginBottom: 14 }}>
             <PromptHeader prompt={p} />
+            <RevealCard reveal={reveal} i={i} back={theme.input}>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, padding: "12px 14px" }}>
               {Object.entries(g.answers).map(([id, texts]) => (
                 <div key={id} style={{ background: "#fff", borderRadius: 14, padding: "8px 14px" }}>
@@ -68,12 +72,13 @@ export default function Reveal() {
                 </div>
               ))}
             </div>
+            </RevealCard>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 14, padding: "10px 14px", background: on ? theme.btn : theme.input }}>
-              <button onClick={() => step(i, count <= 2 ? 0 : count - 1)} disabled={!me || count === 0} aria-label={`Fewer matches for ${p.text}`} style={btn}>−</button>
+              <button onClick={() => step(i, count <= 2 ? 0 : count - 1)} disabled={!me || count === 0 || !reveal.isShown(i)} aria-label={`Fewer matches for ${p.text}`} style={btn}>−</button>
               <div data-testid="match-count" style={{ fontSize: FONT_SIZE.note, fontWeight: FONT_WEIGHT.black, color: on ? theme.btnText : theme.ink, minWidth: 100, textAlign: "center" }}>
                 {count === 0 ? (max === 0 ? "No answers to match" : "None") : `${count} matched`}
               </div>
-              <button onClick={() => step(i, count === 0 ? 2 : count + 1)} disabled={!me || (count === 0 ? 2 : count + 1) > max} aria-label={`More matches for ${p.text}`} style={btn}>+</button>
+              <button onClick={() => step(i, count === 0 ? 2 : count + 1)} disabled={!me || (count === 0 ? 2 : count + 1) > max || !reveal.isShown(i)} aria-label={`More matches for ${p.text}`} style={btn}>+</button>
             </div>
           </div>
         )

@@ -1,9 +1,11 @@
 // Results after a vote (SPEC 9.5.4): answers with points, who wrote and
 // chose them, matched bonuses, likes, None of the above, who skipped, then
-// the scores so far.
+// the scores so far. With `reveal` (see Reveal.jsx) the answers turn over
+// one by one on the room's beat, from `first`, and the rest waits for them.
 import { useRoomCtx } from "../room/RoomContext.js"
 import { ThumbsUpIcon } from "./Selections.jsx"
 import { Box, BoxText, Label, Section } from "./kit.jsx"
+import { RevealCard, AfterReveal } from "./Reveal.jsx"
 import { FONT_SIZE, FONT_WEIGHT, OPACITY } from "./styles.js"
 
 function LikeBadge({ count, size = 18 }) {
@@ -18,8 +20,10 @@ function LikeBadge({ count, size = 18 }) {
 
 const label = { fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.heavy, opacity: OPACITY.muted, flexShrink: 0 }
 
-export default function Results({ question, items = [], notaCount = 0, skippedNames = [], scores = [] }) {
+export default function Results({ question, items = [], notaCount = 0, skippedNames = [], scores = [], reveal, first = 0, after }) {
   const { theme } = useRoomCtx()
+  const card = (key, i, node) => reveal ? <RevealCard key={key} reveal={reveal} i={first + i}>{node}</RevealCard> : <div key={key}>{node}</div>
+  const later = node => reveal ? <AfterReveal reveal={reveal}>{node}</AfterReveal> : node
   return (
     <div>
       {question && (
@@ -29,8 +33,8 @@ export default function Results({ question, items = [], notaCount = 0, skippedNa
         </>
       )}
       <div style={{ display: "flex", flexDirection: "column", gap: 12, marginBottom: 28 }}>
-        {items.map(item => (
-          <div key={item.id} data-testid="result" style={{ display: "flex", alignItems: "stretch", gap: 8 }}>
+        {items.map((item, i) => card(item.id, i, (
+          <div data-testid="result" style={{ display: "flex", alignItems: "stretch", gap: 8 }}>
             <div style={{ flex: 1, minWidth: 0, background: theme.mid, padding: "16px 20px", display: "flex", alignItems: "flex-start", gap: 14 }}>
               <div style={{ background: item.voteCount > 0 ? theme.accent : theme.wl, color: item.voteCount > 0 ? "#000" : "rgba(255,255,255,0.75)", fontSize: 20, fontWeight: 900, minWidth: 44, textAlign: "center", padding: "6px 0", flexShrink: 0 }}>
                 {item.voteCount > 0 ? `+${item.voteCount}` : "0"}
@@ -55,15 +59,19 @@ export default function Results({ question, items = [], notaCount = 0, skippedNa
             </div>
             {item.likeCount !== undefined && <LikeBadge count={item.likeCount} />}
           </div>
-        ))}
+        )))}
+        {after}
+        {later(<>
         {notaCount > 0 && (
           <div style={{ background: theme.mid, padding: "16px 20px", display: "flex", alignItems: "flex-start", gap: 14 }}>
             <div style={{ background: theme.wl, color: "rgba(255,255,255,0.75)", fontSize: 20, fontWeight: 900, minWidth: 44, textAlign: "center", padding: "6px 0" }}>{notaCount}</div>
             <div style={{ fontSize: 18, fontWeight: 700, lineHeight: 1.3, opacity: 0.75 }}>None of the above</div>
           </div>
         )}
-        {skippedNames.length > 0 && <div style={{ fontSize: 13, opacity: 0.65, fontWeight: 600 }}>Skipped: {skippedNames.join(", ")}</div>}
+        {skippedNames.length > 0 && <div style={{ fontSize: 13, opacity: 0.65, fontWeight: 600, marginTop: 12 }}>Skipped: {skippedNames.join(", ")}</div>}
+        </>)}
       </div>
+      {later(<>
       {scores.length > 0 && (
         <div>
           <Section>Scores</Section>
@@ -80,6 +88,7 @@ export default function Results({ question, items = [], notaCount = 0, skippedNa
           </div>
         </div>
       )}
+      </>)}
     </div>
   )
 }

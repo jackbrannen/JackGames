@@ -106,7 +106,7 @@ export default {
   theme: {
     bg: "#004F45", ink: "#FFFFFF", inkRgb: "255,255,255",
     dark: "#003638", mid: "#00423F", wl: "#006648", panel: "#00423F", input: "#006648",
-    accent: "#FBDF54", btn: "#FBDF54", btnText: "#000000", notifBg: "#001E1C", good: "#12BAAA", bright: "#007A56",
+    accent: "#F3E8CF", btn: "#F3E8CF", btnText: "#1C2A22", notifBg: "#001E1C", good: "#12BAAA", bright: "#007A56",
   },
   players: { min: 3, max: 12 },
   teams: "none",
@@ -262,6 +262,7 @@ export default {
       const h = g.history[g.history.length - 1]
       v.last = { ...h, truth: h.truth.map(w => ({ ...wordView(g, w), by: g.words[w].by })) }
     }
+    if (g.over) v.past = g.history.map(h => ({ ...h, truth: h.truth.map(w => ({ ...wordView(g, w), by: g.words[w].by })) }))
     if (g.over) v.allWords = g.order.map(id => ({ by: id, words: Object.values(g.words).filter(w => w.by === id).map(w => w.text) })).filter(x => x.words.length)
     return v
   },

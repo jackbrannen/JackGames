@@ -155,9 +155,10 @@ export default {
   title: ["So", "Clover"],
   tagline: "Clue your clover, then solve everyone else's together",
   theme: {
-    bg: "#6B8C2A", ink: "#FFFFFF", inkRgb: "255,255,255",
-    dark: "#4C7523", mid: "#5A8026", wl: "#90A331", panel: "#5A8026", input: "#4C7523",
-    accent: "#FBDF54", btn: "#FBDF54", btnText: "#000000", notifBg: "#2E4510",
+    // True clover green with cream buttons (picked 2026-11-01).
+    bg: "#2E8B57", ink: "#FFFFFF", inkRgb: "255,255,255",
+    dark: "#1C5E39", mid: "#287A4C", wl: "#3FA06A", panel: "#287A4C", input: "#1C5E39",
+    accent: "#FFE38A", btn: "#FFF1C9", btnText: "#1C3B27", notifBg: "#123D25",
   },
   players: { min: 2, max: null },
   teams: "none",
@@ -327,7 +328,7 @@ export default {
         title: `${total} ${total === 1 ? "point" : "points"}`,
         lines: [`Out of ${solved * 5} possible.`],
       },
-      boards: g.order.map(id => ({ owner: id, points: g.boards[id].points, blank: isBlank(g.boards[id]) })),
+      boards: g.order.map(id => ({ owner: id, points: g.boards[id].points, blank: isBlank(g.boards[id]), clues: g.boards[id].clues ?? [], correct: g.boards[id].correct ?? null })),
     }
   },
 }

@@ -180,13 +180,13 @@ export default {
         const word = titleCase(c.word)
         // Every phone shows a Correct / Incorrect banner for it (Play.jsx).
         g.lastReveal = { n: (g.lastReveal?.n ?? 0) + 1, word, color: c.color, team }
-        if (c.color === "black") { ctx.notify(`${word} was the black card! ${SIDE_NAME[other(team)]} wins.`); win(g, ctx, other(team), "black"); return }
+        if (c.color === "black") { win(g, ctx, other(team), "black"); return }
         if (c.color === team) {
           if (!left(g, team)) { win(g, ctx, team, "agents"); return }
           g.guesses++
           return
         }
-        if (c.color === other(team) && !left(g, other(team))) { ctx.notify(`${word} was ${SIDE_NAME[other(team)]}'s last agent.`); win(g, ctx, other(team), "agents"); return }
+        if (c.color === other(team) && !left(g, other(team))) { win(g, ctx, other(team), "agents"); return }
         startTurn(g, ctx, other(team))
       },
     },
@@ -236,6 +236,11 @@ export default {
   endGame(g) {
     const w = SIDE_NAME[g.winner]
     const loser = SIDE_NAME[other(g.winner)]
-    return { coop: { title: `${w} wins!`, lines: [g.how === "black" ? `${loser} found the black card.` : `${w} found all their agents.`] } }
+    // The end note names the card that ended it (it used to be a toast).
+    const r = g.lastReveal
+    const line = g.how === "black" ? `${loser} found the black card${r ? `: ${r.word}` : ""}.`
+      : r && r.team !== g.winner ? `${loser} turned over ${w}'s last agent${r ? `: ${r.word}` : ""}.`
+      : `${w} found all their agents.`
+    return { coop: { title: `${w} wins!`, lines: [line] } }
   },
 }

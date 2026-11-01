@@ -3,7 +3,8 @@
 // recap. Under the end screen, every round's results and the high scores.
 import { useEffect, useRef, useState } from "react"
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
-import Screen from "../../../app/components/Screen.jsx"
+import { useReveal, RevealCard, AfterReveal } from "../../../app/components/Reveal.jsx"
+import Screen, { IdleFooter } from "../../../app/components/Screen.jsx"
 import FooterButton from "../../../app/components/FooterButton.jsx"
 import { FooterText } from "../../../app/components/Footer.jsx"
 import { Title, Lead, Note, Section, ScoreChip, Name } from "../../../app/components/kit.jsx"
@@ -63,7 +64,7 @@ function Page({ turn, footer, timer, pausable, board, children }) {
   usePreloadCards()
   const g = view.game
   return (
-    <Screen status={{ label: `Round ${g.turnNo} of ${g.turnsTotal}`, right: <Scores /> }} turn={turn} timer={timer} pausable={pausable} board={board} footer={footer}>
+    <Screen status={{ label: `Turn ${g.turnNo} of ${g.turnsTotal}`, right: <Scores /> }} turn={turn} timer={timer} pausable={pausable} board={board} footer={footer}>
       <style>{ANIM}</style>
       {children}
     </Screen>
@@ -88,7 +89,7 @@ export function Reveal() {
   const helpers = players.filter(p => !p.left && (g.collab || p.team === g.team) && p.id !== g.giver && p.id !== g.submitter).length
   return (
     <Page turn={{ color, who, what: "Get ready" }} footer={isGiver ? <FooterButton onClick={() => act("begin")}>Start</FooterButton> : <FooterText>Waiting for {giverName} to start</FooterText>}>
-      <Title testId="get-ready">Get ready for round {g.turnNo} of {g.turnsTotal}</Title>
+      <Title testId="get-ready">Get ready for turn {g.turnNo} of {g.turnsTotal}</Title>
       <div style={{ background: color, padding: 14, marginBottom: 16, display: "flex", flexDirection: "column", gap: 6 }}>
         {!g.collab && <div style={{ fontSize: FONT_SIZE.heading, fontWeight: FONT_WEIGHT.black, color: "#FFFFFF", marginBottom: 4 }}>{SIDE_NAME[g.team]} up next</div>}
         <RoleRow name={giverName} role="Doing voices" mine={isGiver} />
@@ -99,7 +100,7 @@ export function Reveal() {
           </div>
         )}
       </div>
-      <Lead>{isGiver ? "When you start, you'll see which character to be. Say the emoji's name once, in their voice." : !onTeam ? "Don't guess this round." : "Listen for the voice, then tap the character it was."}</Lead>
+      <Lead>{isGiver ? "When you start, you'll see which character to be. Say the emoji's name once, in their voice." : !onTeam ? "Don't guess this turn." : "Listen for the voice, then tap the character it was."}</Lead>
     </Page>
   )
 }
@@ -200,27 +201,31 @@ export function TimeUp() {
   const { view, act } = useRoomCtx()
   const { g, color, who } = useTurn()
   const total = g.entries.reduce((n, e) => n + e.points, 0)
+  // The turn's guesses turn over one by one on every phone at once, then the total.
+  const reveal = useReveal(g.entries.length + (g.pending ? 1 : 0), { step: 600 })
   const badges = {}
   for (const e of g.entries) badges[e.slug] = (badges[e.slug] ?? 0) + e.points
   const ready = view.gate?.readyIds.includes(view.me)
   const footer = !view.me ? null
-    : ready ? <FooterText>Waiting for the others.</FooterText>
-      : <FooterButton onClick={() => act("ready")}>End round ({view.gate?.done ?? 0}/{view.gate?.needed ?? 1})</FooterButton>
+    : ready ? <IdleFooter />
+      : <FooterButton onClick={() => act("ready")} disabled={!reveal.done}>Next turn ({view.gate?.done ?? 0}/{view.gate?.needed ?? 1})</FooterButton>
   return (
     <Page turn={{ color, who, what: "Time's up" }} footer={footer} board={<Board canSelect={false} badges={badges} />}>
       <div style={{ animation: "hvRise 0.3s ease-out both" }}>
         <Title testId="time-up">Time's up!</Title>
-        <div style={{ fontSize: FONT_SIZE.bodyLg, fontWeight: FONT_WEIGHT.black, color: total >= 0 ? "#4ADE80" : "#F87171", marginTop: -12, marginBottom: 16 }}>{signed(total)} points this round</div>
       </div>
+      <AfterReveal reveal={reveal}>
+        <div style={{ fontSize: FONT_SIZE.bodyLg, fontWeight: FONT_WEIGHT.black, color: total >= 0 ? "#4ADE80" : "#F87171", marginTop: -12, marginBottom: 16 }}>{signed(total)} {Math.abs(total) === 1 ? "point" : "points"} this turn</div>
+      </AfterReveal>
       <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-        {g.entries.map((e, i) => <ResultRow key={i} e={e} />)}
-        {g.pending && <div style={{ opacity: OPACITY.muted }}><ResultRow e={{ emoji: g.emoji, correct: g.pending }} /></div>}
+        {g.entries.map((e, i) => <RevealCard key={i} reveal={reveal} i={i}><ResultRow e={e} /></RevealCard>)}
+        {g.pending && <RevealCard reveal={reveal} i={g.entries.length}><div style={{ opacity: OPACITY.muted }}><ResultRow e={{ emoji: g.emoji, correct: g.pending }} /></div></RevealCard>}
       </div>
     </Page>
   )
 }
 
-// Under the result: every round's guesses, then (Collaborative) the high
+// Under the result: every turn's guesses, then (Collaborative) the high
 // scores for this many players.
 export function EndExtra() {
   const { view, def, theme, nameOf } = useRoomCtx()
@@ -246,11 +251,11 @@ export function EndExtra() {
           </div>
         </div>
       )}
-      {g.history.length > 0 && <Section>Round results</Section>}
+      {g.history.length > 0 && <Section>Turn by turn</Section>}
       {g.history.map((r, i) => (
         <div key={i} style={{ marginBottom: 16 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-            <span style={{ background: r.team ? teamColor(def, theme, r.team) : theme.collab, color: "#FFFFFF", fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.black, padding: "4px 8px" }}>Round {r.n}</span>
+            <span style={{ background: r.team ? teamColor(def, theme, r.team) : theme.collab, color: "#FFFFFF", fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.black, padding: "4px 8px" }}>Turn {r.n}</span>
             <span style={{ fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.semibold, opacity: OPACITY.normal }}>{nameOf(r.giver)}'s voices</span>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>{r.entries.map((e, k) => <ResultRow key={k} e={e} />)}</div>

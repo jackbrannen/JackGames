@@ -30,8 +30,39 @@ export function StatusBar({ label, right }) {
 
 // The footer's line when a screen has no action for you right now. (The
 // page itself says "You're in. Waiting for the others." once you're done.)
-export function idleLine(view) {
-  return view.me ? "Waiting for the others." : "You're watching"
+// Names the people the phase is waiting on when there are one or two of
+// them ("Waiting for Ana", "Waiting for Ana and Bo"), the count for a
+// majority gate ("Waiting for 2 more"), otherwise "Waiting for the others."
+export function idleLine(view, nameOf) {
+  if (!view.me) return "You're watching"
+  const pending = (view.waiting ?? []).filter(w => !w.done && w.counted && w.id !== view.me)
+  const gate = view.gate
+  const left = gate ? Math.max(0, gate.needed - gate.done) : pending.length
+  if (!nameOf || !left || pending.length > 2 || (gate && left !== pending.length)) {
+    return gate && left && pending.length > 2 ? <span>Waiting for <FooterName>{left} more</FooterName></span> : "Waiting for the others."
+  }
+  return (
+    <span>
+      Waiting for <FooterName>{nameOf(pending[0].id)}</FooterName>
+      {pending[1] && <> and <FooterName>{nameOf(pending[1].id)}</FooterName></>}
+    </span>
+  )
+}
+
+// A name in a footer line: brighter and heavier than the words around it,
+// clipped with an ellipsis so a long name can't push the line past two rows.
+export function FooterName({ children }) {
+  return (
+    <span style={{ display: "inline-block", maxWidth: "45vw", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", verticalAlign: "bottom", fontWeight: FONT_WEIGHT.black, color: "white" }}>
+      {children}
+    </span>
+  )
+}
+
+// The idle footer itself, for screens that pick between an action and idling.
+export function IdleFooter() {
+  const { view, nameOf } = useRoomCtx()
+  return <FooterText>{idleLine(view, nameOf)}</FooterText>
 }
 
 // `timer` is { name, graceMs } for the phase's visible timer; Pause shows
@@ -39,7 +70,7 @@ export function idleLine(view) {
 // `hideWaiting` is for full-screen moments that cover the phase (Mr. White's
 // word card), not for leaving the list off a normal screen.
 export default function Screen({ status, timer, turn, board, footer, footerH = FOOTER_H, pausable, hideWaiting = false, children }) {
-  const { view, theme, barH } = useRoomCtx()
+  const { view, theme, barH, nameOf } = useRoomCtx()
   const timerRunning = !!timer && !!view.timers?.[timer.name]
   const canPause = !!view.me && (pausable ?? timerRunning) && !view.pause
   return (
@@ -56,7 +87,7 @@ export default function Screen({ status, timer, turn, board, footer, footerH = F
         <div style={{ padding: `24px ${SIDE}px 8px` }}>{children}</div>
         {!hideWaiting && <WaitingList />}
       </div>
-      <Footer height={footerH} pause={canPause}>{footer ?? <FooterText>{idleLine(view)}</FooterText>}</Footer>
+      <Footer height={footerH} pause={canPause}>{footer ?? <FooterText>{idleLine(view, nameOf)}</FooterText>}</Footer>
     </>
   )
 }

@@ -8,10 +8,10 @@ import { titleCase } from "../game.js"
 const DARKER = { red: "#7A1010", blue: "#0E2560", tan: "#9A6E38", black: "#0A0A0A" }
 const CROSS = { red: "#AA2020", blue: "#1A3A88", tan: "#C08848", black: "#383838" }
 
-// `compact` is the smaller board on the end screen.
-const sizeFor = (word, compact) => compact
-  ? (word.length <= 4 ? FONT_SIZE.body : word.length <= 5 ? FONT_SIZE.small : FONT_SIZE.min)
-  : (word.length <= 4 ? FONT_SIZE.heading : word.length <= 6 ? FONT_SIZE.body : word.length <= 7 ? FONT_SIZE.small : FONT_SIZE.min)
+// Most words share one moderate size so the board reads evenly; only long
+// words shrink a little to fit. The end screen's board uses the same sizes,
+// so a word looks the same there as it did in play.
+const sizeFor = word => word.length <= 6 ? FONT_SIZE.body : word.length <= 8 ? FONT_SIZE.small : FONT_SIZE.min
 
 // Long words don't fit a card at the 13px minimum, so each gets one soft
 // hyphen at a syllable-like break near its middle (Micro-scope, Washing-ton,
@@ -44,7 +44,7 @@ export const hyphenate = text => text.split(" ").map(w => {
   return i ? `${w.slice(0, i)}\u00AD${w.slice(i)}` : w
 }).join(" ")
 
-export default function Board({ cards, selected = null, onTap, showColors = false, compact = false }) {
+export default function Board({ cards, selected = null, onTap, showColors = false }) {
   const { def, theme } = useRoomCtx()
   const full = c => ({ red: def.teamColors.red, blue: def.teamColors.blue, tan: theme.tan, black: theme.black })[c]
   return (
@@ -60,7 +60,7 @@ export default function Board({ cards, selected = null, onTap, showColors = fals
             style={{
               aspectRatio: "1", minWidth: 0, overflow: "hidden", position: "relative", padding: 3,
               background: bg, color: ink, display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center",
-              fontSize: sizeFor(card.word, compact), fontWeight: FONT_WEIGHT.heavy, lineHeight: 1.1, letterSpacing: card.word.length > 8 ? "-0.3px" : undefined, overflowWrap: "anywhere", hyphens: "auto", WebkitHyphens: "auto",
+              fontSize: sizeFor(card.word), fontWeight: FONT_WEIGHT.heavy, lineHeight: 1.1, letterSpacing: card.word.length > 8 ? "-0.3px" : undefined, overflowWrap: "anywhere", hyphens: "auto", WebkitHyphens: "auto",
               outline: selected === card.id ? `3px dashed ${known ? "#FFFFFF" : theme.ink}` : "none", outlineOffset: -4,
               cursor: tappable ? "pointer" : "default",
             }}>

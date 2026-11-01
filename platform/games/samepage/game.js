@@ -69,9 +69,10 @@ export default {
   title: ["Same Page"],
   tagline: "Try to come up with the same answer as everyone else",
   theme: {
-    bg: "#FF85FD", ink: "#3C3022", inkRgb: "60,48,34",
-    dark: "#882F9E", mid: "#5C206B", wl: "#6E2682", panel: "#FFD1F5", input: "#FFBDF1",
-    accent: "#FFC857", nameInk: "#945D00", btn: "#3C3022", btnText: "#FFF4F0", notifBg: "#4E1A5C",
+    // Bubblegum: a softer pink with plum buttons (picked 2026-11-01).
+    bg: "#F5A3D7", ink: "#3A1030", inkRgb: "58,16,48",
+    dark: "#7A2468", mid: "#5C1A4F", wl: "#8E2E7A", panel: "#FBD3EC", input: "#F8BFE3",
+    accent: "#FFC857", nameInk: "#A3256F", btn: "#7A2468", btnText: "#FFFFFF", notifBg: "#4E1A5C",
   },
   players: { min: 2, max: null },
   teams: "none",
@@ -86,7 +87,7 @@ export default {
   },
 
   setup(ctx) {
-    const g = { round: 1, rounds: ctx.settings.rounds, target: ctx.settings.target, bank: 0, used: [], outcome: null }
+    const g = { round: 1, rounds: ctx.settings.rounds, target: ctx.settings.target, bank: 0, used: [], outcome: null, past: [] }
     startRound(g, ctx)
     return g
   },
@@ -131,6 +132,7 @@ export default {
       run(g, ctx) {
         const achieved = g.counts.reduce((a, b) => a + b, 0)
         g.lastRound = { achieved, target: g.target }
+        ;(g.past ??= []).push({ prompts: g.prompts, answers: g.answers, counts: g.counts.slice(), achieved, target: g.target, bank: g.bank })
         g.bank += achieved - g.target
         if (g.bank < 0) {
           g.bank = 0

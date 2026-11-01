@@ -233,6 +233,12 @@ export default {
       v.changed = !!me && g.changed.includes(me)
       if (g.phase === "reveal") { v.cast = b.cast; v.correct = b.correct }
     }
+    if (g.phase === "over") {
+      v.past = g.order.filter(id => g.boards[id]?.correct != null).map(id => {
+        const b = g.boards[id]
+        return { caster: id, slots: b.slots, cast: b.cast, guess: b.guess, correct: b.correct, left: b.words.filter(w => !b.cast.includes(w)) }
+      })
+    }
     return v
   },
 

@@ -3,27 +3,51 @@
 // boards; then the code comes out. Under it, the clues so far.
 import { useEffect, useState } from "react"
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
-import Screen from "../../../app/components/Screen.jsx"
+import Screen, { IdleFooter } from "../../../app/components/Screen.jsx"
 import FooterButton from "../../../app/components/FooterButton.jsx"
 import { FooterText } from "../../../app/components/Footer.jsx"
 import DragBoard from "../../../app/components/DragBoard.jsx"
 import TextEntry from "../../../app/components/TextEntry.jsx"
 import { Lead, Note, Label, Section, ScoreChip } from "../../../app/components/kit.jsx"
+import { useReveal, RevealCard } from "../../../app/components/Reveal.jsx"
 import { teamColor } from "../../../app/components/teams.js"
 import { FONT_SIZE, FONT_WEIGHT, OPACITY, SIDE, fitFont } from "../../../app/components/styles.js"
 import { SIDES, SIDE_NAME, ROUNDS, DIGITS, interceptOn } from "../game.js"
 
 const otherSide = t => (t === "boys" ? "girls" : "boys")
 
-// "Boys ✓1 ✕0": Interceptions and Miscommunications.
-export function Tokens() {
+// "Boys ✓1 ✕0": Interceptions and Miscommunications. Tapping the chips
+// opens a small key that says so; tapping anywhere closes it. `hold` is
+// this round's outcome, kept out of the count while it's revealed.
+export function Tokens({ hold }) {
   const { view, def, theme } = useRoomCtx()
+  const [open, setOpen] = useState(false)
   const g = view.game
-  return SIDES.map(t => (
-    <ScoreChip key={t} color={teamColor(def, theme, t)}>
-      {SIDE_NAME[t]} ✓{g.intercepts[t]} ✕{g.miscomms[t]}
-    </ScoreChip>
-  ))
+  const minus = (t, kind) => !hold ? 0
+    : kind === "miscomms" ? (t === hold.team && !hold.decoded ? 1 : 0)
+      : (t !== hold.team && hold.intercepted ? 1 : 0)
+  return (
+    <div style={{ position: "relative" }}>
+      <button data-testid="tokens" onClick={() => setOpen(o => !o)} aria-expanded={open} aria-label="Interceptions and Miscommunications"
+        style={{ background: "transparent", padding: 0, display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: 6 }}>
+        {SIDES.map(t => (
+          <ScoreChip key={t} color={teamColor(def, theme, t)}>
+            {SIDE_NAME[t]} ✓{g.intercepts[t] - minus(t, "intercepts")} ✕{g.miscomms[t] - minus(t, "miscomms")}
+          </ScoreChip>
+        ))}
+      </button>
+      {open && (
+        <>
+          <button aria-label="Close" onClick={() => setOpen(false)} style={{ position: "fixed", inset: 0, background: "transparent", zIndex: 1 }} />
+          <div data-testid="tokens-key" onClick={() => setOpen(false)} style={{ position: "absolute", top: "calc(100% + 10px)", right: 0, width: 250, zIndex: 2, background: theme.panel, color: theme.ink, padding: "12px 14px", boxShadow: "0 4px 18px rgba(0,0,0,0.35)", textTransform: "none", letterSpacing: 0, textAlign: "left" }}>
+            <div style={{ fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.bold, lineHeight: 1.45, marginBottom: 6 }}><b>✓ Interceptions</b>: cracked the other side's code.</div>
+            <div style={{ fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.bold, lineHeight: 1.45, marginBottom: 6 }}><b>✕ Miscommunications</b>: failed to decode your own.</div>
+            <div style={{ fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.semibold, lineHeight: 1.45 }}>Two of either decides the game.</div>
+          </div>
+        </>
+      )}
+    </div>
+  )
 }
 
 export const Digit = ({ d, bg, ink = "#000000" }) => (
@@ -120,7 +144,11 @@ function GuessBoard({ team, editable }) {
   )
 }
 
-function Reveal() {
+// The code's digits turn over one by one on every phone at once, then
+// whether the side decoded it, then whether the other side intercepted.
+export const revealSteps = g => 3 + 1 + (interceptOn(g.turn) && !g.outcome.timedOut ? 1 : 0)
+
+function Reveal({ reveal }) {
   const { view, def, theme } = useRoomCtx()
   const g = view.game
   const o = g.outcome
@@ -130,14 +158,18 @@ function Reveal() {
   return (
     <div style={{ marginBottom: 8 }}>
       <Label>The code was</Label>
-      <div data-testid="code" style={{ display: "flex", gap: 8, marginBottom: 16 }}>{o.code.map((d, i) => <Digit key={i} d={d} bg={theme.accent} />)}</div>
-      {o.timedOut
-        ? line(false, `Time ran out. ${team} miscommunicated. +1 Miscommunication`, "decode-line")
-        : line(o.decoded, o.decoded ? `${team} decoded it.` : `${team} miscommunicated (guessed ${o.decode.join("")}). +1 Miscommunication`, "decode-line")}
+      <div data-testid="code" style={{ display: "flex", gap: 8, marginBottom: 16 }}>{o.code.map((d, i) => <RevealCard key={i} reveal={reveal} i={i}><Digit d={d} bg={theme.accent} /></RevealCard>)}</div>
+      <RevealCard reveal={reveal} i={3} back="transparent">
+        {o.timedOut
+          ? line(false, `Time ran out. ${team} miscommunicated. +1 Miscommunication`, "decode-line")
+          : line(o.decoded, o.decoded ? `${team} decoded it.` : `${team} miscommunicated (guessed ${o.decode.join("")}). +1 Miscommunication`, "decode-line")}
+      </RevealCard>
       {interceptOn(g.turn) && !o.timedOut && (
-        <div data-testid="intercept-line" style={{ fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.heavy, color: o.intercepted ? teamColor(def, theme, foe) : theme.ink, opacity: o.intercepted ? 1 : OPACITY.moderate }}>
-          {o.intercepted ? `${SIDE_NAME[foe]} intercepted! +1 Interception` : `${SIDE_NAME[foe]} didn't crack it (guessed ${o.intercept.join("")}).`}
-        </div>
+        <RevealCard reveal={reveal} i={4} back="transparent">
+          <div data-testid="intercept-line" style={{ fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.heavy, color: o.intercepted ? teamColor(def, theme, foe) : theme.ink, opacity: o.intercepted ? 1 : OPACITY.moderate }}>
+            {o.intercepted ? `${SIDE_NAME[foe]} intercepted! +1 Interception` : `${SIDE_NAME[foe]} didn't crack it (guessed ${o.intercept.join("")}).`}
+          </div>
+        </RevealCard>
       )}
     </div>
   )
@@ -156,6 +188,7 @@ export default function Play() {
   useDummyClues(setClues, g.phase === "clue" && amEncryptor)
   const color = teamColor(def, theme, g.turnTeam)
   const side = SIDE_NAME[g.turnTeam]
+  const reveal = useReveal(g.phase === "reveal" ? revealSteps(g) : 0, { step: 900 })
 
   let what
   if (g.phase === "clue") what = amEncryptor ? "You're the Encryptor" : `${nameOf(g.encryptor)} is writing clues`
@@ -171,12 +204,12 @@ export default function Play() {
     footer = <FooterButton onClick={() => act("lockIn")} disabled={!full}>{full ? (myTurn ? "Lock in decode" : "Lock in intercept") : "Pick all 3 digits"}</FooterButton>
   } else if (g.phase === "reveal" && me) {
     footer = view.gate?.readyIds.includes(me)
-      ? <FooterText>Waiting for the others.</FooterText>
-      : <FooterButton onClick={() => act("ready")}>{g.winner ? "See who won" : "Next round"}</FooterButton>
+      ? <IdleFooter />
+      : <FooterButton onClick={() => act("ready")} disabled={!reveal.done}>{g.winner ? "See who won" : "Next round"}</FooterButton>
   }
 
   return (
-    <Screen status={{ label: `Round ${Math.ceil(g.turn / 2)} of ${ROUNDS}`, right: <Tokens /> }} timer={{ name: "clue" }}
+    <Screen status={{ label: `Round ${Math.ceil(g.turn / 2)} of ${ROUNDS}`, right: <Tokens hold={g.phase === "reveal" && !reveal.done ? g.outcome : null} /> }} timer={{ name: "clue" }}
       turn={{ color, who: `${side}' turn`, what }} pausable footer={footer}
       board={<>{myTurn && <Keywords team={myTeam} highlight={amEncryptor && g.code ? g.code : []} />}</>}>
       {g.phase === "clue" && (amEncryptor ? <ClueForm clues={clues} setClues={setClues} /> : <Lead>{nameOf(g.encryptor)} is writing 3 clues for {myTurn ? "your" : `${side}'`} code.</Lead>)}
@@ -195,7 +228,7 @@ export default function Play() {
           )}
         </>
       )}
-      {g.phase === "reveal" && <Reveal />}
+      {g.phase === "reveal" && <Reveal reveal={reveal} />}
       <ClueSheet team={g.turnTeam} />
     </Screen>
   )

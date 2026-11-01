@@ -359,7 +359,7 @@ export default function Clover({ id = "clover", slots, pool, clues = [], editabl
     const entry = state.slots[i]
     const mark = marks[i]
     return (
-      <div data-cslot={i} data-testid="cslot" style={{ width: cs, height: cs, position: "relative", touchAction: "none", boxShadow: mark === "right" ? `inset 0 0 0 5px ${GREEN}, 0 0 0 3px ${GREEN}` : mark === "wrong" ? `inset 0 0 0 5px ${RED}, 0 0 0 3px ${RED}` : "none" }}>
+      <div data-cslot={i} data-testid="cslot" style={{ width: cs, height: cs, position: "relative", touchAction: "none", boxShadow: mark === "right" ? `inset 0 0 0 5px ${GREEN}, 0 0 0 3px ${GREEN}` : mark === "wrong" ? `inset 0 0 0 5px ${RED}, 0 0 0 3px ${RED}` : "none", transition: "box-shadow 250ms ease" }}>
         {entry ? cardEl(entry, i, p) : (
           <div style={{ position: "absolute", inset: 12, border: "2px dashed rgba(255,255,255,0.65)", display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.bold, color: "#FFFFFF", opacity: OPACITY.muted }}>
             {editable ? "Drag a card here" : ""}

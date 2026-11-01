@@ -101,7 +101,7 @@ describe("teams", () => {
     expect(g(sub).entries.length).toBe(10)
   })
 
-  it("time's up shows the card nobody got; End round is 50%+; then the Girls", () => {
+  it("time's up shows the card nobody got; Next turn is 50%+; then the Girls", () => {
     const room = teams()
     begin(room)
     guess(room)

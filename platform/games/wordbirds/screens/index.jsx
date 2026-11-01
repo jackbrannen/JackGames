@@ -2,6 +2,7 @@ import Ready from "./Ready.jsx"
 import Countdown from "./Countdown.jsx"
 import Cards from "./Cards.jsx"
 import Confirm from "./Confirm.jsx"
+import EndExtra from "./End.jsx"
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
 import { BOYS, GIRLS } from "./parts.jsx"
 import { FONT_SIZE, FONT_WEIGHT } from "../../../app/components/styles.js"
@@ -29,4 +30,5 @@ export default {
   phases: { ready: Ready, countdown: Countdown, cards: Cards, confirm: Confirm },
   screenKey: view => view.game.round,
   menuTiles: [{ id: "score", icon: "🏆", label: "Score", Panel: ScorePanel }],
+  EndExtra,
 }

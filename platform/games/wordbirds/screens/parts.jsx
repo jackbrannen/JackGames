@@ -6,8 +6,8 @@ import { FONT_SIZE, FONT_WEIGHT, TEAM } from "../../../app/components/styles.js"
 
 export const BOYS = TEAM.boys
 export const GIRLS = TEAM.girls
-const CARD_GOOD_BG = "#FFFFFF"
-const CARD_BAD_BG = "#7D2B5B"
+export const CARD_GOOD_BG = "#FFFFFF"
+export const CARD_BAD_BG = "#7D2B5B"
 const cardBox = { width: "100%", aspectRatio: "98 / 124", display: "flex", alignItems: "center", justifyContent: "center" }
 
 export function useMatchup() {

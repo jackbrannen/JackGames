@@ -2,6 +2,7 @@
 // four seats: the guesser (no clue), the controller (the clue, Correct and
 // Skip), the rest of the playing side (the clue, act it out), and the
 // other side (watch).
+import { TeamTally } from "../../../app/components/Recap.jsx"
 import { useState } from "react"
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
 import { useCountdown } from "../../../app/room/useCountdown.js"
@@ -58,7 +59,7 @@ export function Start() {
   return (
     <Page turn={{ color, who: `${side}' turn`, what: amGuesser ? "You're guessing" : amController ? "You control the clues" : onSide ? "Act it out" : "Watch" }}
       footer={amGuesser ? <FooterButton onClick={() => act("startTurn")}>Start turn</FooterButton> : null}>
-      {last && <Note>{SIDE_NAME[last.team]} got {last.got} last turn{last.skips ? ` (${last.skips} skipped)` : ""}.</Note>}
+      {last && <Note>{SIDE_NAME[last.team]} got {last.got} right last turn{last.skips ? ` (${last.skips} skipped)` : ""}.</Note>}
       {amGuesser
         ? <><Big testId="your-turn" mb={10}>You're guessing</Big><Lead>Your side acts out each clue; shout guesses until you get it. Tap Start turn when you're facing them.</Lead></>
         : (
@@ -142,9 +143,12 @@ export function EndExtra() {
   const more = g.turns[a] > g.turns[b] ? a : g.turns[b] > g.turns[a] ? b : null
   const by = {}
   for (const c of g.clues) (by[c.by] ??= []).push(c)
+  const rounds = Object.entries(g.tally ?? {}).map(([n, points]) => ({ label: `Round ${n}`, points }))
   return (
     <div style={{ marginTop: 20 }}>
       {more && <Note>Note: {SIDE_NAME[more]} had one more turn than {SIDE_NAME[more === a ? b : a]}.</Note>}
+      <TeamTally rounds={rounds} />
+      <div style={{ height: 28 }} />
       <Section>All clues</Section>
       {Object.entries(by).map(([id, list]) => (
         <div key={id} style={{ marginBottom: 14 }}>

@@ -1,14 +1,15 @@
 // Sound Board's phase screens: writing words, the It's pick, the 3-2-1
 // and Sounds!, the side's shared guess, the result, and the top-up.
+import { Recap, RecapCard, Dim, Strong } from "../../../app/components/Recap.jsx"
 import { useState } from "react"
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
 import { teamColor } from "../../../app/components/teams.js"
 import { useCountdown } from "../../../app/room/useCountdown.js"
-import Screen from "../../../app/components/Screen.jsx"
+import Screen, { IdleFooter } from "../../../app/components/Screen.jsx"
 import FooterButton from "../../../app/components/FooterButton.jsx"
 import { FooterText } from "../../../app/components/Footer.jsx"
 import { Title, Lead, Note, Label, Section, WaitingNote } from "../../../app/components/kit.jsx"
-import { FONT_SIZE, FONT_WEIGHT, OPACITY } from "../../../app/components/styles.js"
+import { FONT_SIZE, FONT_WEIGHT, OPACITY, RED } from "../../../app/components/styles.js"
 import { HAND, TOPUP, MAX_PICKS, SIDE_NAME } from "../game.js"
 import { Page, Board, WordBoxes, filled, hasDupes, useDummyFill } from "./parts.jsx"
 
@@ -17,7 +18,7 @@ function Writing({ n, done, action, title, note }) {
   const [words, setWords] = useState(() => Array(n).fill(""))
   useDummyFill(n, setWords, !done)
   const footer = !view.me ? null
-    : done ? <FooterText>Waiting for the others.</FooterText>
+    : done ? <IdleFooter />
       : <FooterButton onClick={() => act(action, { words })} disabled={!filled(words) || hasDupes(words)}>Submit</FooterButton>
   return (
     <Page label={title} footer={footer}>
@@ -146,7 +147,7 @@ export function Results() {
   const r = g.last
   const ready = view.gate?.readyIds.includes(view.me)
   const footer = !view.me ? null
-    : ready ? <FooterText>Waiting for the others.</FooterText>
+    : ready ? <IdleFooter />
       : <FooterButton onClick={() => act("ready")}>{g.winner ? "See who won" : "Got it"}</FooterButton>
   const group = (label, list, sign, good) => list.length > 0 && (
     <div style={{ marginBottom: 16 }}>
@@ -166,12 +167,30 @@ export function Results() {
 
 // Under the winner: every word this game, who wrote it and who scored it.
 export function EndExtra() {
-  const { view, theme, nameOf } = useRoomCtx()
+  const { view, theme, def, nameOf } = useRoomCtx()
   const words = view.game?.words
   if (!words) return null
   const first = id => nameOf(id).split(" ")[0]
+  const past = view.game.past ?? []
+  const chips = (list, bg, ink) => list.map(w => (
+    <span key={w.id} style={{ background: bg, color: ink, padding: "4px 8px", fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.heavy, overflowWrap: "anywhere" }}>{w.text} <span style={{ fontWeight: FONT_WEIGHT.semibold, opacity: OPACITY.moderate }}>{w.value}</span></span>
+  ))
   return (
-    <div style={{ marginTop: 28 }}>
+    <div>
+      {past.length > 0 && (
+        <Recap title="Turn by turn">
+          {past.map((t, i) => (
+            <RecapCard key={i} label={<>
+              <Dim>Turn {i + 1} · </Dim><Strong>{nameOf(t.it)}</Strong><Dim> for </Dim><Strong>{SIDE_NAME[t.team]}</Strong><Dim> · </Dim><Strong>{t.total > 0 ? `+${t.total}` : t.total}</Strong>
+            </>}>
+              {t.correct.length > 0 && <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 4, fontSize: FONT_SIZE.min }}><Dim>Got</Dim>{chips(t.correct, theme.good ?? "#1F8A4C", "#FFFFFF")}</div>}
+              {t.missed.length > 0 && <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 4, fontSize: FONT_SIZE.min }}><Dim>Missed</Dim>{chips(t.missed, theme.dark, "#FFFFFF")}</div>}
+              {t.wrong.length > 0 && <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 4, fontSize: FONT_SIZE.min }}><Dim>Wrong</Dim>{chips(t.wrong, RED, "#FFFFFF")}</div>}
+            </RecapCard>
+          ))}
+        </Recap>
+      )}
+      <div style={{ marginTop: 28 }} />
       <Section>Every word this game</Section>
       <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
         {words.map(w => (

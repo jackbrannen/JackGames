@@ -17,8 +17,8 @@ export default function Confirm() {
       <Phrase kind="reveal" />
       {view.me && (
         <PickList mb={24}>
-          <PickRow testId="vote-correct" selected={mine === true} onClick={() => vote(true)}>✅ Correct</PickRow>
-          <PickRow testId="vote-incorrect" selected={mine === false} harmful onClick={() => vote(false)}>❌ Incorrect</PickRow>
+          <PickRow testId="vote-correct" selected={mine === true} onClick={() => vote(true)}>Correct</PickRow>
+          <PickRow testId="vote-incorrect" selected={mine === false} harmful onClick={() => vote(false)}>Incorrect</PickRow>
         </PickList>
       )}
       <VoteTracker />

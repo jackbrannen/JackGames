@@ -51,9 +51,10 @@ export default {
   title: ["Telestrations"],
   tagline: "Write a sentence, draw it, then write a sentence, then a drawing…",
   theme: {
-    bg: "#2B0F6B", ink: "#FFFFFF", inkRgb: "255,255,255",
-    dark: "#1A0840", mid: "#200C52", wl: "#4A228C", panel: "#200C52", input: "#4A228C",
-    accent: "#FBDF54", btn: "#FBDF54", btnText: "#000000", notifBg: "#15062A",
+    // Sketchbook: paper with red-pencil buttons (picked 2026-11-01).
+    bg: "#EDE6D8", ink: "#1E1B2E", inkRgb: "30,27,46",
+    dark: "#1E1B2E", mid: "#3A3650", wl: "#5A5570", panel: "#DFD5C2", input: "#FFFFFF",
+    accent: "#E04F5F", nameInk: "#C2303F", btn: "#E04F5F", btnText: "#FFFFFF", notifBg: "#1E1B2E",
   },
   players: { min: 4, max: 12 },
   teams: "none",

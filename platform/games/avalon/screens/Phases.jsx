@@ -3,7 +3,7 @@
 // cards flipping over, and the Assassin's last chance.
 import { useEffect, useState } from "react"
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
-import Screen from "../../../app/components/Screen.jsx"
+import Screen, { IdleFooter } from "../../../app/components/Screen.jsx"
 import FooterButton from "../../../app/components/FooterButton.jsx"
 import { FooterText } from "../../../app/components/Footer.jsx"
 import { Title, Lead, Note, Box, WaitingNote, PickList, PickRow, Name } from "../../../app/components/kit.jsx"
@@ -25,7 +25,7 @@ export function Reveal() {
     if (state === "hidden") footer = <FooterButton onClick={() => remember("shown")}>Reveal my role</FooterButton>
     else if (state === "shown") footer = <FooterButton onClick={() => { setState("flying"); setTimeout(() => remember("put away"), 500) }}>Hide my card</FooterButton>
     else if (!ready) footer = <FooterButton onClick={() => act("ready")}>I'm ready to play</FooterButton>
-    else footer = <FooterText>Waiting for the others.</FooterText>
+    else footer = <IdleFooter />
   }
 
   return (
@@ -143,7 +143,7 @@ export function Result() {
   const decided = good >= 3 || bad >= 3
   const ready = view.gate?.readyIds.includes(view.me)
   const footer = !view.me ? null
-    : ready ? <FooterText>Waiting for the others.</FooterText>
+    : ready ? <IdleFooter />
       : <FooterButton onClick={() => act("ready")} disabled={!done}>{decided ? "Continue" : "Next quest"}</FooterButton>
   const color = last === "success" ? GOOD : EVIL
   return (

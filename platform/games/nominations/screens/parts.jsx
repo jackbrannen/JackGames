@@ -3,8 +3,8 @@ import { useRoomCtx } from "../../../app/room/RoomContext.js"
 import Screen from "../../../app/components/Screen.jsx"
 import { Box, BoxText, ScoreChip, Section, Lead } from "../../../app/components/kit.jsx"
 
-export const RIGHT = "#357C4F"
-export const WRONG = "#991B1B"
+export const RIGHT = "#8FE3A8"   // light marks that read on the crimson panels
+export const WRONG = "#FFC2C2"
 
 export const Nm = ({ children }) => <span style={{ fontWeight: 900 }}>{children}</span>
 
@@ -29,11 +29,12 @@ export function Speakers() {
 }
 
 // Status bar with the round and your score (right-aligned); `turn` is the
-// shared turn line.
-export function Page({ label, turn, footer, children }) {
+// shared turn line. `hold` keeps points out of your score while they're
+// being revealed.
+export function Page({ label, turn, footer, hold = 0, children }) {
   const { view } = useRoomCtx()
   const g = view.game
-  const right = view.me ? <Pill>You {g.scores[view.me] ?? 0}</Pill> : null
+  const right = view.me ? <Pill>You {(g.scores[view.me] ?? 0) - hold}</Pill> : null
   return (
     <Screen status={{ label: label ?? `Round ${g.ri + 1} of ${g.total}`, right }} turn={turn} footer={footer}>
       {children}

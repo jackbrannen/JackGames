@@ -104,10 +104,10 @@ export default {
   title: ["Nominations"],
   tagline: "Who does it fit best?",
   theme: {
-    bg: "#a2d291", ink: "#1A2418", inkRgb: "26,36,24",
-    status: "#7bc688", statusInk: "#1A2418",
-    dark: "#323340", mid: "#43445A", wl: "#54566F", panel: "#c5dc93", input: "#c5dc93",
-    accent: "#FBDF54", nameInk: "#945D00", btn: "#323340", btnText: "#FFFFFF", notifBg: "#323340",
+    // Red carpet: crimson with gold buttons (picked 2026-11-01).
+    bg: "#B3263A", ink: "#FFFFFF", inkRgb: "255,255,255",
+    dark: "#6E1322", mid: "#84182A", wl: "#C23A4D", panel: "#9C1F31", input: "#9C1F31",
+    accent: "#F2C14E", btn: "#F2C14E", btnText: "#2A1E05", notifBg: "#4A0D17",
   },
   players: { min: 6, max: null },
   teams: "none",

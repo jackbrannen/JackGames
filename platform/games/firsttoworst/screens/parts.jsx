@@ -5,22 +5,23 @@ import { useLiveSender } from "../../../app/room/liveSender.js"
 import { ScoreChip, HolderTag } from "../../../app/components/kit.jsx"
 import { FONT_SIZE, FONT_WEIGHT, OPACITY } from "../../../app/components/styles.js"
 
-function Score() {
+// `hold` keeps this round's result out of the score while it's revealed.
+function Score({ hold }) {
   const { view, theme } = useRoomCtx()
   const g = view.game
   return (
     <>
-      <ScoreChip color={theme.good} ink="#000000">Right {g.right}</ScoreChip>
-      <ScoreChip color={theme.wl}>Wrong {g.wrong}</ScoreChip>
+      <ScoreChip color={theme.good} ink="#000000">Right {g.right - (hold?.right ?? 0)}</ScoreChip>
+      <ScoreChip color={theme.wl}>Wrong {g.wrong - (hold?.wrong ?? 0)}</ScoreChip>
     </>
   )
 }
 
-export function status(view) {
+export function status(view, hold) {
   const g = view.game
   if (g.phase === "writing") return { label: "Write your words" }
   if (g.phase === "ranking") return { label: g.mode === "wyr" ? "Pick your favorite" : "Rank your words" }
-  return { label: `Round ${g.ri + 1} of ${g.total}`, right: <Score /> }
+  return { label: `Round ${g.ri + 1} of ${g.total}`, right: <Score hold={hold} /> }
 }
 
 export const isWyr = view => view.game.mode === "wyr"

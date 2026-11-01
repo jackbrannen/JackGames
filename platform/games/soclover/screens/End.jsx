@@ -1,25 +1,32 @@
-// Under the shared co-op end screen: how each board went.
+// Under the shared co-op end screen: each board's points and its four clues.
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
-import { Section } from "../../../app/components/kit.jsx"
-import { FONT_SIZE, FONT_WEIGHT, OPACITY } from "../../../app/components/styles.js"
+import { Recap, RecapCard, Dim, Strong } from "../../../app/components/Recap.jsx"
+import { FONT_SIZE, FONT_WEIGHT } from "../../../app/components/styles.js"
+import { NO_CLUE } from "../game.js"
 
 export default function BoardResults() {
   const { view, theme, nameOf } = useRoomCtx()
   const boards = view.result?.boards ?? []
+  if (!boards.length) return null
   return (
-    <div style={{ marginTop: 28 }}>
-      <Section>Board results</Section>
-      <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-        {boards.map(r => (
-          <div key={r.owner} data-testid="board-result" style={{ display: "flex" }}>
-            <div style={{ minWidth: 48, padding: "12px 0", textAlign: "center", background: r.points === 5 ? theme.accent : theme.dark, color: r.points === 5 ? "#000" : "#FFF", fontSize: FONT_SIZE.bodyLg, fontWeight: FONT_WEIGHT.black }}>{r.points ?? "–"}</div>
-            <div style={{ flex: 1, minWidth: 0, padding: "12px 16px", background: theme.panel, fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.bold }}>
-              {nameOf(r.owner)}'s board
-              {(r.blank || r.points === null) && <span style={{ fontSize: FONT_SIZE.min, opacity: OPACITY.muted, marginLeft: 8 }}>{r.blank ? "no clues, skipped" : "skipped"}</span>}
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
+    <Recap title="Board by board">
+      {boards.map(r => (
+        <div key={r.owner} data-testid="board-result">
+          <RecapCard label={<>
+            <Strong>{nameOf(r.owner)}'s</Strong><Dim> board · </Dim>
+            {r.blank ? <Dim>no clues, skipped</Dim> : r.points === null ? <Dim>skipped</Dim>
+              : <><Strong color={r.points === 5 ? theme.accent : undefined}>{r.points}</Strong><Dim>{r.points === 1 ? " point" : " points"}{r.points === 5 ? ", perfect" : ""}</Dim></>}
+          </>}>
+            {!r.blank && (
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 6 }}>
+                {r.clues.map((c, i) => (
+                  <div key={i} style={{ background: c === NO_CLUE ? theme.dark : theme.btn, color: c === NO_CLUE ? theme.ink : theme.btnText, padding: "8px 10px", fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.heavy, textTransform: "uppercase", overflowWrap: "anywhere", minWidth: 0 }}>{c}</div>
+                ))}
+              </div>
+            )}
+          </RecapCard>
+        </div>
+      ))}
+    </Recap>
   )
 }

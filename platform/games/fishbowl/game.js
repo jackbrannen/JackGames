@@ -93,6 +93,12 @@ function nextRound(g, ctx) {
   return true
 }
 
+// Each round's points per side, for the end screen.
+function tally(g, round, team, n) {
+  const t = ((g.tally ??= {})[round] ??= {})
+  t[team] = (t[team] ?? 0) + n
+}
+
 function finish(g, ctx) {
   g.done = true
   ctx.end()
@@ -111,11 +117,11 @@ export default {
   title: ["Fishbowl"],
   tagline: "Teams guess clues from a bowl",
   theme: {
-    // The original Fishbowl blues (Fishbowl/app/[code]/play/page.js).
-    bg: "#194DDB", ink: "#FFFFFF", inkRgb: "255,255,255",
-    dark: "#1628C4", mid: "#1839CE", wl: "#1C79F2", panel: "#1839CE", input: "#1C79F2",
-    accent: "#FBDF54", btn: "#FBDF54", btnText: "#000000", notifBg: "#071A6B",
-    good: "#22C55E", skip: "#1E1E2E",
+    // Aqua water with goldfish-orange buttons (picked 2026-11-01).
+    bg: "#6CCBD6", ink: "#0E3440", inkRgb: "14,52,64",
+    dark: "#12505A", mid: "#1A6570", wl: "#2C8C99", panel: "#A3E0E6", input: "#C8EEF2",
+    accent: "#F26B3A", nameInk: "#B5400F", btn: "#F26B3A", btnText: "#FFFFFF", notifBg: "#0B3A42",
+    good: "#1F8A4C", skip: "#12505A",
   },
   players: { min: 4, max: null },
   teams: "boysGirls",
@@ -147,7 +153,7 @@ export default {
       phase: "ready", round: 1, roundStart: true,
       clues: shuffle(rng, bowlFrom(lobby, players)).map(c => ({ ...c, used: false, round: null })),
       order, idx: { boys: 0, girls: 0 }, turnTeam: settings.firstTeam, turnPlayer: null,
-      scores: { boys: 0, girls: 0 }, active: null, skipped: [], skips: 0, bank: null, turnN: 0, lastTurn: null,
+      scores: { boys: 0, girls: 0 }, active: null, skipped: [], skips: 0, bank: null, turnN: 0, lastTurn: null, tally: {},
     }
     g.turnPlayer = pick(g, g.turnTeam)
     return g
@@ -213,6 +219,7 @@ export default {
         c.round = g.round
         c.got = g.turnTeam
         g.scores[g.turnTeam]++
+        tally(g, g.round, g.turnTeam, 1)
         g.got++
         draw(g, ctx)
         if (g.active) return
@@ -240,6 +247,7 @@ export default {
         g.skips++
         g.skipped.push(clue)
         g.scores[g.turnTeam] += ctx.settings.skipPenalty
+        tally(g, g.round, g.turnTeam, ctx.settings.skipPenalty)
         draw(g, ctx)
       },
     },
@@ -266,7 +274,7 @@ export default {
 
   view(g, me) {
     return {
-      phase: g.phase, round: g.round, roundStart: g.roundStart, turnTeam: g.turnTeam, turnPlayer: g.turnPlayer,
+      phase: g.phase, round: g.round, roundStart: g.roundStart, tally: g.tally ?? {}, turnTeam: g.turnTeam, turnPlayer: g.turnPlayer,
       upNext: upNext(g), scores: g.scores, left: inBowl(g).length, total: g.clues.length,
       skips: g.skips, bank: g.bank, turnN: g.turnN, got: g.got ?? 0,
       clue: g.phase === "turn" && me && me === g.turnPlayer && g.active ? { id: g.active, text: g.clues.find(c => c.id === g.active).text } : null,

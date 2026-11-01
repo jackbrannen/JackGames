@@ -104,6 +104,7 @@ function maybeScore(g, ctx) {
     real: { text: real.text, voters: chosenBy(real.id), matchers, likes: likeCount(real.id) },
     fakes: g.groups.filter(gr => !gr.real).map(gr => ({ id: gr.id, text: gr.text, authors: gr.authors, bonus: gr.authors.length > 1, voters: chosenBy(gr.id), likes: likeCount(gr.id) })),
   }
+  ;(g.past ??= []).push(g.last)
   g.phase = "results"
 }
 
@@ -165,7 +166,7 @@ export default {
     return {
       phase: "drawing", order: players.map(p => p.id), prompts: dealPrompts(rng, players, pool),
       drawings: {}, queue: [], di: 0, scores: zero(), likeTotals: zero(),
-      answers: {}, votes: {}, likes: {}, groups: [], last: null,
+      answers: {}, votes: {}, likes: {}, groups: [], last: null, past: [],
     }
   },
 
@@ -241,7 +242,7 @@ export default {
   // stay hidden until the vote, and the vote never says which one is real.
   view(g, me) {
     const v = {
-      phase: g.phase, scores: g.scores, likeTotals: g.likeTotals, last: g.last,
+      phase: g.phase, scores: g.scores, likeTotals: g.likeTotals, last: g.last, past: g.past ?? [],
       drawn: Object.keys(g.drawings),
       myPrompt: me && g.phase === "drawing" ? g.prompts[me] ?? null : null,
       myDrawing: me ? g.drawings[me] !== undefined : false,

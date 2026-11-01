@@ -1,6 +1,7 @@
 // Fishbowl's two screens: waiting for the turn player to start (with the
 // round's opening, and a carried-over clock), and the turn itself: the
 // clue-giver's swipeable card, everyone else's "Playing now".
+import { TeamTally } from "../../../app/components/Recap.jsx"
 import { useState } from "react"
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
 import { useCountdown } from "../../../app/room/useCountdown.js"
@@ -34,11 +35,20 @@ function useTurn() {
   }
 }
 
+// Each round's rule, shown in the status bar and when the round opens.
+export const ROUND_RULES = [
+  { name: "Describe it", note: "Say anything but the clue itself." },
+  { name: "One word", note: "Give a single word as your clue." },
+  { name: "Act it out", note: "No words, no sounds." },
+  { name: "Sound effects only", note: "Make sounds. No words." },
+]
+export const roundRule = round => ROUND_RULES[Math.min(round, ROUND_RULES.length) - 1]
+
 function Page({ turn, footer, footerH, timer, pausable, children }) {
   const { view } = useRoomCtx()
   const g = view.game
   return (
-    <Screen status={{ label: `Round ${g.round} of ${view.settings.rounds}${g.phase === "turn" ? ` · ${g.left} left` : ""}`, right: <Scores /> }}
+    <Screen status={{ label: `Round ${g.round} of ${view.settings.rounds} · ${roundRule(g.round).name}${g.phase === "turn" ? ` · ${g.left} left` : ""}`, right: <Scores /> }}
       turn={turn} timer={timer} pausable={pausable} footer={footer} footerH={footerH}>
       {children}
     </Screen>
@@ -83,13 +93,13 @@ export function Ready() {
   return (
     <Page turn={{ color, who: `${side}' turn`, what: mine ? "You're up" : guessing ? "Guess!" : "Don't guess!" }}
       footer={footer} footerH={footer && !carry && mates > 1 ? FOOTER_H * 2 : FOOTER_H}>
-      {g.roundStart && <Title testId="new-round" note={`Every clue is back in the bowl.`}>Round {g.round} of {view.settings.rounds}</Title>}
+      {g.roundStart && <Title testId="new-round" note={`${roundRule(g.round).note} Every clue is back in the bowl.`}>Round {g.round}: {roundRule(g.round).name}</Title>}
       {mine
         ? (
           <>
             <Big testId="your-turn" mb={10}>Your turn</Big>
             <Lead>{carry ? `Your turn carries on: ${secs}s left on your clock.` : "Ready? Tap Start turn and the clock starts."}</Lead>
-            <Note>Swipe a clue right when your side gets it, left to skip it.</Note>
+            <Note>{roundRule(g.round).name}: {roundRule(g.round).note} Swipe a clue right when your side gets it, left to skip it.</Note>
           </>
         )
         : (
@@ -159,8 +169,11 @@ export function EndExtra() {
   if (!clues) return null
   const by = {}
   for (const c of clues) (by[c.by] ??= []).push(c.text)
+  const rounds = Object.entries(view.game.tally ?? {}).map(([n, points]) => ({ label: `Round ${n} · ${roundRule(Number(n)).name}`, points }))
   return (
-    <div style={{ marginTop: 28 }}>
+    <div>
+      <TeamTally rounds={rounds} />
+      <div style={{ height: 28 }} />
       <Section>All clues</Section>
       {Object.entries(by).map(([id, list]) => (
         <div key={id} style={{ marginBottom: 14 }}>

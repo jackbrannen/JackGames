@@ -108,7 +108,7 @@ describe("a turn", () => {
     const v = room.red[1].view
     expect(v.phase).toBe("ended")
     expect(v.result.coop.title).toBe("Blue wins!")
-    expect(v.result.coop.lines[0]).toBe("Red found the black card.")
+    expect(v.result.coop.lines[0]).toBe(`Red found the black card: ${v.game.lastReveal.word}.`)
     expect(v.game.cards.every(c => c.color)).toBe(true)
   })
 

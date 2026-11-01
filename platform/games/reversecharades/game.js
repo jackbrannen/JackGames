@@ -79,6 +79,12 @@ function refill(g, ctx) {
   return true
 }
 
+// Each round's points per side, for the end screen.
+function tally(g, round, team, n) {
+  const t = ((g.tally ??= {})[round] ??= {})
+  t[team] = (t[team] ?? 0) + n
+}
+
 function endTurn(g, ctx) {
   ctx.timer.cancel("turn")
   g.last = { team: g.team, got: g.got, skips: g.skips }
@@ -94,9 +100,10 @@ export default {
   title: ["Reverse", "Charades"],
   tagline: "The team gives clues, one person guesses",
   theme: {
-    bg: "#974344", ink: "#FFFFFF", inkRgb: "255,255,255",
-    dark: "#803946", mid: "#8A3D45", wl: "#AE5C4D", panel: "#8A3D45", input: "#AE5C4D",
-    accent: "#FBDF54", btn: "#283D3B", btnText: "#FFF1EA", notifBg: "#4A1F28",
+    // Dusty rose with cream buttons (picked 2026-11-01).
+    bg: "#A8565A", ink: "#FFFFFF", inkRgb: "255,255,255",
+    dark: "#7A3A40", mid: "#964C51", wl: "#BE6E6F", panel: "#964C51", input: "#BE6E6F",
+    accent: "#FBDF54", btn: "#F3E3D3", btnText: "#4A1F28", notifBg: "#4A1F28",
     good: "#22C55E", skip: "#4A1F28",
   },
   players: { min: 4, max: null },
@@ -169,6 +176,7 @@ export default {
         c.done = true
         c.got = g.team
         g.scores[g.team]++
+        tally(g, g.round ?? 1, g.team, 1)
         g.got++
         drawClue(g, ctx)
         if (!g.clue && !refill(g, ctx)) {
@@ -187,7 +195,9 @@ export default {
         if (limit > 0 && g.skips >= limit) throw ctx.error(`You've used your ${limit === 1 ? "skip" : `${limit} skips`} this turn.`)
         if (inBowl(g).length <= 1) throw ctx.error("It's the last clue. No skipping!")
         g.skips++
+        const before = g.scores[g.team]
         g.scores[g.team] = Math.max(0, g.scores[g.team] + ctx.settings.skipPenalty)
+        tally(g, g.round ?? 1, g.team, g.scores[g.team] - before)
         drawClue(g, ctx, clue)
       },
     },
@@ -218,7 +228,7 @@ export default {
     const sees = me && g.order[g.team].includes(me) && me !== g.guesser && g.phase === "playing"
     return {
       phase: g.phase, team: g.team, guesser: g.guesser, controller: g.controller, scores: g.scores,
-      turns: g.turns, left: inBowl(g).length, got: g.got, skips: g.skips, last: g.last, turnN: g.turnN, round: g.round ?? 1,
+      turns: g.turns, left: inBowl(g).length, got: g.got, skips: g.skips, last: g.last, turnN: g.turnN, round: g.round ?? 1, tally: g.tally ?? {},
       side: g.order[g.team],
       clue: sees && g.clue ? { id: g.clue, text: g.clues.find(c => c.id === g.clue).text } : null,
       clues: g.done ? g.clues.map(c => ({ text: c.text, by: c.by, got: c.got ?? null })) : null,

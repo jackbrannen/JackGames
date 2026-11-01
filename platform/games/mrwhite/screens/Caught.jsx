@@ -1,6 +1,7 @@
 // Mr. White was caught: one guess at the real word (decision 17.8), then
 // everyone else decides whether it counts.
 import { useState } from "react"
+import { IdleFooter } from "../../../app/components/Screen.jsx"
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
 import FooterButton from "../../../app/components/FooterButton.jsx"
 import { FooterText } from "../../../app/components/Footer.jsx"
@@ -46,7 +47,7 @@ export function Judge() {
         <FooterButton onClick={() => act("ready")}>It counts</FooterButton>
       </div>
     )
-  } else if (view.me) footer = <FooterText>Waiting for the others.</FooterText>
+  } else if (view.me) footer = <IdleFooter />
   return (
     <Page title="Does the guess count?" footer={footer}>
       <Box kind="reveal">

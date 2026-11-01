@@ -93,6 +93,7 @@ function maybeScore(g, ctx) {
     nota: Object.keys(g.votes).filter(v => g.votes[v] === "nota"),
     skipped: Object.keys(g.answers).filter(id => g.answers[id].skipped),
   }
+  ;(g.past ??= []).push(g.last)
   g.phase = "results"
 }
 
@@ -120,7 +121,7 @@ export default {
 
   setup({ players }) {
     const zero = () => Object.fromEntries(players.map(p => [p.id, 0]))
-    return { phase: "writing", questions: {}, order: [], qi: 0, scores: zero(), likeTotals: zero(), answers: {}, votes: {}, likes: {}, groups: [], last: null }
+    return { phase: "writing", questions: {}, order: [], qi: 0, scores: zero(), likeTotals: zero(), answers: {}, votes: {}, likes: {}, groups: [], last: null, past: [] }
   },
 
   phases: {
@@ -201,7 +202,7 @@ export default {
   // before the results, or how anyone voted until everyone has.
   view(g, me) {
     const v = {
-      phase: g.phase, qi: g.qi, total: g.order.length, scores: g.scores, likeTotals: g.likeTotals, last: g.last,
+      phase: g.phase, qi: g.qi, total: g.order.length, scores: g.scores, likeTotals: g.likeTotals, last: g.last, past: g.past ?? [],
       question: g.order.length ? current(g) : null,
       asked: Object.keys(g.questions),
       myQuestion: me ? g.questions[me] ?? null : null,

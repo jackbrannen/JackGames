@@ -1,5 +1,6 @@
 // Between rounds: how the last word went, who's up, the scores. Either
 // Earthling taps Ready.
+import { Fragment } from "react"
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
 import FooterButton from "../../../app/components/FooterButton.jsx"
 import { FooterText } from "../../../app/components/Footer.jsx"
@@ -22,7 +23,7 @@ export default function Ready() {
     <Page footer={footer}>
       {last && (
         <Title testId="last-result" note={`Last word: ${last.word}`}>
-          {last.alien ? <><Name>{listNames(last.earthlings.map(nameOf))}</Name> and <Name>{nameOf(last.alien)}</Name> got it!</> : "No one got it!"}
+          {last.alien ? <>{[...last.earthlings, last.alien].map((id, i, all) => <Fragment key={id}>{i === 0 ? "" : i === all.length - 1 ? " and " : ", "}<Name>{nameOf(id)}</Name></Fragment>)} got it!</> : "No one got it!"}
         </Title>
       )}
       {isEarthling

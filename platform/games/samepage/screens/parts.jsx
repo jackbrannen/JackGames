@@ -1,7 +1,7 @@
 // Pieces shared by the Same Page screens (look carried over from the
 // Supabase version's play page).
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
-import { FONT_SIZE, FONT_WEIGHT, OPACITY, SIDE } from "../../../app/components/styles.js"
+import { FONT_SIZE, FONT_WEIGHT, SIDE } from "../../../app/components/styles.js"
 
 export function status(view, label) {
   const g = view.game
@@ -38,14 +38,15 @@ function BankBox({ value, children }) {
   )
 }
 
-// The board: the bank and this round's target, always in view.
+// The board: this round's target and the bank (spare matches from earlier
+// rounds, which cover a shortfall), always in view.
 export function BankBanner() {
   const { view } = useRoomCtx()
   const g = view.game
   return (
     <div data-testid="bank" style={{ display: "flex", gap: 8, padding: `12px ${SIDE}px 0` }}>
-      <BankBox value={g.bank}>Banked matches<br /><span style={{ opacity: OPACITY.muted }}>cover empty rounds</span></BankBox>
-      <BankBox value={g.target}>matching answers needed this round</BankBox>
+      <BankBox value={g.target}>matches needed</BankBox>
+      <BankBox value={g.bank}>banked</BankBox>
     </div>
   )
 }

@@ -4,6 +4,8 @@
 import { useEffect, useMemo, useReducer, useState } from "react"
 import { RoomConnection } from "./connection.js"
 import { RoomContext } from "./RoomContext.js"
+import { useWakeLock } from "./useWakeLock.js"
+import { useTurnAlert } from "./useTurnAlert.js"
 import { SCREENS } from "../gameScreens.js"
 import { navigate } from "../lib/nav.js"
 import { loadSeat, saveSeat } from "../lib/profile.js"
@@ -38,6 +40,11 @@ export default function RoomShell({ def, code }) {
     window.__jgRoom = conn
     return () => { off(); conn.stop() }
   }, [conn])
+
+  // The screen stays on for as long as the room is open.
+  useWakeLock(!!view)
+  // A ping and a flash when it becomes your turn, and when your clock runs out.
+  useTurnAlert(view, () => conn.serverNow())
 
   // "Reconnecting…" only once the socket has been down for 1.5 s.
   useEffect(() => {

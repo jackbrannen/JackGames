@@ -50,7 +50,7 @@ export function Board({ selected = [], onTap }) {
               animation: "sbIn 0.35s ease", cursor: onTap ? "pointer" : "default", pointerEvents: onTap ? undefined : "none", touchAction: "manipulation",
             }}>
             <span style={{ fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.heavy, lineHeight: 1.2, textAlign: "center", overflowWrap: "anywhere" }}>{w.text}</span>
-            <span style={{ position: "absolute", right: 6, bottom: 3, fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.black, opacity: OPACITY.moderate }}>{w.value}</span>
+            <span style={{ position: "absolute", right: 6, bottom: 3, fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.black, opacity: OPACITY.moderate }}>{w.value} {w.value === 1 ? "pt" : "pts"}</span>
             {on && w.by && (
               <span style={{ position: "absolute", left: 4, top: 3, right: 4, fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.heavy, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textAlign: "left" }}>
                 {nameOf(w.by).split(" ")[0]}

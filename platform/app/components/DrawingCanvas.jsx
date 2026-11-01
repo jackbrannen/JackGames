@@ -485,7 +485,7 @@ export default function DrawingCanvas({ peek = null, fold = false, onReady, onDi
           return (
             <button key={s} onClick={() => { setSize(s); if (tool === "fill") setTool("pen") }} aria-label={`Brush size ${i + 1}`} aria-pressed={active}
               style={{ width: 38, height: 38, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: active ? theme.wl : "transparent", border: `2px solid ${active ? theme.accent : "transparent"}` }}>
-              <div style={{ width: d, height: d, borderRadius: "50%", background: "#FFFFFF" }} />
+              <div style={{ width: d, height: d, borderRadius: "50%", background: theme.ink }} />
             </button>
           )
         })}
@@ -494,7 +494,7 @@ export default function DrawingCanvas({ peek = null, fold = false, onReady, onDi
       <div style={{ display: "flex", flexWrap: "wrap", gap: 5, marginTop: 8 }}>
         {PALETTE.map(c => (
           <button key={c} onClick={() => { setColor(c); if (tool === "erase") setTool("pen") }} aria-label={`Color ${c}`} aria-pressed={color === c}
-            style={{ width: 28, height: 28, flexShrink: 0, background: c, border: color === c && tool !== "erase" ? "3px solid #FFFFFF" : `1px solid ${theme.dark}` }} />
+            style={{ width: 28, height: 28, flexShrink: 0, background: c, border: color === c && tool !== "erase" ? `3px solid ${theme.ink}` : `1px solid ${theme.dark}` }} />
         ))}
       </div>
     </div>

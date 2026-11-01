@@ -15,7 +15,7 @@ export default function TeamScorePanel() {
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       {teamsOf(def).map(({ key, label }) => (
         <div key={key} style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <span style={{ flex: 1, fontWeight: FONT_WEIGHT.heavy, fontSize: FONT_SIZE.body, color: teamColor(def, theme, key) }}>{label}</span>
+          <span style={{ width: 96, flexShrink: 0, padding: "9px 10px", background: teamColor(def, theme, key), color: "#FFFFFF", fontWeight: FONT_WEIGHT.heavy, fontSize: FONT_SIZE.body, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</span>
           <button onClick={() => adjust(key, -1)} aria-label={`${label} minus one`} style={{ width: 40, height: 40, background: theme.dark, color: "white", fontSize: FONT_SIZE.heading, fontWeight: FONT_WEIGHT.black }}>−</button>
           <div style={{ fontSize: FONT_SIZE.heading, fontWeight: FONT_WEIGHT.black, minWidth: 28, textAlign: "center" }}>{g.scores[key]}</div>
           <button onClick={() => adjust(key, 1)} aria-label={`${label} plus one`} style={{ width: 40, height: 40, background: theme.dark, color: "white", fontSize: FONT_SIZE.heading, fontWeight: FONT_WEIGHT.black }}>+</button>

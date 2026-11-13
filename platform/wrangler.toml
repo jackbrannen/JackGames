@@ -1,4 +1,5 @@
 name = "jackgames"
+account_id = "927142e074969cff8a3393180cddfc84" # Home
 main = "worker/index.js"
 compatibility_date = "2024-12-01"
 # Kept on alongside the custom domains (Game Tester and the tests use it).

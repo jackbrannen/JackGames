@@ -74,6 +74,10 @@ const ELSEWHERE = [
   { name: "Among Us", tagline: "iPhone game", players: "4–15 players", min: 4, max: 15, types: [], url: "https://apps.apple.com/us/app/among-us/id1351168404", bg: "#1B1B2E" },
 ]
 
+// Games pinned to the end of their group, after the color-sorted ones.
+const PIN_LAST = ["nominations"]
+const orderKey = g => (PIN_LAST.includes(g.id) ? 3000 + PIN_LAST.indexOf(g.id) : rainbowKey(g.theme.bg))
+
 const groupOf = g => CATALOG[g.id]?.[0] ?? "Medium Schmedium"
 const typesOf = g => CATALOG[g.id]?.[1] ?? []
 const playersLabel = g => (g.players.max ? `${g.players.min}–${g.players.max} players` : `${g.players.min}+ players`)
@@ -159,7 +163,7 @@ export default function Hub() {
 
   const active = count !== null || types.size > 0
   const activeCount = (count !== null ? 1 : 0) + types.size
-  const shown = Object.values(GAMES).filter(g => fits(g.players.min, g.players.max, typesOf(g), count, types)).sort((a, b) => rainbowKey(a.theme.bg) - rainbowKey(b.theme.bg))
+  const shown = Object.values(GAMES).filter(g => fits(g.players.min, g.players.max, typesOf(g), count, types)).sort((a, b) => orderKey(a) - orderKey(b))
   const elsewhere = ELSEWHERE.filter(g => fits(g.min, g.max, g.types, count, types))
   const toggle = t => setTypes(prev => { const n = new Set(prev); n.has(t) ? n.delete(t) : n.add(t); return n })
 

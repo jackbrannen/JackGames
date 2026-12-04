@@ -1,12 +1,10 @@
 // npm run dev: the app on 3430 with hot reload and the rooms on 3433. Game
-// Tester runs this too. Only uses Node's built-ins, because the packages live
-// in /tmp/platformbuild (out of Dropbox) and a restart wipes them.
+// Tester runs this too. Only uses Node's built-ins, so it can install the
+// packages itself when they're missing or the lockfile changed.
 import { execSync, spawn } from "node:child_process"
-import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs"
+import { existsSync, statSync } from "node:fs"
 import { connect } from "node:net"
 
-const BUILD = "/tmp/platformbuild"
-const PKG = `${BUILD}/pkg`
 const run = cmd => execSync(cmd, { stdio: "inherit" })
 const portOpen = port => new Promise(done => {
   const s = connect(port, "127.0.0.1")
@@ -14,12 +12,12 @@ const portOpen = port => new Promise(done => {
   s.on("error", () => done(false))
 })
 
-for (const dir of [PKG, `${BUILD}/dist`, `${BUILD}/wrangler`, `${BUILD}/shots`]) mkdirSync(dir, { recursive: true })
-const lockChanged = !existsSync(`${PKG}/package-lock.json`) || readFileSync("package-lock.json", "utf8") !== readFileSync(`${PKG}/package-lock.json`, "utf8")
-if (lockChanged || !existsSync(`${PKG}/node_modules/.bin/vite`)) {
-  for (const f of ["package.json", "package-lock.json"]) copyFileSync(f, `${PKG}/${f}`)
-  execSync("npm ci --no-audit --no-fund", { cwd: PKG, stdio: "inherit" })
-}
+// npm ci leaves a copy of the lockfile it installed in node_modules; reinstall
+// when package-lock.json is newer than that copy.
+const installed = "node_modules/.package-lock.json"
+const stale = !existsSync("node_modules/.bin/vite") || !existsSync(installed)
+  || statSync("package-lock.json").mtimeMs > statSync(installed).mtimeMs
+if (stale) run("npm ci --no-audit --no-fund")
 if (!existsSync("dist/index.html")) run("npx vite build")
 
 const servers = []

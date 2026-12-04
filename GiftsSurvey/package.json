@@ -1,0 +1,21 @@
+{
+  "name": "gifts-survey",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "test": "vitest run",
+    "e2e": "node tests/e2e.js"
+  },
+  "dependencies": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "4.3.4",
+    "playwright": "1.49.1",
+    "vite": "5.4.11",
+    "vitest": "2.1.8",
+    "wrangler": "3.99.0"
+  }
+}

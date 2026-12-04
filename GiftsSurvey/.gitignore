@@ -1,0 +1,6 @@
+# Build output and secrets.
+node_modules
+dist
+.wrangler
+.dev.vars
+.reset-key

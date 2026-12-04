@@ -1,6 +1,0 @@
-node_modules/
-.next/
-.env.local
-.vercel/
-.DS_Store
-.env*.local

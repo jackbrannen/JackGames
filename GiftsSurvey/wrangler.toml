@@ -1,0 +1,27 @@
+name = "gifts-survey"
+account_id = "927142e074969cff8a3393180cddfc84" # Home
+main = "worker/index.js"
+compatibility_date = "2024-12-01"
+
+routes = [
+  { pattern = "spiritualgifts.jackbrannen.com", custom_domain = true },
+]
+
+# Static app built by `vite build`. Unknown paths (like /GIFTS) fall through
+# to the Worker, which serves index.html.
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+
+[vars]
+# The only room codes that exist. GIFTS is the real session; PRACTICE is
+# for trying it out beforehand without touching the real one.
+ROOM_CODES = "GIFTS,PRACTICE"
+
+[[durable_objects.bindings]]
+name = "ROOM"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]

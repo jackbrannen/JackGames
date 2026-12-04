@@ -1,0 +1,8 @@
+{
+  "name": "open-players",
+  "private": true,
+  "bin": { "open-players": "./open-players.js" },
+  "dependencies": {
+    "playwright": "^1.47.0"
+  }
+}

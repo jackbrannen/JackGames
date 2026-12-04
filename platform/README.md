@@ -36,23 +36,7 @@ Games so far: Word Birds (the pilot), Same Page, The Game of What, Mr. White, No
 
 ## Running it locally
 
-`node_modules`, `dist` and `.wrangler` are symlinks into `/tmp/platformbuild/`, so Dropbox never syncs build churn. After a reboot (which empties `/tmp`), recreate them:
-
-```bash
-cd platform
-rm -rf node_modules dist .wrangler
-mkdir -p /tmp/platformbuild/dist /tmp/platformbuild/wrangler /tmp/platformbuild/pkg
-cp package.json package-lock.json /tmp/platformbuild/pkg/
-(cd /tmp/platformbuild/pkg && npm ci)
-ln -s /tmp/platformbuild/pkg/node_modules node_modules
-ln -s /tmp/platformbuild/dist dist
-ln -s /tmp/platformbuild/wrangler .wrangler
-npx playwright install chromium
-```
-
-Install packages in `/tmp/platformbuild/pkg`, never with `npm install` here: that replaces the symlink with a real folder inside Dropbox, and moving it out afterwards once left packages half-copied (2026-10-29).
-
-`npm run dev` does all of this (and reinstalls the packages after a restart wipes `/tmp`); Game Tester runs it when its Local list can't connect.
+`npm run dev` installs the packages when they're missing or `package-lock.json` changed, builds `dist/` if needed, and starts both servers; Game Tester runs it when its Local list can't connect. Once, for the e2e tests: `npx playwright install chromium`.
 
 1. `npx vite build` writes the app to `dist/`.
 2. `npx wrangler dev --port 3433` runs the Worker and rooms locally, serving `dist/`.
@@ -61,7 +45,7 @@ Install packages in `/tmp/platformbuild/pkg`, never with `npm install` here: tha
 ## Tests
 
 1. `npx vitest run`: simulation tests. Scripted games, fuzz, duplicate actions, leave and away at every phase, platform rules, cross-game checks. Takes a couple of seconds.
-2. `npm run e2e`: phone-sized browsers against `wrangler dev` on 3433 (run `vite build` first), one script per game in `tests/e2e-<game>.js`. `WIDTH=360` runs them on a narrow phone; `BASE=<url>` runs them against the live site; `BROWSER=webkit` uses Safari's engine (Game Tester and iPhones). Word Birds' script also covers the platform: sleep/wake, a dead socket, the vote, a late watcher, Play Again, Play something else and Dummy Game. Screenshots go to `/tmp/platformbuild/shots`.
+2. `npm run e2e`: phone-sized browsers against `wrangler dev` on 3433 (run `vite build` first), one script per game in `tests/e2e-<game>.js`. `WIDTH=360` runs them on a narrow phone; `BASE=<url>` runs them against the live site; `BROWSER=webkit` uses Safari's engine (Game Tester and iPhones). Word Birds' script also covers the platform: sleep/wake, a dead socket, the vote, a late watcher, Play Again, Play something else and Dummy Game. Screenshots go to `/tmp/platformbuild/shots` (`SHOTS=<dir>` to change).
 
 ## Secrets
 

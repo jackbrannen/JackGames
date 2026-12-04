@@ -1,4 +1,3 @@
-# Symlinks into /tmp/platformbuild, kept out of Dropbox (see README).
 node_modules
 dist
 .wrangler

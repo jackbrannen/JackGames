@@ -6,7 +6,7 @@ cd "${0:A:h}"
 
 BUILD=/tmp/gametester-build
 APP="Game Tester.app"
-source "$HOME/Library/CloudStorage/Dropbox-Personal/Claude - Personal/Sparkle/sparkle.sh"
+source "$HOME/Library/CloudStorage/Dropbox-Personal/Sparkle/sparkle.sh"
 
 # Built from a copy: Swift runs git status on the enclosing repo, and that takes many minutes on Games in Dropbox.
 mkdir -p "$BUILD/src"

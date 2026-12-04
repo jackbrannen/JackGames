@@ -21,7 +21,6 @@ The old Next.js + Supabase games (one folder per game, plus the JackGames hub) w
 3. **Deploy only with Jack's go-ahead in the same message.** Committing and pushing are separate from deploying; `npx wrangler deploy` from `platform/` ships it.
 4. Before removing or renaming anything, grep for every reference and fix them all first.
 
-## Projects directory and domains
+## Domains
 
-- Every new project (game or not) gets listed at https://projects.jackbrannen.com: edit `~/Code/ProjectsDirectory/src/projects.js`, then `npx wrangler deploy` there.
 - `jackbrannen.com` DNS is on Cloudflare (Squarespace is only the registrar). A Worker gets a subdomain with `routes = [{ pattern = "<name>.jackbrannen.com", custom_domain = true }]` at the top level of its `wrangler.toml`.

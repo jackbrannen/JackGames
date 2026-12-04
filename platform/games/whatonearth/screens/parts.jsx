@@ -23,8 +23,8 @@ export function Page({ footer, footerH, turn, timer, pausable, children }) {
   const { view, theme } = useRoomCtx()
   const g = view.game
   const chip = g.coop
-    ? <ScoreChip color={theme.accent} ink="#000">Team {g.group}/{g.maxGroup}</ScoreChip>
-    : view.me ? <ScoreChip color={theme.accent} ink="#000">You {g.scores[view.me] ?? 0}</ScoreChip> : null
+    ? <ScoreChip color={theme.accent} ink={theme.onAccent}>Team {g.group}/{g.maxGroup}</ScoreChip>
+    : view.me ? <ScoreChip color={theme.accent} ink={theme.onAccent}>You {g.scores[view.me] ?? 0}</ScoreChip> : null
   return (
     <Screen status={{ label: `Round ${g.ri + 1} of ${g.rounds}`, right: chip }} turn={turn} timer={timer} pausable={pausable} footer={footer} footerH={footerH}>
       {children}
@@ -40,7 +40,7 @@ export function Letters({ letters }) {
       {[...letters].map((l, i) => (
         <div key={i} style={{
           flex: "1 1 0", minWidth: 0, maxWidth: 34, height: 42, display: "flex", alignItems: "center", justifyContent: "center",
-          background: l === "_" ? "transparent" : theme.accent, color: "#000",
+          background: l === "_" ? "transparent" : theme.accent, color: theme.onAccent,
           border: l === "_" ? `2px dashed ${theme.accent}` : "none",
           fontSize: FONT_SIZE.heading, fontWeight: FONT_WEIGHT.black,
         }}>{l === "_" ? "" : l}</div>
@@ -73,7 +73,7 @@ export function Scores() {
           const lead = r.score === top && top > 0
           return (
             <div key={r.id} data-testid="score-row" style={{ display: "flex" }}>
-              <div style={{ minWidth: 48, padding: "10px 0", textAlign: "center", background: lead ? theme.accent : theme.dark, color: lead ? "#000" : "#FFF", fontSize: FONT_SIZE.bodyLg, fontWeight: FONT_WEIGHT.black }}>{r.score}</div>
+              <div style={{ minWidth: 48, padding: "10px 0", textAlign: "center", background: lead ? theme.accent : theme.dark, color: lead ? theme.onAccent : theme.onDark, fontSize: FONT_SIZE.bodyLg, fontWeight: FONT_WEIGHT.black }}>{r.score}</div>
               <div style={{ flex: 1, minWidth: 0, padding: "10px 16px", background: theme.panel, fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.bold, overflowWrap: "anywhere" }}>
                 {nameOf(r.id)}
               </div>

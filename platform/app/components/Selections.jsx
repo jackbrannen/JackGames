@@ -55,7 +55,7 @@ export default function Selections({
               </div>
               {likes && (
                 <button onClick={() => !opt.isMine && likes.onToggle(opt.id)} disabled={opt.isMine} aria-label={opt.isMine ? "Likes on your answer" : liked ? "Unlike" : "Like"}
-                  style={{ background: "transparent", color: liked ? theme.accent : theme.ink, opacity: liked ? 1 : OPACITY.muted, padding: "0 2px", flexShrink: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, minWidth: 28 }}>
+                  style={{ background: "transparent", color: liked ? theme.nameInk : theme.ink, opacity: liked ? 1 : OPACITY.muted, padding: "0 2px", flexShrink: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, minWidth: 28 }}>
                   <ThumbsUpIcon filled={liked} size={22} />
                   {likeCount > 0 && <span style={{ fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.bold }}>{likeCount}</span>}
                 </button>

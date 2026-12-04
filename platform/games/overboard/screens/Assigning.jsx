@@ -35,7 +35,7 @@ export default function Assigning() {
   return (
     <Page label="Hand out the questions" footer={footer}>
       <Title note="Drag a hint onto each player. Nobody can get their own.">Who gets which question?</Title>
-      {g.changed && <Box kind="secret" color={theme.accent} ink={theme.btnText} mb={16}><b>The board changed.</b> Take another look.</Box>}
+      {g.changed && <Box kind="secret" mb={16}><b>The board changed.</b> Take another look.</Box>}
       <Legend />
       <DragBoard id="questions" chips={chips} slots={slots} editable={!!me}
         onMove={(chip, to, from) => act("move", { chip, to, from })} emptyTray="Every question is placed" />

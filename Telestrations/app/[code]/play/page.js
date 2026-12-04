@@ -446,7 +446,6 @@ export default function Play({ params }) {
   const [drawingDirty, setDrawingDirty] = useState(false)
 
   // Reveal phase
-  const [advancing, setAdvancing] = useState(false)
 
   // Finished screen
   const [selectedChainOwner, setSelectedChainOwner] = useState(null)
@@ -752,7 +751,6 @@ export default function Play({ params }) {
   useEffect(() => {
     if (!game || game.phase !== "reveal" || !game.is_dummy) return
     if (!currentPresenterPlayer?.is_bot) return
-    if (advancing) return
 
     const allRevealed = currentRevealStep >= n - 1
     const timer = setTimeout(async () => {
@@ -773,7 +771,7 @@ export default function Play({ params }) {
     }, 400)
 
     return () => clearTimeout(timer)
-  }, [game?.phase, game?.is_dummy, currentPresenterPlayer?.id, currentRevealStep, currentRevealChain, advancing])
+  }, [game?.phase, game?.is_dummy, currentPresenterPlayer?.id, currentRevealStep, currentRevealChain])
 
   // ── Submit helpers ────────────────────────────────────────────────────────
 
@@ -850,28 +848,26 @@ export default function Play({ params }) {
     setLoadingIdeas(false)
   }
 
+  // Both run from FooterButtons, which block repeat taps while loading. Throw on a
+  // failed call so the button resets and the presenter can tap again.
   async function handleAdvanceReveal() {
-    if (advancing) return
-    setAdvancing(true)
-    await supabase.rpc("tel_advance_reveal", {
+    const { error } = await supabase.rpc("tel_advance_reveal", {
       p_code: code,
       p_new_reveal_step: currentRevealStep + 1,
       p_new_reveal_chain: currentRevealChain,
     })
+    if (error) throw error
     await loadState()
-    setAdvancing(false)
   }
 
   async function handleNextChain() {
-    if (advancing) return
-    setAdvancing(true)
-    await supabase.rpc("tel_advance_reveal", {
+    const { error } = await supabase.rpc("tel_advance_reveal", {
       p_code: code,
       p_new_reveal_step: -1,
       p_new_reveal_chain: currentRevealChain + 1,
     })
+    if (error) throw error
     await loadState()
-    setAdvancing(false)
   }
 
   function trackTyping() {
@@ -1217,129 +1213,53 @@ export default function Play({ params }) {
   if (game.phase === "reveal") {
     const allStepsRevealed = currentRevealStep >= n - 1
     const isLastChain = currentRevealChain >= revealOrder.length - 1
-
-    // Waiting for presenter to start (step = -1, not presenter)
-    if (currentRevealStep === -1 && !amPresenter) {
-      return (
-        <>
-        <div style={{ minHeight: "100dvh", background: BG, color: "white", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "40px 24px", textAlign: "center", paddingBottom: BOTTOM_PAD }}>
-          <div style={{ fontSize: 13, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.18em", opacity: 0.5, marginBottom: 16 }}>
-            REVEAL PHASE
-          </div>
-          <h2 style={{ fontSize: 28, fontWeight: 900, marginBottom: 8 }}>
-            {currentPresenterPlayer?.name} is sharing their telestration!
-          </h2>
-          <p style={{ fontSize: 16, opacity: 0.55, fontWeight: 500 }}>Get ready…</p>
+    const presenterName = currentPresenterPlayer?.name ?? "The presenter"
+    // Everyone, the presenter included, sees only what's been revealed so far: the
+    // presenter used to see every later step faintly behind the Reveal button,
+    // which spoiled their own telestration. Only the footer differs by role.
+    const visibleSteps = currentRevealStep >= 0 ? currentChainSteps.slice(0, currentRevealStep + 1) : []
+    const footer = amPresenter
+      ? (currentRevealStep < 0
+          ? <FooterButton key="reveal-start" onClick={handleAdvanceReveal} bg={YELLOW} textColor="#000">Reveal the first step</FooterButton>
+          : !allStepsRevealed
+            ? <FooterButton key={`reveal-${currentRevealStep}`} onClick={handleAdvanceReveal} bg={YELLOW} textColor="#000">Reveal next step</FooterButton>
+            : <FooterButton key={`next-${currentRevealChain}`} onClick={handleNextChain} bg={YELLOW} textColor="#000">{isLastChain ? "Finish" : "Next telestration"}</FooterButton>)
+      : (
+        <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 15, fontWeight: 700, color: "rgba(255,255,255,0.75)", padding: "0 16px", textAlign: "center" }}>
+          {currentRevealStep < 0
+            ? `Waiting for ${presenterName} to start…`
+            : allStepsRevealed ? `Waiting for ${presenterName} to go on…` : `${presenterName} is revealing…`}
         </div>
-        {pokeSystemNode()}
-        </>
       )
-    }
 
-    // Presenter intro screen (step = -1, is presenter)
-    if (currentRevealStep === -1 && amPresenter) {
-      return (
-        <>
-        <div style={{ minHeight: "100dvh", background: BG, color: "white", display: "flex", flexDirection: "column", padding: "40px 24px", paddingBottom: BOTTOM_PAD }}>
-          <div style={{ fontSize: 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.18em", opacity: 0.45, marginBottom: 8 }}>
-            YOUR TELESTRATION
-          </div>
-          <h2 style={{ fontSize: 28, fontWeight: 900, marginBottom: 24, letterSpacing: "-0.5px" }}>It's your turn to share.</h2>
-          <p style={{ fontSize: 16, opacity: 0.65, fontWeight: 500, marginBottom: 32 }}>
-            Tap Reveal to show each step to the group, one at a time.
-          </p>
-          <button
-            onClick={handleAdvanceReveal}
-            disabled={advancing}
-            style={{ background: YELLOW, color: "#000", fontSize: 22, fontWeight: 900, padding: "22px", width: "100%", display: "block" }}
-          >
-            Reveal my telestration
-          </button>
-        </div>
-        {pokeSystemNode()}
-        </>
-      )
-    }
-
-    // Audience view (active reveal)
-    if (!amPresenter) {
-      const visibleSteps = currentChainSteps.slice(0, currentRevealStep + 1)
-      return (
-        <>
-        <div style={{ minHeight: "100dvh", background: BG, color: "white", paddingBottom: BOTTOM_PAD }}>
-          <div style={{ padding: "28px 24px 20px", background: "#1A0840" }}>
-            <div style={{ fontSize: 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.18em", opacity: 0.45, marginBottom: 4 }}>
-              CHAIN {currentRevealChain + 1} OF {n}
-            </div>
-            <div style={{ fontSize: 24, fontWeight: 900 }}>{currentPresenterPlayer?.name}'s telestration</div>
-          </div>
-          <div style={{ padding: "24px" }}>
-            {visibleSteps.map(s => {
-              const author = players.find(p => p.id === s.author_id)
-              return <RevealCard key={s.id} step={s} authorName={author?.name ?? "?"} />
-            })}
-            {!allStepsRevealed && (
-              <div style={{ fontSize: 16, opacity: 0.45, fontWeight: 600, textAlign: "center", marginTop: 24, padding: "16px" }}>
-                Waiting for {currentPresenterPlayer?.name}…
-              </div>
-            )}
-            <div ref={revealEndRef} style={{ height: 120 }} />
-          </div>
-        </div>
-        {pokeSystemNode()}
-        </>
-      )
-    }
-
-    // Presenter view (active reveal) — Reveal button overlaid on the next card
     return (
       <>
-      <div style={{ minHeight: "100dvh", background: BG, color: "white", paddingBottom: allStepsRevealed ? `calc(${FOOTER_H + 80}px + env(safe-area-inset-bottom))` : BOTTOM_PAD }}>
-        <div style={{ padding: "28px 24px 20px", background: "#1A0840" }}>
-          <div style={{ fontSize: 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.18em", opacity: 0.45, marginBottom: 4 }}>
-            YOUR TELESTRATION
+      <div style={{ minHeight: "100dvh", background: BG, color: "white", paddingBottom: BOTTOM_PAD }}>
+        {/* Sticky so a long chain never scrolls away whose telestration this is. */}
+        <div style={{ padding: "20px 24px 16px", background: "#1A0840", position: "sticky", top: 0, zIndex: 5 }}>
+          <div style={{ fontSize: 13, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.08em", opacity: 0.7, marginBottom: 4 }}>
+            Telestration {currentRevealChain + 1} of {revealOrder.length}
           </div>
-          <div style={{ fontSize: 22, fontWeight: 900 }}>Tap Reveal to show each step.</div>
+          <div style={{ fontSize: 24, fontWeight: 900 }}>
+            {amPresenter ? "Your telestration" : `${presenterName}'s telestration`}
+          </div>
         </div>
         <div style={{ padding: "24px" }}>
-          {currentChainSteps.map((s, i) => {
+          {visibleSteps.length === 0 && (
+            <p style={{ fontSize: 17, opacity: 0.75, fontWeight: 600 }}>
+              {amPresenter
+                ? "It's your turn to share. Reveal each step to the group, one at a time."
+                : `${presenterName} will reveal it one step at a time.`}
+            </p>
+          )}
+          {visibleSteps.map(s => {
             const author = players.find(p => p.id === s.author_id)
-            const isRevealed = i <= currentRevealStep
-            const isNext = !allStepsRevealed && i === currentRevealStep + 1
-            return (
-              <div key={s.id} style={{ position: "relative", marginBottom: 4 }}>
-                <div style={{ opacity: isRevealed ? 1 : 0.15, transition: "opacity 0.3s" }}>
-                  <RevealCard step={s} authorName={author?.name ?? "?"} />
-                </div>
-                {isNext && (
-                  <div style={{
-                    position: "absolute", inset: 0,
-                    display: "flex", alignItems: "center", justifyContent: "center",
-                    background: "rgba(43,15,107,0.75)",
-                    borderRadius: 10,
-                  }}>
-                    <button
-                      onClick={handleAdvanceReveal}
-                      disabled={advancing}
-                      style={{ background: YELLOW, color: "#000", fontSize: 20, fontWeight: 900, padding: "16px 36px" }}
-                    >
-                      Reveal
-                    </button>
-                  </div>
-                )}
-              </div>
-            )
+            return <RevealCard key={s.id} step={s} authorName={author?.name ?? "?"} />
           })}
+          <div ref={revealEndRef} />
         </div>
-        <div ref={revealEndRef} />
       </div>
-      {pokeSystemNode(
-        allStepsRevealed
-          ? <FooterButton onClick={handleNextChain} bg={YELLOW} textColor="#000">
-              {isLastChain ? "Finish →" : "Next telestration →"}
-            </FooterButton>
-          : null
-      )}
+      {pokeSystemNode(footer)}
       </>
     )
   }

@@ -10,7 +10,12 @@ import RulesList from "./RulesList.jsx"
 import { teamsOf } from "../../worker/room/lobbyRules.js"
 import SettingsModal, { settingEntries } from "./SettingsForm.jsx"
 import { teamColor } from "./teams.js"
-import { FONT_SIZE, FONT_WEIGHT, OPACITY, GREEN } from "./styles.js"
+import { FONT_SIZE, FONT_WEIGHT, OPACITY, GREEN, GUTTER } from "./styles.js"
+import { alpha, MUTED } from "../theme.js"
+import { ON_TEAM } from "./styles.js"
+
+// The Lobby tile (it ends the game for everyone) stands out in coral.
+const LOBBY_TILE = "#FF8A75"
 
 // After you send a message, the Message tile rests for 10 s: a ring fills
 // up, then it opens again. Module-level so closing the menu doesn't reset it.
@@ -54,7 +59,7 @@ export default function Menu() {
   const playing = view.phase === "playing"
   const tiles = [
     { id: "players", icon: "👥", label: "Players" },
-    me && { id: "message", icon: msgLeft ? <CooldownRing key={lastMessageAt} leftMs={msgLeft} color="white" /> : "💬", label: "Message", disabled: !!msgLeft },
+    me && { id: "message", icon: msgLeft ? <CooldownRing key={lastMessageAt} leftMs={msgLeft} color={theme.onMid} /> : "💬", label: "Message", disabled: !!msgLeft },
     me && playing && !view.pause && { id: "pause", icon: "⏸️", label: "Pause", run: () => act("pause").catch(e => toast(e.message)) },
     { id: "rules", icon: "📋", label: "How to play" },
     me && playing && settingEntries(def, true).length > 0 && { id: "settings", icon: "⚙️", label: "Settings" },
@@ -71,16 +76,16 @@ export default function Menu() {
       {!panel && <div onClick={close} style={{ position: "fixed", inset: 0, zIndex: 71 }} />}
       {!panel && (
         <div data-testid="menu" style={{
-          position: "fixed", bottom: `calc(${footerH}px + env(safe-area-inset-bottom))`, left: 0, right: 0,
-          background: theme.mid, borderTop: "1px solid rgba(255,255,255,0.1)", zIndex: 78, animation: "drawerUp 0.22s ease",
+          position: "fixed", bottom: `calc(${footerH}px + env(safe-area-inset-bottom))`, left: GUTTER, right: GUTTER,
+          background: theme.mid, borderTop: `1px solid ${alpha(theme.onMid, 0.1)}`, zIndex: 78, animation: "drawerUp 0.22s ease",
         }}>
           <div onClick={close} style={{ padding: "10px 0 4px", display: "flex", justifyContent: "center", cursor: "pointer" }}>
-            <div style={{ width: 36, height: 4, background: "rgba(255,255,255,0.22)", borderRadius: 2 }} />
+            <div style={{ width: 36, height: 4, background: alpha(theme.onMid, 0.22), borderRadius: 2 }} />
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", paddingBottom: 12 }}>
             {tiles.map(t => (
               <button key={t.id} aria-disabled={t.disabled || undefined} onClick={() => { if (t.disabled) return; if (t.run) { t.run(); close() } else setPanel(t.id) }}
-                style={{ background: "transparent", color: t.id === "lobby" ? "#FF8A75" : "white", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "14px 8px", gap: 6 }}>
+                style={{ background: "transparent", color: t.id === "lobby" ? LOBBY_TILE : theme.onMid, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "14px 8px", gap: 6 }}>
                 <span style={{ fontSize: FONT_SIZE.title, height: 34, display: "flex", alignItems: "center" }}>{t.icon}</span>
                 <span style={{ fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.heavy, opacity: OPACITY.normal }}>{t.label}</span>
               </button>
@@ -92,7 +97,7 @@ export default function Menu() {
       {panel === "players" && <PlayersPanel onClose={close} />}
       {panel === "message" && <MessagePanel onClose={close} />}
       {panel === "rules" && (
-        <Modal theme={theme} onClose={close} title="How to play" footer={<button onClick={close} style={modalStyle.cancel(theme.dark)}>Got it</button>}>
+        <Modal theme={theme} onClose={close} title="How to play" footer={<button onClick={close} style={modalStyle.cancel}>Got it</button>}>
           <RulesList gameId={def.id} />
         </Modal>
       )}
@@ -107,7 +112,7 @@ export default function Menu() {
       {gameTile && (
         <Modal theme={theme} onClose={close} title={gameTile.label}>
           <gameTile.Panel />
-          <button onClick={close} style={modalStyle.cancel(theme.dark)}>Done</button>
+          <button onClick={close} style={modalStyle.cancel}>Done</button>
         </Modal>
       )}
     </>
@@ -136,28 +141,28 @@ function PlayersPanel({ onClose }) {
       <Modal theme={theme} onClose={onClose} title="Players">
         {groups.map(g => (
           <div key={g.key}>
-            {g.label && <div style={{ background: g.color, color: "white", fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.heavy, padding: "4px 12px", marginBottom: 3 }}>{g.label}</div>}
+            {g.label && <div style={{ background: g.color, color: g.key === "none" ? theme.onWl : ON_TEAM, fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.heavy, padding: "4px 12px", marginBottom: 3 }}>{g.label}</div>}
             <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
               {g.players.map(p => (
                 <div key={p.id} style={{ display: "flex", alignItems: "center", gap: 8, background: theme.dark, padding: "10px 12px" }}>
-                  <div style={{ width: 10, height: 10, borderRadius: "50%", flexShrink: 0, background: p.presence === "here" ? GREEN : "rgba(255,255,255,0.3)" }} />
+                  <div style={{ width: 10, height: 10, borderRadius: "50%", flexShrink: 0, background: p.presence === "here" ? GREEN : alpha(theme.onDark, 0.3) }} />
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.bold, color: "white" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.bold, color: theme.onDark }}>
                       <span>{p.name}</span>
                       {me && p.id !== view.me && !stillWaitingOnMe(view) && (
                         <button onClick={() => poke(p.id)} disabled={cooling && justSent !== p.id} aria-label={`Poke ${p.name}`}
-                          style={{ background: "transparent", color: justSent === p.id ? GREEN : "white", fontSize: FONT_SIZE.heading, padding: "0 4px", lineHeight: 1 }}>
+                          style={{ background: "transparent", color: justSent === p.id ? GREEN : theme.onDark, fontSize: FONT_SIZE.heading, padding: "0 4px", lineHeight: 1 }}>
                           {justSent === p.id ? "✓" : "👉"}
                         </button>
                       )}
                     </div>
-                    <div style={{ fontSize: FONT_SIZE.min, color: "rgba(255,255,255,0.65)" }}>
+                    <div style={{ fontSize: FONT_SIZE.min, color: alpha(theme.onDark, MUTED) }}>
                       {[p.firstName, p.lastName].filter(Boolean).join(" ")}{p.presence === "away" && " · stepped away"}
                     </div>
                   </div>
                   {me && p.id !== view.me && (
                     <button onClick={() => setRemoving(p)} aria-label={`Remove ${p.name}`}
-                      style={{ background: "transparent", color: "rgba(255,255,255,0.65)", fontSize: FONT_SIZE.bodyLg, fontWeight: FONT_WEIGHT.heavy, padding: "0 4px" }}>✕</button>
+                      style={{ background: "transparent", color: alpha(theme.onDark, MUTED), fontSize: FONT_SIZE.bodyLg, fontWeight: FONT_WEIGHT.heavy, padding: "0 4px" }}>✕</button>
                   )}
                 </div>
               ))}
@@ -165,9 +170,9 @@ function PlayersPanel({ onClose }) {
           </div>
         ))}
         {view.watchers.length > 0 && (
-          <div style={{ fontSize: FONT_SIZE.min, color: "rgba(255,255,255,0.65)" }}>Watching: {view.watchers.join(", ")}</div>
+          <div style={{ fontSize: FONT_SIZE.min, color: alpha(theme.onMid, MUTED) }}>Watching: {view.watchers.join(", ")}</div>
         )}
-        <button onClick={onClose} style={modalStyle.cancel(theme.dark)}>Done</button>
+        <button onClick={onClose} style={modalStyle.cancel}>Done</button>
       </Modal>
       {removing && (
         <ConfirmModal theme={theme} danger title={`Remove ${removing.name}?`} body={removeBody(removing)} confirmLabel="Remove player"
@@ -192,8 +197,8 @@ function MessagePanel({ onClose }) {
     <Modal theme={theme} onClose={onClose} title="Message everyone">
       <input value={text} onChange={e => setText(e.target.value)} maxLength={140} placeholder="Type a message" autoFocus
         onKeyDown={e => { if (e.key === "Enter" && text.trim()) send() }}
-        style={{ background: "white", color: "#111", fontSize: FONT_SIZE.bodyLg, padding: "14px 16px", width: "100%" }} />
-      {error && <p style={{ ...modalStyle.body, color: theme.accent }}>{error}</p>}
+        style={{ background: theme.input, color: theme.onInput, border: `2px solid ${theme.wl}`, fontSize: FONT_SIZE.bodyLg, padding: "14px 16px", width: "100%" }} />
+      {error && <p style={modalStyle.error}>{error}</p>}
       <ModalButtons theme={theme} onCancel={onClose}
         actions={[{ label: busy ? "Sending…" : "Send message", onClick: send, disabled: busy || !text.trim() }]} />
     </Modal>

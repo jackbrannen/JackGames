@@ -27,7 +27,7 @@ const BOTTOM_PAD = `calc(${FOOTER_H + 8}px + env(safe-area-inset-bottom))`
 const cap = w => (w ? w.charAt(0).toUpperCase() + w.slice(1) : w)
 const arrEq = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => x === b[i])
 
-function SwapCard({ word, fromX, fromY, toX, toY }) {
+function SwapCard({ word, fromX, fromY, toX, toY, width = 160 }) {
   const ref = useRef(null)
   useEffect(() => {
     const el = ref.current
@@ -49,7 +49,7 @@ function SwapCard({ word, fromX, fromY, toX, toY }) {
     // an auto-width fixed-position box with wordBreak needs a fixed width instead.
     <div ref={ref} style={{ position: "fixed", top: 0, left: 0, zIndex: 320, pointerEvents: "none",
       background: INK, color: BTN_TEXT, padding: "10px 16px", borderRadius: 10, fontSize: 16, fontWeight: 800,
-      width: 160, textAlign: "center", lineHeight: 1.25, wordBreak: "break-word",
+      width, textAlign: "center", lineHeight: 1.25, wordBreak: "break-word",
       boxShadow: "0 8px 24px rgba(0,0,0,0.35)", willChange: "transform" }}>
       {cap(word)}
     </div>
@@ -311,6 +311,14 @@ export default function PlayPage({ params }) {
     setDragValue(value); setDragPos({ x: pt.clientX, y: pt.clientY })
     if (source === "slot") { const next = [...slotsRef.current]; next[slotIndex] = null; setSlots(next) }
   }
+  // A flying card takes the size of the chip it stands in for (or, with no chip to
+  // measure, the most its slot can hold). A fixed 160px card overlapped the
+  // neighbouring cell on narrow phones and visibly snapped smaller on landing.
+  function chipWidth(index, slotRect) {
+    const chip = document.querySelector(`[data-tc-slot="${index}"]`)?.firstElementChild
+    const max = Math.max(60, slotRect.width - 12)
+    return Math.min(chip ? chip.getBoundingClientRect().width : max, max)
+  }
   function animateSwap(draggedValue, srcIndex, displacedValue, targetIndex, dropX, dropY) {
     const srcRect = document.querySelector(`[data-tc-slot="${srcIndex}"]`)?.getBoundingClientRect()
     const tgtRect = document.querySelector(`[data-tc-slot="${targetIndex}"]`)?.getBoundingClientRect()
@@ -319,8 +327,8 @@ export default function PlayPage({ params }) {
     const srcX = srcRect.left + srcRect.width / 2, srcY = srcRect.top + srcRect.height / 2
     const tgtX = tgtRect.left + tgtRect.width / 2, tgtY = tgtRect.top + tgtRect.height / 2
     setSwapAnim([
-      { word: draggedValue, fromX: dropX, fromY: dropY, toX: tgtX, toY: tgtY },
-      { word: displacedValue, fromX: tgtX, fromY: tgtY, toX: srcX, toY: srcY },
+      { word: draggedValue, fromX: dropX, fromY: dropY, toX: tgtX, toY: tgtY, width: Math.max(60, tgtRect.width - 12) },
+      { word: displacedValue, fromX: tgtX, fromY: tgtY, toX: srcX, toY: srcY, width: chipWidth(targetIndex, tgtRect) },
     ])
     setTimeout(() => { setSwapAnim(null); setHidingSlots(new Set()) }, 320)
   }
@@ -332,8 +340,8 @@ export default function PlayPage({ params }) {
     const aX = rectA.left + rectA.width / 2, aY = rectA.top + rectA.height / 2
     const bX = rectB.left + rectB.width / 2, bY = rectB.top + rectB.height / 2
     setSwapAnim([
-      { word: valueA, fromX: aX, fromY: aY, toX: bX, toY: bY },
-      { word: valueB, fromX: bX, fromY: bY, toX: aX, toY: aY },
+      { word: valueA, fromX: aX, fromY: aY, toX: bX, toY: bY, width: chipWidth(indexA, rectA) },
+      { word: valueB, fromX: bX, fromY: bY, toX: aX, toY: aY, width: chipWidth(indexB, rectB) },
     ])
     setTimeout(() => { setSwapAnim(null); setHidingSlots(new Set()) }, 320)
   }
@@ -364,8 +372,19 @@ export default function PlayPage({ params }) {
   }
   async function handleReadyGuess() {
     if (imReadyGuess || !myPlayerId) return
+    // The server quietly ignores Ready while its copy of the board has a gap, so
+    // let the last drag's queued board write land first. Tapping Ready right
+    // after a drop used to beat that write and leave the player stuck forever.
+    // A teammate's drag landing at the same moment can still leave a gap, so
+    // check that the Ready took.
+    await persistQueueRef.current
     const { error } = await supabase.rpc("tc_submit_guess_ready", { p_code: code, p_player_id: myPlayerId })
     if (error) { alert(error.message); return }
+    const { data } = await supabase.from("tc_players").select("guess_ready").eq("id", myPlayerId).single()
+    if (data && !data.guess_ready) {
+      alert("The board changed just as you tapped Ready. Check it and tap Ready again.")
+      return
+    }
     nudge()
   }
   async function handleReadyReveal() {

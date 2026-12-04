@@ -17,7 +17,7 @@ export default function KnowerTools() {
   const count = t => g.cards.filter(c => c.owner === t && !c.zone).length
   const run = (a, args) => act(a, args).catch(e => toast(e.message))
   const placed = g.cards.filter(c => c.zone)
-  const btn = { width: 40, height: 40, background: theme.dark, color: "white", fontSize: FONT_SIZE.heading, fontWeight: FONT_WEIGHT.black }
+  const btn = { width: 40, height: 40, background: theme.dark, color: theme.onDark, fontSize: FONT_SIZE.heading, fontWeight: FONT_WEIGHT.black }
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       <div style={sub}>Words per team</div>

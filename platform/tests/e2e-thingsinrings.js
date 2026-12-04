@@ -105,8 +105,12 @@ const failed = await finish(env, async () => {
   await shot(kai, "tir-12-knower-tools")
   for (const t of ["Boys", "Girls"]) {
     for (let i = 0; i < 12 && (await g(kai)).cards.filter(c => c.owner === t.toLowerCase() && !c.zone).length > 1; i++) {
+      // Wait for the hand to shrink, not a fixed delay: on the live site an
+      // update can take longer than 150 ms, and the loop then tapped once too
+      // often (2026-11-13).
+      const before = (await g(kai)).cards.filter(c => c.owner === t.toLowerCase() && !c.zone).length
       await kai.page.getByRole("button", { name: `${t}: fewer words` }).click()
-      await kai.page.waitForTimeout(150)
+      await waitFor(kai, ([team, n]) => window.__jgRoom.view.game.cards.filter(c => c.owner === team && !c.zone).length < n, [t.toLowerCase(), before])
     }
   }
   await kai.page.getByRole("button", { name: "Done" }).click()

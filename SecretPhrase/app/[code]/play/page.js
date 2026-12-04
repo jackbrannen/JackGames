@@ -249,6 +249,7 @@ export default function Play({ params }) {
         <div style={{ minHeight: "100dvh", background: BG, color: "white", display: "flex", flexDirection: "column" }}>
           <EndGame
             players={[]}
+            result={t1Wins ? "Boys win!" : t2Wins ? "Girls win!" : "It's a tie!"}
             onPlayAgain={async () => {
               try {
                 const { error } = await supabase.rpc("secretphrase_play_again", { p_code: code })
@@ -337,6 +338,10 @@ export default function Play({ params }) {
       if (error) throw error
       nudge()
     } catch (e) {
+      // The server refuses a start that's out of date (the turn moved on, or an
+      // earlier tap already started it). This phone is just behind, so catch up
+      // instead of showing an error.
+      if (/could not start your timer/i.test(e?.message ?? "")) { await loadState(); throw e }
       setActionError(e?.message || "Something went wrong — try again.")
       throw e
     }
@@ -349,6 +354,10 @@ export default function Play({ params }) {
       if (error) throw error
       nudge()
     } catch (e) {
+      // The server refuses a start that's out of date (the turn moved on, or an
+      // earlier tap already started it). This phone is just behind, so catch up
+      // instead of showing an error.
+      if (/could not start your timer/i.test(e?.message ?? "")) { await loadState(); throw e }
       setActionError(e?.message || "Something went wrong — try again.")
       throw e
     }
@@ -479,6 +488,7 @@ export default function Play({ params }) {
             (isPhraseTeam && meIsSecondary && subPhase === "primary_timeup" && !secondaryUnlockable)
           )
           const guesserName = guesser?.name ?? "them"
+          const answererName = (activeRole === "second" ? second : primary)?.name ?? "the answerer"
           const primaryStartPrompt = <><Nm>{guesserName}</Nm> will ask you a question. Tap <Nm>Start</Nm> when you’re ready to reveal the secret phrase and answer.</>
           const secondaryStartPrompt = <>Tap <Nm>Start</Nm> when you’re ready to answer <Nm>{guesserName}’s</Nm> question using the secret phrase.</>
           let mainText
@@ -494,14 +504,14 @@ export default function Play({ params }) {
             else if (meIsSecondary) mainText = "Nice work!"
             else mainText = <>Waiting for <Nm>{(activeRole === "second" ? second : primary)?.name ?? "your teammate"}</Nm> to answer…</>
           } else if (meIsGuesser) {
-            // Only the guesser asks the questions — this prompt hides while a timer
-            // is actively running (they should be asking/listening, not reading instructions).
-            if (timerRunning) mainText = null
+            // While a timer runs the guesser is listening, so the prompt shrinks to
+            // one line instead of vanishing (an empty screen read as broken).
+            if (timerRunning) mainText = <>Listen for the secret phrase in <Nm>{answererName}’s</Nm> answer.</>
             else if (subPhase === "primary_wait") mainText = <>Ask <Nm>{primary?.name ?? "them"}</Nm> a question they have to answer using the secret phrase.</>
             else if (subPhase === "primary_timeup") mainText = <>Now it’s <Nm>{second?.name ?? "them"}’s</Nm> turn to answer your question.</>
             else mainText = null
           } else {
-            mainText = timerRunning ? null : <><Nm>{guesser?.name ?? "Your teammate"}</Nm> is asking the question this turn.</>
+            mainText = timerRunning ? <>Listen for the secret phrase in <Nm>{answererName}’s</Nm> answer.</> : <><Nm>{guesser?.name ?? "Your teammate"}</Nm> is asking the question this turn.</>
           }
 
           return (

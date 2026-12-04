@@ -12,7 +12,7 @@
 7. Tests: 1,067 simulation tests; all 24 browser scripts pass locally and against the live Worker at 360px.
 
 **Next steps:**
-1. Rollback, if ever needed: unpause the Vercel projects and Supabase, remove the custom domains from the Worker, and re-add the CNAMEs (DNS only) in the Cloudflare dashboard.
+1. Rollback, if ever needed: unpause the Vercel projects and Supabase, remove the custom domains from the Worker, re-attach each `<name>.jackbrannen.com` to its Vercel project (`vercel domains add <name>.jackbrannen.com <project>`; they were detached on 2026-11-10 to stop Vercel's misconfigured-domain emails), and re-add the CNAMEs (DNS only) in the Cloudflare dashboard.
 2. The old Next.js game folders and their uncommitted edits are now history; nothing deploys them.
 
 ## Handoff (2026-10-25, late night): start here in a new session

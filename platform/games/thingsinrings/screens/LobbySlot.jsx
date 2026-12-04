@@ -8,7 +8,7 @@ import { ConfirmModal } from "../../../app/components/Modal.jsx"
 import FooterButton from "../../../app/components/FooterButton.jsx"
 import { FooterText } from "../../../app/components/Footer.jsx"
 import { Note, Label, Section, Lead } from "../../../app/components/kit.jsx"
-import { FONT_SIZE, FONT_WEIGHT, OPACITY, SPACE, SIDE } from "../../../app/components/styles.js"
+import { FONT_SIZE, FONT_WEIGHT, OPACITY, SPACE, SIDE, sideX } from "../../../app/components/styles.js"
 import { RINGS } from "../game.js"
 import Venn from "../Venn.jsx"
 import { ZoneChip, ringTitle, zoneTitle, zoneWords } from "./parts.jsx"
@@ -64,7 +64,7 @@ function BigButton({ onClick, disabled, children, quiet = false, testId }) {
   const { theme } = useRoomCtx()
   return (
     <button data-testid={testId} onClick={onClick} disabled={disabled}
-      style={{ background: quiet ? theme.panel : theme.btn, color: quiet ? theme.ink : theme.btnText, fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.black, padding: 16, width: "100%", marginBottom: 8 }}>
+      style={{ background: quiet ? theme.panel : theme.btn, color: quiet ? theme.onPanel : theme.btnText, fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.black, padding: 16, width: "100%", marginBottom: 8 }}>
       {children}
     </button>
   )
@@ -144,7 +144,7 @@ export default function LobbySlot() {
   const run = (a, args) => act(a, args).catch(e => toast(e.message))
 
   return (
-    <div data-testid="knower-slot" style={{ padding: `${SPACE.xl}px ${SIDE}px 0` }}>
+    <div data-testid="knower-slot" style={{ padding: `${SPACE.xl}px ${sideX()} 0` }}>
       <Section>The Knower</Section>
       {!lobby.knower && (
         <>

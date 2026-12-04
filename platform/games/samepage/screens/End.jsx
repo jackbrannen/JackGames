@@ -47,7 +47,7 @@ export default function EndExtra() {
                     {groups.map((gr, k) => {
                       const many = gr.ids.length > 1 && gr.text !== "🤷"
                       return (
-                        <span key={k} style={{ background: many ? theme.dark : "#FFFFFF", color: many ? "#FFFFFF" : theme.ink, padding: "6px 10px", fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.heavy, overflowWrap: "anywhere", maxWidth: "100%" }}>
+                        <span key={k} style={{ background: many ? theme.dark : "#FFFFFF", color: many ? theme.onDark : theme.ink, padding: "6px 10px", fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.heavy, overflowWrap: "anywhere", maxWidth: "100%" }}>
                           {gr.text}{" "}
                           <span style={{ fontWeight: FONT_WEIGHT.semibold, opacity: OPACITY.moderate }}>{many ? `×${gr.ids.length}` : gr.ids.map(nameOf).join(", ")}</span>
                         </span>

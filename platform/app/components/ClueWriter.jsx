@@ -11,7 +11,7 @@ import { startProblem } from "../../worker/room/lobbyRules.js"
 import TextEntry from "./TextEntry.jsx"
 import RandomIdeas from "./RandomIdeas.jsx"
 import { Note, Section } from "./kit.jsx"
-import { FONT_SIZE, FONT_WEIGHT, OPACITY, SPACE, SIDE } from "./styles.js"
+import { FONT_SIZE, FONT_WEIGHT, OPACITY, SPACE, SIDE, sideX } from "./styles.js"
 
 export const clueLobbyTag = (view, p) => {
   const L = view.lobby
@@ -75,7 +75,7 @@ export default function ClueWriter() {
   const big = { fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.black, padding: 16, width: "100%" }
 
   return (
-    <div data-testid="clue-writer" style={{ padding: `${SPACE.xl}px ${SIDE}px 0` }}>
+    <div data-testid="clue-writer" style={{ padding: `${SPACE.xl}px ${sideX()} 0` }}>
       <Section>My clues</Section>
       <Note>People, places, things, phrases: anything your friends could guess. Only you see them until the game.</Note>
       <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 12 }}>

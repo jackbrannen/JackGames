@@ -74,7 +74,7 @@ function Page({ turn, footer, timer, pausable, board, children }) {
 function RoleRow({ name, role, mine }) {
   const { theme } = useRoomCtx()
   return (
-    <div style={{ display: "flex", flexDirection: "column", padding: "10px 14px", background: mine ? theme.accent : theme.mid, color: mine ? "#000000" : theme.ink }}>
+    <div style={{ display: "flex", flexDirection: "column", padding: "10px 14px", background: mine ? theme.accent : theme.mid, color: mine ? theme.onAccent : theme.onMid }}>
       <span style={{ fontSize: FONT_SIZE.bodyLg, fontWeight: FONT_WEIGHT.black, overflowWrap: "anywhere" }}>{name}</span>
       <span style={{ fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.bold, opacity: OPACITY.normal }}>{role}</span>
     </div>
@@ -139,7 +139,7 @@ function Board({ canSelect, onSelect, badges }) {
               </button>
               {secret && <div data-testid="secret-ring" style={{ position: "absolute", inset: -5, border: `5px solid ${theme.good}`, pointerEvents: "none", animation: "hvPulse 1.8s ease-in-out infinite" }} />}
               {picked && g.selectedBy && (
-                <div style={{ position: "absolute", top: -6, [col === 2 ? "left" : "right"]: -6, width: 28, height: 28, borderRadius: "50%", background: theme.accent, color: "#000000", fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.black, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <div style={{ position: "absolute", top: -6, [col === 2 ? "left" : "right"]: -6, width: 28, height: 28, borderRadius: "50%", background: theme.accent, color: theme.onAccent, fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.black, display: "flex", alignItems: "center", justifyContent: "center" }}>
                   {initials(g.selectedBy)}
                 </div>
               )}
@@ -202,7 +202,7 @@ export function TimeUp() {
   const { g, color, who } = useTurn()
   const total = g.entries.reduce((n, e) => n + e.points, 0)
   // The turn's guesses turn over one by one on every phone at once, then the total.
-  const reveal = useReveal(g.entries.length + (g.pending ? 1 : 0), { step: 600 })
+  const reveal = useReveal(g.entries.length + (g.pending ? 1 : 0), { step: 375 })
   const badges = {}
   for (const e of g.entries) badges[e.slug] = (badges[e.slug] ?? 0) + e.points
   const ready = view.gate?.readyIds.includes(view.me)
@@ -241,7 +241,7 @@ export function EndExtra() {
               const mine = h.at === g.myEntryAt
               return (
                 <div key={i} style={{ display: "flex" }}>
-                  <div style={{ minWidth: 48, padding: "10px 0", textAlign: "center", background: mine ? theme.accent : theme.dark, color: mine ? "#000000" : "#FFFFFF", fontSize: FONT_SIZE.bodyLg, fontWeight: FONT_WEIGHT.black }}>{h.score}</div>
+                  <div style={{ minWidth: 48, padding: "10px 0", textAlign: "center", background: mine ? theme.accent : theme.dark, color: mine ? theme.onAccent : theme.onDark, fontSize: FONT_SIZE.bodyLg, fontWeight: FONT_WEIGHT.black }}>{h.score}</div>
                   <div style={{ flex: 1, minWidth: 0, padding: "10px 14px", background: theme.panel, fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.bold, overflowWrap: "anywhere" }}>
                     {h.names.join(", ")}{mine && <span style={{ fontWeight: FONT_WEIGHT.heavy }}> · this game</span>}
                   </div>

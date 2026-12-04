@@ -10,6 +10,8 @@ import { FONT_SIZE, FONT_WEIGHT, OPACITY, SIDE, RED } from "./styles.js"
 import { useRoomCtx } from "../room/RoomContext.js"
 import { usePoke } from "./usePoke.js"
 import { useTypingIds } from "../room/typing.js"
+import { alpha, MUTED } from "../theme.js"
+import { ON_RED } from "./styles.js"
 
 export function waitingHeading(rows, gate) {
   if (gate?.canDecline) return "Votes so far"
@@ -41,11 +43,11 @@ export default function WaitingList() {
       {rows.map(w => {
         const me = w.id === view.me
         return (
-          <div key={w.id} data-testid="waiting-row" style={{ display: "flex", alignItems: "center", borderBottom: `1px solid rgba(${theme.inkRgb},0.12)`, padding: "10px 0", gap: 12 }}>
+          <div key={w.id} data-testid="waiting-row" style={{ display: "flex", alignItems: "center", borderBottom: `1px solid ${alpha(theme.ink, 0.12)}`, padding: "10px 0", gap: 12 }}>
             <span aria-label={w.declined ? "said no" : w.done ? "done" : "not yet"} style={{
               width: 22, height: 22, borderRadius: "50%", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
-              background: w.declined ? RED : w.done ? theme.ink : "transparent", border: w.done || w.declined ? "none" : `2px solid rgba(${theme.inkRgb},0.65)`,
-              color: w.declined ? "white" : theme.bg, fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.black,
+              background: w.declined ? RED : w.done ? theme.ink : "transparent", border: w.done || w.declined ? "none" : `2px solid ${alpha(theme.ink, MUTED)}`,
+              color: w.declined ? ON_RED : theme.bg, fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.black,
             }}>{w.declined ? "✕" : w.done ? "✓" : ""}</span>
             <div style={{ minWidth: 0 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>

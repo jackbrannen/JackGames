@@ -184,7 +184,7 @@ export function EndExtra() {
               <Dim>Turn {i + 1} · </Dim><Strong>{nameOf(t.it)}</Strong><Dim> for </Dim><Strong>{SIDE_NAME[t.team]}</Strong><Dim> · </Dim><Strong>{t.total > 0 ? `+${t.total}` : t.total}</Strong>
             </>}>
               {t.correct.length > 0 && <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 4, fontSize: FONT_SIZE.min }}><Dim>Got</Dim>{chips(t.correct, theme.good ?? "#1F8A4C", "#FFFFFF")}</div>}
-              {t.missed.length > 0 && <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 4, fontSize: FONT_SIZE.min }}><Dim>Missed</Dim>{chips(t.missed, theme.dark, "#FFFFFF")}</div>}
+              {t.missed.length > 0 && <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 4, fontSize: FONT_SIZE.min }}><Dim>Missed</Dim>{chips(t.missed, theme.dark, theme.onDark)}</div>}
               {t.wrong.length > 0 && <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 4, fontSize: FONT_SIZE.min }}><Dim>Wrong</Dim>{chips(t.wrong, RED, "#FFFFFF")}</div>}
             </RecapCard>
           ))}

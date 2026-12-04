@@ -207,14 +207,14 @@ export default function DragBoard({ id, chips, slots, onMove, editable = true, e
   const others = Object.entries(held).filter(([, v]) => v.chip && v.x != null && byId.has(v.chip) && v.chip !== drag?.chip)
   return (
     <div ref={boxRef} data-board={id} style={{ position: "relative", userSelect: "none", WebkitUserSelect: "none" }}>
-      <div data-tray data-testid="tray" style={{ display: "flex", flexWrap: "wrap", gap: 8, minHeight: 52, padding: 8, marginBottom: 16, background: theme.dark }}>
-        {trayLabel && <div style={{ width: "100%", fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.heavy, color: "white", opacity: OPACITY.moderate }}>{trayLabel}</div>}
+      <div data-tray data-testid="tray" style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: 8, minHeight: 52, padding: 8, marginBottom: 16, background: theme.dark }}>
+        {trayLabel && <div style={{ width: "100%", fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.heavy, color: theme.onDark, opacity: OPACITY.moderate }}>{trayLabel}</div>}
         {tray.map(c => chipEl(c.id, null))}
-        {tray.length === 0 && <div style={{ fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.bold, color: "white", opacity: OPACITY.moderate, alignSelf: "center", padding: "0 6px" }}>{emptyTray}</div>}
+        {tray.length === 0 && <div style={{ fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.bold, color: theme.onDark, opacity: OPACITY.moderate, alignSelf: "center", padding: "0 6px" }}>{emptyTray}</div>}
       </div>
       <div style={{ display: "grid", gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, gap: 8 }}>
         {slots.map((s, i) => (
-          <div key={s.key} data-slot={i} data-testid="slot" style={{ background: slotBg ?? theme.panel, color: slotInk ?? theme.ink, padding: 10, minWidth: 0, touchAction: "none" }}>
+          <div key={s.key} data-slot={i} data-testid="slot" style={{ background: slotBg ?? theme.panel, color: slotInk ?? theme.ink, padding: 10, minWidth: 0 }}>
             <div style={{ fontSize: FONT_SIZE.note, fontWeight: FONT_WEIGHT.heavy, marginBottom: 8, overflowWrap: "anywhere" }}>{s.label}</div>
             <div style={{ minHeight: 46, display: "flex", alignItems: "center", border: board[i] == null ? `2px dashed ${theme.wl}` : "2px solid transparent", padding: 4 }}>
               {board[i] != null && chipEl(board[i], i)}
@@ -229,7 +229,7 @@ export default function DragBoard({ id, chips, slots, onMove, editable = true, e
           // stays on the board.
           <div key={who} data-testid="live-ghost" style={{ position: "absolute", left: `clamp(${GHOST_HALF}px, ${v.x * 100}%, calc(100% - ${GHOST_HALF}px))`, top: `${v.y * 100}%`, transform: "translate(-50%, -50%)", pointerEvents: "none", zIndex: 50, transition: "left 0.16s linear, top 0.16s linear" }}>
             <div style={{ background: c.bg, color: c.ink, border: c.border ? `2px solid ${c.border}` : "none", borderRadius: 10, padding: "10px 14px", fontSize: FONT_SIZE.note, fontWeight: FONT_WEIGHT.heavy, lineHeight: 1.25, width: "fit-content", maxWidth: 170, overflowWrap: "anywhere", boxShadow: "0 8px 24px rgba(0,0,0,0.35)" }}>{c.label}</div>
-            <HolderTag who={nameOf(who)} after="has it" bg={theme.accent} style={{ marginTop: 4, width: "max-content", maxWidth: 170 }} />
+            <HolderTag who={nameOf(who)} after="has it" style={{ marginTop: 4, width: "max-content", maxWidth: 170 }} />
           </div>
         )
       })}

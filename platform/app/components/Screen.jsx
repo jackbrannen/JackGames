@@ -2,12 +2,12 @@
 //   status bar   progress on the left, the score right-aligned
 //   timer        the draining bar, when the phase has a visible timer
 //   turn line    whose turn it is · what you do now (TurnLine)
-//   board        a game's permanent board, full width (Word Birds' matchup)
+//   board        a game's permanent board, column width (Word Birds' matchup)
 //   content      the screen itself, with the shared 24px side margins
 //   waiting list from the phase's waitingOn or ready gate
 //   footer       the screen's action, or one status line; never empty
 // A game can't forget the waiting list or the footer (SPEC 8.4).
-import { FONT_SIZE, FONT_WEIGHT, OPACITY, FOOTER_H, SIDE } from "./styles.js"
+import { FONT_SIZE, FONT_WEIGHT, OPACITY, FOOTER_H, SIDE, COL, sideX } from "./styles.js"
 import Footer, { FooterText } from "./Footer.jsx"
 import WaitingList from "./WaitingList.jsx"
 import TimerBar from "./TimerBar.jsx"
@@ -17,7 +17,7 @@ import { useRoomCtx } from "../room/RoomContext.js"
 export function StatusBar({ label, right }) {
   const { theme } = useRoomCtx()
   return (
-    <div data-testid="status-bar" style={{ position: "sticky", top: 0, zIndex: 40, padding: `14px ${SIDE}px`, background: theme.status ?? theme.dark, display: "flex", alignItems: "center", gap: 12, color: theme.statusInk ?? "white" }}>
+    <div data-testid="status-bar" style={{ position: "sticky", top: 0, zIndex: 40, padding: `14px ${sideX()}`, background: theme.status, display: "flex", alignItems: "center", gap: 12, color: theme.statusInk }}>
       <div style={{ flex: 1, minWidth: 0, fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.heavy, textTransform: "uppercase", letterSpacing: "0.12em", opacity: OPACITY.normal, lineHeight: 1.4, overflowWrap: "anywhere" }}>{label}</div>
       {right && (
         <div data-testid="status-score" style={{ maxWidth: "60%", display: "flex", flexWrap: "wrap", justifyContent: "flex-end", alignItems: "center", gap: 6, fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.black }}>
@@ -53,7 +53,7 @@ export function idleLine(view, nameOf) {
 // clipped with an ellipsis so a long name can't push the line past two rows.
 export function FooterName({ children }) {
   return (
-    <span style={{ display: "inline-block", maxWidth: "45vw", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", verticalAlign: "bottom", fontWeight: FONT_WEIGHT.black, color: "white" }}>
+    <span style={{ display: "inline-block", maxWidth: "45vw", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", verticalAlign: "bottom", fontWeight: FONT_WEIGHT.black, color: "var(--on-dark)" }}>
       {children}
     </span>
   )
@@ -78,14 +78,16 @@ export default function Screen({ status, timer, turn, board, footer, footerH = F
       <div style={{
         marginTop: barH,
         height: `calc(100dvh - ${footerH + barH}px - env(safe-area-inset-bottom, 0px))`,
-        overflowY: "auto", overflowX: "hidden", WebkitOverflowScrolling: "touch", background: theme.bg, color: theme.ink,
+        overflowY: "auto", overflowX: "hidden", overscrollBehavior: "contain", WebkitOverflowScrolling: "touch", background: theme.bg, color: theme.ink,
       }}>
         {status && <StatusBar label={status.label} right={status.right} />}
         {timer && <TimerBar name={timer.name} graceMs={timer.graceMs} />}
         {turn && <TurnLine {...turn} />}
-        {board}
-        <div style={{ padding: `24px ${SIDE}px 8px` }}>{children}</div>
-        {!hideWaiting && <WaitingList />}
+        <div style={COL}>
+          {board}
+          <div style={{ padding: `24px ${SIDE}px 8px` }}>{children}</div>
+          {!hideWaiting && <WaitingList />}
+        </div>
       </div>
       <Footer height={footerH} pause={canPause}>{footer ?? <FooterText>{idleLine(view, nameOf)}</FooterText>}</Footer>
     </>

@@ -5,6 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
     <title>Jack Games</title>
     <script>
+      // Tablets (an iPad, either way up) show everything 1.25× bigger: the
+      // browser lays the page out 1.25× narrower and scales it up, so text,
+      // buttons and boards grow together and fill the screen. Done with the
+      // viewport, not CSS zoom, because Chrome's zoom scales 100dvh and
+      // positions but not touch coordinates (drag boards, drawing). Phones
+      // (shorter side under 700) and desktop browsers are untouched. Game
+      // Tester's iPad sizes copy this scale (TABLET_SCALE in Games.swift).
+      (function () {
+        if (Math.min(screen.width, screen.height) < 700) return
+        document.querySelector('meta[name="viewport"]').setAttribute("content",
+          "initial-scale=1.25, minimum-scale=1.25, maximum-scale=1.25, viewport-fit=cover")
+      })()
+    </script>
+    <script>
       // An old game subdomain (wordbirds.jackbrannen.com) goes to that game here
       // (worker/index.js does the same for every other path).
       (function () {

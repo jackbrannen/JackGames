@@ -15,7 +15,7 @@ export default function ProposalModal() {
   const custom = prop.kind === "action" ? screens.proposals?.[prop.action]?.(view) : null
   const title = custom?.title ?? "Start the game?"
   const confirmLabel = custom?.confirmLabel ?? "Start game"
-  const asker = mine ? "You asked." : <><Name color={theme.accent}>{nameOf(prop.by)}</Name> asked.</>
+  const asker = mine ? "You asked." : <><Name color={theme.nameOnMid}>{nameOf(prop.by)}</Name> asked.</>
   async function answer(yes) {
     setBusy(yes ? "yes" : "no")
     try { await act("answerConfirm", { yes }) } catch (e) { toast(e.message) }

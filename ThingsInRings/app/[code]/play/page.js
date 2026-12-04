@@ -33,6 +33,8 @@ const GIRLS = "#B5548A"
 
 function teamColor(t) { return t === "boys" ? BOYS : GIRLS }
 function teamLabel(t) { return t === "boys" ? "Boys" : "Girls" }
+// Both team names end in s, so the possessive is just an apostrophe: "Girls' Turn".
+function teamPossessive(t) { return `${teamLabel(t)}'` }
 
 function WordListForm({ words, setWords, onSubmit, submitting, submitLabel, maxLength, takenIndex, onEdit }) {
   const allFilled = words.every(w => w.trim())
@@ -755,8 +757,8 @@ export default function PlayPage({ params }) {
   const showKnowerPickBar = isKnower && game.pending_card_id
   const showWhiteBar = !showYourTurnBar && !showKnowerPickBar
   const whiteBarText = game.pending_card_id
-    ? (isMyTurn ? "Waiting on the Knower to evaluate your team's guess." : `Waiting on the Knower to evaluate ${teamLabel(activeTeam)}'s guess.`)
-    : `${teamLabel(activeTeam)}'s Turn`
+    ? (isMyTurn ? "Waiting on the Knower to evaluate your team's guess." : `Waiting on the Knower to evaluate ${teamPossessive(activeTeam)} guess.`)
+    : `${teamPossessive(activeTeam)} Turn`
   const showKeepGoingModal = game.turn_decision_pending && isMyTurn && resolutionDismissed
   const boysHand = cards.filter(c => c.owner_team === "boys" && !c.zone)
   const girlsHand = cards.filter(c => c.owner_team === "girls" && !c.zone)

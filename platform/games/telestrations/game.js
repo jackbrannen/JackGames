@@ -52,9 +52,14 @@ export default {
   tagline: "Write a sentence, draw it, then write a sentence, then a drawing…",
   theme: {
     // Sketchbook: paper with red-pencil buttons (picked 2026-11-01).
-    bg: "#EDE6D8", ink: "#1E1B2E", inkRgb: "30,27,46",
-    dark: "#1E1B2E", mid: "#3A3650", wl: "#5A5570", panel: "#DFD5C2", input: "#FFFFFF",
-    accent: "#E04F5F", nameInk: "#C2303F", btn: "#E04F5F", btnText: "#FFFFFF", notifBg: "#1E1B2E",
+    bg: "#EDE6D8", ink: "#1E1B2E",
+    status: "#1E1B2E", statusInk: "#FFFFFF",
+    dark: "#1E1B2E", onDark: "#FFFFFF", mid: "#3A3650", onMid: "#FFFFFF",
+    wl: "#5A5570", onWl: "#FFFFFF", panel: "#DFD5C2", onPanel: "#1E1B2E",
+    input: "#FFFFFF", onInput: "#1E1B2E",
+    accent: "#CD4857", onAccent: "#000000", btn: "#CD4857", btnText: "#FFFFFF",
+    notifBg: "#1E1B2E", onNotif: "#FFFFFF",
+    nameInk: "#C2303F", nameOnMid: "#DFD5C2",
   },
   players: { min: 4, max: 12 },
   teams: "none",

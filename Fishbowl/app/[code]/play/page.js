@@ -12,6 +12,7 @@ import StatusBar from "../../../components/StatusBar"
 import { STYLE, FONT_SIZE, FONT_WEIGHT, OPACITY, SPACE, GAP, CARD as CARD_LAYOUT } from "../../../components/styles"
 import FooterButton from "../../../components/FooterButton"
 import Menu from "../../../components/Menu"
+import Tutorial from "../../../components/Tutorial"
 import Notifications from "../../../components/Notifications"
 import { playYourTurn } from "../../../lib/sounds"
 import EndGame from "../../../components/EndGame"
@@ -596,6 +597,7 @@ export default function Play({ params }) {
       <div style={{ minHeight: "100dvh", background: T1, color: "white", display: "flex", flexDirection: "column" }}>
         <EndGame
           players={[]}
+          result={t1Wins ? "Boys win!" : t2Wins ? "Girls win!" : "It's a tie!"}
           onPlayAgain={doPlayAgain}
           bottomPad={BOTTOM_PAD}
           colors={{ yellow: YELLOW, wl: "#1839CE" }}
@@ -619,6 +621,7 @@ export default function Play({ params }) {
           }))}
           gamePhase={game?.phase}
           rules={instructions ? [["How to Play", instructions]] : null}
+          tutorial={<Tutorial />}
           onResetToLobby={async () => { await supabase.rpc("reset_game_for_replay", { p_code: code }); await loadState() }}
         />
       </>}
@@ -1083,6 +1086,7 @@ export default function Play({ params }) {
           }))}
           gamePhase={game?.phase}
           rules={instructions ? [["How to Play", instructions]] : null}
+          tutorial={<Tutorial />}
           onResetToLobby={async () => { await supabase.rpc("reset_game_for_replay", { p_code: code }); await loadState() }}
           settingsContent={<>
             <div>

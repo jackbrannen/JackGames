@@ -7,6 +7,8 @@ export const BASE = process.env.BASE ?? "http://127.0.0.1:3433"
 export const SHOTS = process.env.SHOTS ?? "/tmp/platformbuild/shots"
 // WIDTH=360 runs every script on a narrow phone.
 const WIDTH = Number(process.env.WIDTH ?? 390)
+// HEIGHT=1180 with WIDTH=820 is an iPad Air held upright.
+const HEIGHT = Number(process.env.HEIGHT ?? 844)
 mkdirSync(SHOTS, { recursive: true })
 
 const CACHED = `${process.env.HOME}/Library/Caches/ms-playwright/chromium_headless_shell-1243/chrome-headless-shell-mac-arm64/chrome-headless-shell`
@@ -28,7 +30,7 @@ export async function launch(people) {
 }
 
 export async function phone(browser, person, check) {
-  const context = await browser.newContext({ viewport: { width: WIDTH, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
+  const context = await browser.newContext({ viewport: { width: WIDTH, height: HEIGHT }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
   await context.addInitScript(p => {
     if (!localStorage.getItem("jackgames:profile")) localStorage.setItem("jackgames:profile", JSON.stringify(p))
   }, { username: person.username, firstName: person.firstName ?? person.username, lastName: person.lastName ?? "Test" })
@@ -90,6 +92,10 @@ export async function finish({ browser, phones, results, check }, run) {
 
 // A few strokes across the drawing canvas, with the mouse.
 export async function scribble(p, n = 3) {
+  // Tapping a color below the canvas can scroll the page (on a scaled iPad
+  // the canvas, tools and colors don't all fit), leaving the canvas's top
+  // under the sticky status bar; bring it back into view first.
+  await p.page.getByTestId("canvas").scrollIntoViewIfNeeded()
   const box = await p.page.getByTestId("canvas").boundingBox()
   for (let i = 0; i < n; i++) {
     const y = box.y + box.height * (0.3 + 0.2 * i)

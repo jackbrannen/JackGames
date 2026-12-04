@@ -28,7 +28,7 @@ export function submitProposal(view) {
 export default function Reveal() {
   const { view, act, theme, me, toast, nameOf } = useRoomCtx()
   const g = view.game
-  const reveal = useReveal(g.prompts.length, { step: 1400 })
+  const reveal = useReveal(g.prompts.length, { step: 850 })
   // A tap counts from the value you last tapped until the room answers, so a
   // quick double tap on + goes 0 → 2 → 3, not 2 twice. (The room's new view
   // arrives before its reply, so dropping the tapped value then is safe.)
@@ -75,7 +75,7 @@ export default function Reveal() {
             </RevealCard>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 14, padding: "10px 14px", background: on ? theme.btn : theme.input }}>
               <button onClick={() => step(i, count <= 2 ? 0 : count - 1)} disabled={!me || count === 0 || !reveal.isShown(i)} aria-label={`Fewer matches for ${p.text}`} style={btn}>−</button>
-              <div data-testid="match-count" style={{ fontSize: FONT_SIZE.note, fontWeight: FONT_WEIGHT.black, color: on ? theme.btnText : theme.ink, minWidth: 100, textAlign: "center" }}>
+              <div data-testid="match-count" style={{ fontSize: FONT_SIZE.note, fontWeight: FONT_WEIGHT.black, color: on ? theme.btnText : theme.onInput, minWidth: 100, textAlign: "center" }}>
                 {count === 0 ? (max === 0 ? "No answers to match" : "None") : `${count} matched`}
               </div>
               <button onClick={() => step(i, count === 0 ? 2 : count + 1)} disabled={!me || (count === 0 ? 2 : count + 1) > max || !reveal.isShown(i)} aria-label={`More matches for ${p.text}`} style={btn}>+</button>

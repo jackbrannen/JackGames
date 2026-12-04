@@ -118,9 +118,14 @@ export default {
   tagline: "Teams guess clues from a bowl",
   theme: {
     // Aqua water with goldfish-orange buttons (picked 2026-11-01).
-    bg: "#6CCBD6", ink: "#0E3440", inkRgb: "14,52,64",
-    dark: "#12505A", mid: "#1A6570", wl: "#2C8C99", panel: "#A3E0E6", input: "#C8EEF2",
-    accent: "#F26B3A", nameInk: "#B5400F", btn: "#F26B3A", btnText: "#FFFFFF", notifBg: "#0B3A42",
+    bg: "#6CCBD6", ink: "#0E3440",
+    status: "#12505A", statusInk: "#FFFFFF",
+    dark: "#12505A", onDark: "#FFFFFF", mid: "#1A6570", onMid: "#FFFFFF",
+    wl: "#28808C", onWl: "#FFFFFF", panel: "#A3E0E6", onPanel: "#0E3440",
+    input: "#C8EEF2", onInput: "#0E3440",
+    accent: "#F66D3B", onAccent: "#000000", btn: "#F66D3B", btnText: "#0E3440",
+    notifBg: "#0B3A42", onNotif: "#FFFFFF",
+    nameInk: "#B5400F", nameOnMid: "#A3E0E6",
     good: "#1F8A4C", skip: "#12505A",
   },
   players: { min: 4, max: null },

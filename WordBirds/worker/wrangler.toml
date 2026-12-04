@@ -1,0 +1,12 @@
+name = "wordbirds-worker"
+account_id = "927142e074969cff8a3393180cddfc84" # Home
+main = "src/index.js"
+compatibility_date = "2024-11-01"
+
+[[durable_objects.bindings]]
+name = "GAME_ROOM"
+class_name = "GameRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["GameRoom"]

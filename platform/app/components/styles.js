@@ -61,12 +61,26 @@ export const SPACE = {
 // team colors are part of the game.
 export const TEAM = { boys: "#628ab3", girls: "#b769aa" }
 export const RED = "#F04F52"     // a harmful choice
+export const ON_RED = "#FFFFFF"  // text on RED
+export const ON_TEAM = "#FFFFFF" // text on a team color
 export const GREEN = "#22C55E"   // here / done
 
 // ─── Layout ───────────────────────────────────────────────────────────────────
 
 export const FOOTER_H = 56   // height of the sticky footer bar
 export const SIDE = 24       // side margin on every screen
+
+// Larger screens (iPads, laptops): a screen's content sits in a centered
+// column COLUMN wide. Colored bands (status bar, turn line, lobby header) and
+// page backgrounds still run edge to edge; GUTTER is the space either side of
+// the column (0 on a phone), set in global.css from the window width. Fixed
+// bars (footer, menu, top bars) inset by it so they line up with the column.
+export const COLUMN = 640
+export const GUTTER = "var(--jg-gutter, 0px)"
+// A side padding that lands on the column's edge plus `px`.
+export const sideX = (px = SIDE) => `calc(${px}px + ${GUTTER})`
+// Spread into a block's style to make it the centered column.
+export const COL = { width: "100%", maxWidth: COLUMN, marginLeft: "auto", marginRight: "auto" }
 export const BOTTOM_PAD = `calc(${FOOTER_H + 8}px + env(safe-area-inset-bottom))`
 
 // ─── Gaps (common spacing between elements) ───────────────────────────────────
@@ -97,7 +111,7 @@ export const STYLE = {
   sectionHeader: {
     fontSize:   FONT_SIZE.sectionHeader,
     fontWeight: FONT_WEIGHT.heavy,
-    color:      `rgba(255,255,255,${OPACITY.normal})`,
+    color:      `color-mix(in srgb, var(--ink) ${OPACITY.normal * 100}%, transparent)`,
   },
   eyebrow: {
     fontSize:      FONT_SIZE.min,
@@ -115,7 +129,7 @@ export const STYLE = {
     background:     darkColor,
     fontSize:       FONT_SIZE.bodyLg,
     fontWeight:     FONT_WEIGHT.black,
-    color:          "white",
+    color:          "var(--on-dark)",
     display:        "flex",
     alignItems:     "center",
     justifyContent: "center",

@@ -3,7 +3,7 @@
 // stay secret.
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
 import { EndActions, EndHeader, END_PAD } from "../../../app/components/EndScreen.jsx"
-import { FONT_SIZE, FONT_WEIGHT, OPACITY, SIDE } from "../../../app/components/styles.js"
+import { FONT_SIZE, FONT_WEIGHT, OPACITY, SIDE, sideX } from "../../../app/components/styles.js"
 import { REACTIONS } from "../game.js"
 import { tier, useCards } from "./parts.jsx"
 
@@ -11,7 +11,7 @@ export default function End() {
   const { theme, barH, nameOf } = useRoomCtx()
   const cards = useCards()
   return (
-    <div style={{ minHeight: "100dvh", background: theme.bg, color: theme.ink, padding: `32px ${SIDE}px`, paddingTop: 32 + barH, paddingBottom: END_PAD, animation: "endGameIn 300ms ease-out both", overflowX: "hidden" }}>
+    <div style={{ minHeight: "100dvh", background: theme.bg, color: theme.ink, padding: `32px ${sideX()}`, paddingTop: 32 + barH, paddingBottom: END_PAD, animation: "endGameIn 300ms ease-out both", overflowX: "hidden" }}>
       <EndActions>
         <EndHeader result="How it landed" />
         {cards.map(c => {

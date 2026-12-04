@@ -8,7 +8,7 @@ export default function TextEntry({ value, onChange, placeholder, maxLength = 20
   const { theme } = useRoomCtx()
   const typing = useReportTyping()
   const style = {
-    width: "100%", display: "block", background: tint?.bg ?? bg ?? theme.input ?? "#FFFFFF", color: tint?.ink ?? theme.ink,
+    width: "100%", display: "block", background: tint?.bg ?? bg ?? theme.input, color: tint?.ink ?? theme.onInput,
     fontSize, fontWeight: 600, padding: "14px 16px", resize: "none", opacity: disabled ? 0.65 : 1,
     ...(tint && { border: `2px solid ${tint.border ?? tint.bg}`, "--placeholder": tint.placeholder, transition: "background 200ms ease, color 200ms ease, border-color 200ms ease" }),
   }

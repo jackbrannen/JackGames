@@ -27,7 +27,7 @@ function RealTitle({ last, reveal, i }) {
       <div style={{ display: "flex", alignItems: "stretch", gap: 8 }}>
         <div data-testid="real-answer" style={{ flex: 1, minWidth: 0, background: theme.good, padding: "16px 20px", display: "flex", alignItems: "flex-start", gap: 14 }}>
           {found > 0 && (
-            <div style={{ background: theme.accent, color: "#000", fontSize: FONT_SIZE.heading, fontWeight: FONT_WEIGHT.black, minWidth: 44, textAlign: "center", padding: "6px 0", flexShrink: 0 }}>+1</div>
+            <div style={{ background: theme.accent, color: theme.onAccent, fontSize: FONT_SIZE.heading, fontWeight: FONT_WEIGHT.black, minWidth: 44, textAlign: "center", padding: "6px 0", flexShrink: 0 }}>+1</div>
           )}
           <div style={{ minWidth: 0, flex: 1 }}>
             <div style={{ fontSize: FONT_SIZE.bodyLg, fontWeight: FONT_WEIGHT.bold, lineHeight: 1.4, overflowWrap: "anywhere" }}>{real.text}</div>

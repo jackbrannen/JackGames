@@ -5,6 +5,7 @@ import { GAMES } from "../games/index.js"
 import Hub from "./components/Hub.jsx"
 import HomeScreen from "./components/HomeScreen.jsx"
 import RoomShell from "./room/RoomShell.jsx"
+import { HUB_THEME, themeVars } from "./theme.js"
 
 export default function App() {
   const path = usePath()
@@ -20,8 +21,9 @@ export default function App() {
   }, [path])
 
   useEffect(() => {
-    document.body.style.background = def?.theme.bg ?? "#111118"
-    document.body.style.setProperty("--placeholder", def ? `rgba(${def.theme.inkRgb},0.65)` : "rgba(255,255,255,0.65)")
+    const theme = def?.theme ?? HUB_THEME
+    document.body.style.background = theme.bg
+    for (const [k, v] of Object.entries(themeVars(theme))) document.body.style.setProperty(k, v)
     document.title = def ? `${def.name}${code ? ` · ${code}` : ""}` : "Jack Games"
   }, [def, code])
 

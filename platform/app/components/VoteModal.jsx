@@ -31,7 +31,7 @@ export default function VoteModal() {
 
   return (
     <div data-testid="vote" style={{ ...modalStyle.backdrop, zIndex: 230 }}>
-      <div style={modalStyle.box(theme.mid)}>
+      <div style={modalStyle.box}>
         <div style={modalStyle.title}>{title}</div>
         <p style={modalStyle.body}>
           {v.kind === "stuck" ? "What should the room do?" : "Back to the lobby ends this game for everyone."} {needed} of the {v.here} players here decide it.
@@ -42,7 +42,7 @@ export default function VoteModal() {
               onClick={() => act("castVote", { choice: c }).catch(e => toast(e.message))}
               style={{
                 display: "flex", alignItems: "center", gap: 12, textAlign: "left", padding: "14px 16px",
-                background: mine === c ? theme.accent : theme.dark, color: mine === c ? "#000" : "white",
+                background: mine === c ? theme.accent : theme.dark, color: mine === c ? theme.onAccent : theme.onDark,
                 fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.heavy,
               }}>
               <span>{labels[c]}<span style={{ fontWeight: 600, opacity: 0.85 }}> · {counts[c] ?? 0}</span></span>
@@ -66,19 +66,19 @@ function SwitchVote({ v }) {
   const mine = view.me ? v.ballots[view.me] : null
   const asker = v.openedBy === view.me
   const cast = choice => act("castVote", { choice }).catch(e => toast(e.message))
-  const btn = on => ({ padding: "14px 16px", textAlign: "left", background: on ? theme.accent : theme.dark, color: on ? "#000" : "white", fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.heavy })
+  const btn = on => ({ padding: "14px 16px", textAlign: "left", background: on ? theme.accent : theme.dark, color: on ? theme.onAccent : theme.onDark, fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.heavy })
   return (
     <div data-testid="vote" style={{ ...modalStyle.backdrop, zIndex: 230 }}>
-      <div style={modalStyle.box(theme.mid)}>
+      <div style={modalStyle.box}>
         <div style={modalStyle.title}>
-          {asker ? `Switch to ${game}?` : <><Name color={theme.accent}>{nameOf(v.openedBy)}</Name> wants to play {game}</>}
+          {asker ? `Switch to ${game}?` : <><Name color={theme.nameOnMid}>{nameOf(v.openedBy)}</Name> wants to play {game}</>}
         </div>
         <p style={modalStyle.body}>
           {asker ? "Asking the others." : "Everyone moves to a new room if enough say yes."} {yes} of {needed} yes needed.
         </p>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           {asker
-            ? <button onClick={() => cast("no")} style={modalStyle.cancel(theme.dark)}>Cancel</button>
+            ? <button onClick={() => cast("no")} style={modalStyle.cancel}>Cancel</button>
             : view.me
               ? (
                 <>

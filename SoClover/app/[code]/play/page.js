@@ -368,6 +368,13 @@ function CloverBoard({
   )
 }
 
+// A card goes back into a pool at most once. Appending blindly let one card show
+// up two or three times (React runs state updaters twice in development, and a
+// cancelled drag and a drop can both return the same card).
+function addToPool(setPool, cardIndex) {
+  setPool(p => (p.includes(cardIndex) ? p : [...p, cardIndex]))
+}
+
 // ─── Pool card ────────────────────────────────────────────────────────────────
 function PoolCard({ cardIndex, rotation = 0, onPointerDown, onRotate, size = 90 }) {
   return (
@@ -930,16 +937,14 @@ export default function PlayPage({ params }) {
       if (!drag) return
       const { cardIndex, sourceType, slotName } = drag
       if (game?.phase === "clue_writing") {
-        if (sourceType === "pool") setLocalPool(p => [...p, cardIndex])
+        if (sourceType === "pool") addToPool(setLocalPool, cardIndex)
         else if (sourceType === "slot") setLocalSlots(p => ({ ...p, [slotName]: { cardIndex, rotation: drag.rotation ?? 0 } }))
       } else if (game?.phase === "guessing") {
-        if (sourceType === "pool") setGuessPool(p => [...p, cardIndex])
+        if (sourceType === "pool") addToPool(setGuessPool, cardIndex)
         else if (sourceType === "slot") {
-          setGuessSlots(prev => {
-            const next = { ...prev, [slotName]: { cardIndex, rotation: drag.rotation ?? 0 } }
-            persistBoard({ guess_slots: next })
-            return next
-          })
+          const next = { ...guessSlots, [slotName]: { cardIndex, rotation: drag.rotation ?? 0 } }
+          setGuessSlots(next)
+          persistBoard({ guess_slots: next })
         }
       }
     }
@@ -1015,16 +1020,12 @@ export default function PlayPage({ params }) {
             [targetSlot]: { cardIndex, rotation: srcRot ?? 0 },
           }))
         } else {
-          setLocalSlots(prev => {
-            const next = { ...prev }
-            if (existing) setLocalPool(p => [...p, existing.cardIndex])
-            next[targetSlot] = { cardIndex, rotation: srcRot ?? 0 }
-            return next
-          })
+          if (existing) addToPool(setLocalPool, existing.cardIndex)
+          setLocalSlots(prev => ({ ...prev, [targetSlot]: { cardIndex, rotation: srcRot ?? 0 } }))
         }
       } else if (isGuessing) {
         const locked = new Set(currentBoard?.correct_slots_attempt1 ?? [])
-        if (locked.has(targetSlot)) { setGuessPool(p => [...p, cardIndex]); return }
+        if (locked.has(targetSlot)) { addToPool(setGuessPool, cardIndex); return }
         const existing = guessSlots[targetSlot]
         if (existing && sourceType === "slot" && srcSlot) {
           triggerSwapAnim(srcSlot, targetSlot, cardIndex, srcRot ?? 0, existing.cardIndex, existing.rotation, x, y)
@@ -1036,19 +1037,16 @@ export default function PlayPage({ params }) {
           setGuessSlots(next)
           persistBoard({ guess_slots: next })
         } else {
-          setGuessSlots(prev => {
-            const next = { ...prev }
-            if (existing) setGuessPool(p => [...p, existing.cardIndex])
-            next[targetSlot] = { cardIndex, rotation: srcRot ?? 0 }
-            persistBoard({ guess_slots: next })
-            return next
-          })
+          if (existing) addToPool(setGuessPool, existing.cardIndex)
+          const next = { ...guessSlots, [targetSlot]: { cardIndex, rotation: srcRot ?? 0 } }
+          setGuessSlots(next)
+          persistBoard({ guess_slots: next })
         }
       }
     } else {
-      if (isWriting) setLocalPool(p => [...p, cardIndex])
+      if (isWriting) addToPool(setLocalPool, cardIndex)
       else if (isGuessing) {
-        setGuessPool(p => [...p, cardIndex])
+        addToPool(setGuessPool, cardIndex)
         if (sourceType === "slot" && srcSlot && currentBoard) {
           const next = { ...guessSlots, [srcSlot]: null }
           persistBoard({ guess_slots: next })

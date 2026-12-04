@@ -13,7 +13,7 @@ export function Stitched({ layers, labels = true, onLoad }) {
         <div key={l.image} style={{ position: "relative", marginTop: i ? `-${(l.peek * 100).toFixed(2)}%` : 0 }}>
           <img src={imageUrl(view.code, l.image)} alt={`Layer ${i + 1}`} onLoad={i === layers.length - 1 ? onLoad : undefined} style={{ width: "100%", display: "block" }} />
           {labels && (
-            <div style={{ position: "absolute", bottom: 6, right: 8, background: theme.dark, color: "#FFFFFF", fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.bold, padding: "3px 8px" }}>
+            <div style={{ position: "absolute", bottom: 6, right: 8, background: theme.dark, color: theme.onDark, fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.bold, padding: "3px 8px" }}>
               {nameOf(l.author)} added this
             </div>
           )}

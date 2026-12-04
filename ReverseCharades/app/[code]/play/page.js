@@ -695,7 +695,10 @@ export default function Play({ params }) {
   if (isIdle) {
     return <IdleGateModal colors={POKE_COLORS} />
   }
-  if (!game) {
+  // `me` too: the turn screens read me.name directly, and a phone whose own row
+  // was briefly missing from `players` crashed to a blank page for good (the
+  // game then waited forever on that player).
+  if (!game || !me) {
     return (
       <>
       <div style={{ minHeight: "100dvh", background: PRIMARY, display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -759,6 +762,7 @@ export default function Play({ params }) {
       <div style={{ minHeight: "100dvh", background: PRIMARY, color: "white", display: "flex", flexDirection: "column" }}>
         <EndGame
           players={[]}
+          result={tied ? "It's a tie!" : `${teamLabel(winner)} win!`}
           onPlayAgain={doResetGame}
           bottomPad={BOTTOM_PAD}
           colors={{ yellow: ACCENT, wl: MID, accentText: ACCENT_TEXT }}

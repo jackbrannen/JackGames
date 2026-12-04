@@ -14,7 +14,7 @@ export default function FooterButton({ onClick, variant = "primary", small = fal
   const mounted = useRef(true)
   useEffect(() => () => { mounted.current = false }, [])
   const v = variant === "secondary"
-    ? { bg: theme.wl, color: "#FFFFFF", fontWeight: FONT_WEIGHT.bold }
+    ? { bg: theme.wl, color: theme.onWl, fontWeight: FONT_WEIGHT.bold }
     : { bg: theme.btn, color: theme.btnText, fontWeight: FONT_WEIGHT.black }
 
   async function handleClick() {

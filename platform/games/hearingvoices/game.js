@@ -109,9 +109,14 @@ export default {
   tagline: "Do a voice; your team guesses who from an emoji clue",
   theme: {
     // Midnight plum with mint buttons (picked 2026-11-01).
-    bg: "#24162E", ink: "#FFFFFF", inkRgb: "255,255,255",
-    dark: "#170D1F", mid: "#33213F", wl: "#45305A", panel: "#33213F", input: "#45305A",
-    accent: "#4FD1C5", btn: "#4FD1C5", btnText: "#08201E", notifBg: "#100816",
+    bg: "#24162E", ink: "#FFFFFF",
+    status: "#170D1F", statusInk: "#FFFFFF",
+    dark: "#170D1F", onDark: "#FFFFFF", mid: "#33213F", onMid: "#FFFFFF",
+    wl: "#45305A", onWl: "#FFFFFF", panel: "#33213F", onPanel: "#FFFFFF",
+    input: "#45305A", onInput: "#FFFFFF",
+    accent: "#4FD1C5", onAccent: "#000000", btn: "#4FD1C5", btnText: "#08201E",
+    notifBg: "#100816", onNotif: "#FFFFFF",
+    nameInk: "#4FD1C5", nameOnMid: "#4FD1C5",
     good: "#22A55B", bad: "#D9433F", collab: "#2A9D74",
   },
   players: { min: 3, max: null },

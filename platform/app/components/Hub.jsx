@@ -7,7 +7,7 @@ import { useState } from "react"
 import { GAMES } from "../../games/index.js"
 import { navigate } from "../lib/nav.js"
 import { loadProfile, saveProfile } from "../lib/profile.js"
-import { FONT_SIZE, FONT_WEIGHT, OPACITY } from "./styles.js"
+import { FONT_SIZE, FONT_WEIGHT, OPACITY, COLUMN } from "./styles.js"
 import { Modal, modalStyle } from "./Modal.jsx"
 import RulesList from "./RulesList.jsx"
 import GameLog from "./GameLog.jsx"
@@ -135,7 +135,7 @@ function ProfileModal({ onClose, onSaved }) {
       </div>
       <div style={modalStyle.buttons}>
         <button onClick={save} disabled={!ok} style={modalStyle.action(saved ? CHIP : YELLOW, saved ? "white" : "#000")}>{saved ? "Saved ✓" : "Save"}</button>
-        <button onClick={onClose} style={modalStyle.cancel("#111118")}>Cancel</button>
+        <button onClick={onClose} style={modalStyle.cancel}>Cancel</button>
       </div>
     </Modal>
   )
@@ -169,7 +169,7 @@ export default function Hub() {
 
   return (
     <div style={{ minHeight: "100dvh", background: "#111118", color: "white", padding: "40px 16px" }}>
-      <div style={{ maxWidth: 480, margin: "0 auto", display: "flex", flexDirection: "column", gap: 10 }}>
+      <div style={{ maxWidth: COLUMN, margin: "0 auto", display: "flex", flexDirection: "column", gap: 10 }}>
         <h1 style={{ fontSize: "clamp(48px, 14vw, 88px)", fontWeight: FONT_WEIGHT.black, letterSpacing: "-2px", lineHeight: 0.9, marginBottom: 30 }}>
           Jack's<br />Games
         </h1>
@@ -280,7 +280,7 @@ export default function Hub() {
           footer={
             <div style={modalStyle.buttons}>
               <button onClick={() => navigate(`/${info.id}`)} style={modalStyle.action(YELLOW, "#000")}>Play {info.name}</button>
-              <button onClick={() => setInfo(null)} style={modalStyle.cancel("#111118")}>Close</button>
+              <button onClick={() => setInfo(null)} style={modalStyle.cancel}>Close</button>
             </div>
           }>
           <RulesList gameId={info.id} />

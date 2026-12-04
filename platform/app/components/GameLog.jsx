@@ -4,7 +4,7 @@
 // players (named Test, Firefox, Bot…, or Alice/Bob) are left out entirely.
 import { useEffect, useState } from "react"
 import { GAMES } from "../../games/index.js"
-import { FONT_SIZE, FONT_WEIGHT, OPACITY, SPACE } from "./styles.js"
+import { FONT_SIZE, FONT_WEIGHT, OPACITY, SPACE, COLUMN } from "./styles.js"
 
 const isTestName = key => /\b(test|player|first|last|bot|firefox|safari|chrome)\w*/.test(key) || /\b(alice|bob)\b/.test(key)
 const titleCase = s => s.split(" ").map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(" ")
@@ -101,7 +101,7 @@ export default function GameLog({ onClose }) {
 
   return (
     <div data-testid="game-log" style={{ position: "fixed", inset: 0, background: "#111118", color: "white", overflowY: "auto", zIndex: 100, padding: "24px 16px 60px" }}>
-      <div style={{ maxWidth: 500, margin: "0 auto" }}>
+      <div style={{ maxWidth: COLUMN, margin: "0 auto" }}>
         <div style={{ display: "flex", alignItems: "center", gap: SPACE.xs, marginBottom: SPACE.md }}>
           <div style={{ flex: 1, fontSize: FONT_SIZE.title, fontWeight: FONT_WEIGHT.black }}>Game logs</div>
           <button onClick={onClose} aria-label="Close" style={{ background: "transparent", color: muted, fontSize: FONT_SIZE.heading, fontWeight: FONT_WEIGHT.heavy, padding: "4px 8px" }}>✕</button>

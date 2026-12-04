@@ -27,7 +27,7 @@ function CooldownRing({ durationMs, color, size = 20 }) {
   }, [])
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ position: "absolute", top: 0, left: 0, transform: "rotate(-90deg)" }} aria-hidden="true">
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth="2" />
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="currentColor" strokeOpacity="0.15" strokeWidth="2" />
       <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round"
         strokeDasharray={c} strokeDashoffset={full ? 0 : c} style={{ transition: `stroke-dashoffset ${durationMs}ms linear` }} />
     </svg>
@@ -65,12 +65,12 @@ export default function RandomIdeas({ onIdea, cooldownMs = 900, longCooldownMs =
     <>
       <style>{PRESS_CSS}</style>
       <button onClick={press} aria-label="Get a random idea" className="riButton"
-        style={{ background: theme.input ?? theme.wl, color: theme.ink, fontSize: 15, fontWeight: 800, padding: "14px 18px", width: "100%", display: "flex", alignItems: "center", gap: 12, textAlign: "left" }}>
+        style={{ background: theme.input, color: theme.onInput, fontSize: 15, fontWeight: 800, padding: "14px 18px", width: "100%", display: "flex", alignItems: "center", gap: 12, textAlign: "left" }}>
         <span style={{ flex: 1, fontStyle: cooling?.breather ? "italic" : "normal" }}>
           {cooling?.breather ? "chill for a second" : idea ?? "✦ Random ideas"}
         </span>
-        <span style={{ position: "relative", flexShrink: 0, width: 20, height: 20, display: "flex", alignItems: "center", justifyContent: "center", color: theme.accent, opacity: busy || cooling ? 0.65 : 1 }}>
-          {cooling ? <CooldownRing key={cooling.key} durationMs={cooling.ms} color={theme.accent} /> : <RefreshIcon />}
+        <span style={{ position: "relative", flexShrink: 0, width: 20, height: 20, display: "flex", alignItems: "center", justifyContent: "center", color: theme.onInput, opacity: busy || cooling ? 0.65 : 1 }}>
+          {cooling ? <CooldownRing key={cooling.key} durationMs={cooling.ms} color={theme.onInput} /> : <RefreshIcon />}
         </span>
       </button>
     </>

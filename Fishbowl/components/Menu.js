@@ -43,6 +43,7 @@
 //     settingsContent={null}      // JSX → shows "Settings" tile; game owns settings state (Fishbowl)
 //     onResetToLobby={async () => supabase.rpc("game_reset_to_lobby", { p_code: code })}
 //     rules={null}                // [[title, body], ...] → shows Rules tile
+//     tutorial={null}             // JSX → animated walkthrough shown at the top of the Rules modal
 //     peekBarHeight="0px"
 //   />
 
@@ -64,6 +65,7 @@ export default function Menu({
   onResetToLobby,
   settingsContent = null,
   rules,
+  tutorial = null,
   peekBarHeight = "0px",
 }) {
   const {
@@ -268,6 +270,7 @@ export default function Menu({
         <div onClick={onClose} style={modal.backdrop}>
           <div onClick={e => e.stopPropagation()} style={{ ...modal.box, maxHeight: "80dvh", overflowY: "auto" }}>
             <div style={modal.title}>How to Play</div>
+            {tutorial}
             {rules.map(([title, body]) => (
               <div key={title}>
                 <div style={{ fontSize: 13, fontWeight: 800, color: yellow, marginBottom: 4 }}>{title}</div>

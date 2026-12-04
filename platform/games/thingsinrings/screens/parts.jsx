@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
 import Screen from "../../../app/components/Screen.jsx"
+import { useWide } from "../../../app/components/useWide.js"
 import { ScoreChip, Label, Note } from "../../../app/components/kit.jsx"
 import { teamColor } from "../../../app/components/teams.js"
 import { FONT_SIZE, FONT_WEIGHT, OPACITY, SIDE } from "../../../app/components/styles.js"
@@ -41,7 +42,7 @@ export function WordChip({ children, selected = false, onClick, muted = false, t
   const { theme } = useRoomCtx()
   const style = {
     ...CHIP,
-    background: selected ? theme.btn : muted ? theme.mid : "#D9E2D5", color: selected ? theme.btnText : muted ? "#FFFFFF" : DARK_TEXT,
+    background: selected ? theme.btn : muted ? theme.mid : "#D9E2D5", color: selected ? theme.btnText : muted ? theme.onMid : DARK_TEXT,
     cursor: onClick ? "pointer" : "default", overflowWrap: "anywhere", textAlign: "left",
   }
   return onClick
@@ -97,10 +98,15 @@ export function Board({ cards, texts, textLabel = "Hints", selected, onTap, full
   const [inspect, setInspect] = useState(null)
   const zone = selected !== undefined ? selected : inspect
   const tap = onTap ?? (z => setInspect(prev => (prev === z ? null : z)))
+  // On a phone the play board is cropped to the screen's edges. Wider than
+  // the column (an iPad), it shows whole and centered, and stops at about
+  // half the screen's height so the hands stay in view held sideways.
+  const wide = useWide()
+  const whole = full || wide
   return (
     <>
-      <div style={{ margin: full ? "0 auto 8px" : `0 -${SIDE}px 8px`, maxWidth: full ? 320 : undefined }}>
-        <Venn onZoneTap={disabled ? undefined : tap} selectedZone={zone} zoneWords={zoneWords(cards)} full={full} disabled={disabled} />
+      <div style={{ margin: whole ? "0 auto 8px" : `0 -${SIDE}px 8px`, maxWidth: full ? 320 : wide ? "min(100%, 55dvh)" : undefined }}>
+        <Venn onZoneTap={disabled ? undefined : tap} selectedZone={zone} zoneWords={zoneWords(cards)} full={whole} disabled={disabled} />
       </div>
       <ZonePanel zone={zone} cards={cards} texts={texts} textLabel={textLabel} />
     </>

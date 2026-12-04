@@ -196,6 +196,9 @@ export default function Lobby({ params }) {
   const [name, setName] = useState("")
   const [joinTeam, setJoinTeam] = useState(null)
   const [joinError, setJoinError] = useState("")
+  // A ref, not just state: two quick taps land in the same tick, before state updates.
+  const joiningRef = useRef(false)
+  const [joining, setJoining] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
   const [settingsDraft, setSettingsDraft] = useState(DEFAULT_SETTINGS)
   const [savingSettings, setSavingSettings] = useState(false)
@@ -370,6 +373,18 @@ export default function Lobby({ params }) {
   }, [isGameActive])
 
   async function join(teamOverride) {
+    if (joiningRef.current) return
+    joiningRef.current = true
+    setJoining(true)
+    try {
+      await joinOnce(teamOverride)
+    } finally {
+      joiningRef.current = false
+      setJoining(false)
+    }
+  }
+
+  async function joinOnce(teamOverride) {
     const trimmed = name.trim()
     if (!trimmed) return
     const trimmedFirst = (savedProfile?.firstName || firstName).trim()
@@ -684,7 +699,7 @@ export default function Lobby({ params }) {
                 <button
                   key={team}
                   onClick={() => { setJoinTeam(team); join(team) }}
-                  disabled={!name.trim() || (!savedProfile && (!firstName.trim() || !lastName.trim()))}
+                  disabled={joining || !name.trim() || (!savedProfile && (!firstName.trim() || !lastName.trim()))}
                   style={{
                     flex: 1,
                     background: team === "A" ? BOYS : GIRLS,

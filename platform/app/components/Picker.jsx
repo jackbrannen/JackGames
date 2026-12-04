@@ -5,7 +5,7 @@ import { useState } from "react"
 import { GAMES } from "../../games/index.js"
 import { useRoomCtx } from "../room/RoomContext.js"
 import { modalStyle } from "./Modal.jsx"
-import { FONT_SIZE, FONT_WEIGHT } from "./styles.js"
+import { FONT_SIZE, FONT_WEIGHT, COLUMN } from "./styles.js"
 
 export default function Picker({ onClose }) {
   const { act, toast } = useRoomCtx()
@@ -20,7 +20,7 @@ export default function Picker({ onClose }) {
   }
   return (
     <div data-testid="picker" onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.92)", zIndex: 240, overflowY: "auto" }}>
-      <div onClick={e => e.stopPropagation()} style={{ maxWidth: 480, margin: "0 auto", padding: "24px 24px 64px" }}>
+      <div onClick={e => e.stopPropagation()} style={{ maxWidth: COLUMN, margin: "0 auto", padding: "24px 24px 64px" }}>
         <div style={{ fontSize: FONT_SIZE.heading, fontWeight: FONT_WEIGHT.black, color: "white", marginBottom: 16 }}>Play something else</div>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           {Object.values(GAMES).map(g => (
@@ -31,7 +31,7 @@ export default function Picker({ onClose }) {
               <div style={{ fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.semibold, opacity: 0.75 }}>{g.tagline}</div>
             </button>
           ))}
-          {onClose && <button onClick={onClose} style={{ ...modalStyle.cancel("#26262E"), marginTop: 8 }}>Cancel</button>}
+          {onClose && <button onClick={onClose} style={{ ...modalStyle.cancel, marginTop: 8 }}>Cancel</button>}
         </div>
       </div>
     </div>

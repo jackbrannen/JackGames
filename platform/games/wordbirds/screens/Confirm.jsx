@@ -18,7 +18,7 @@ export default function Confirm() {
     footer = (
       <div style={{ flex: 1, display: "flex" }}>
         <FooterButton onClick={() => act("decline")} variant="secondary">No</FooterButton>
-        <FooterButton onClick={() => act("ready")} bg={theme.accent} textColor="#000">Agree</FooterButton>
+        <FooterButton onClick={() => act("ready")} bg={theme.accent} textColor={theme.onAccent}>Agree</FooterButton>
       </div>
     )
   } else if (me) {

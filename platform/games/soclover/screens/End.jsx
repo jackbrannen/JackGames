@@ -15,12 +15,12 @@ export default function BoardResults() {
           <RecapCard label={<>
             <Strong>{nameOf(r.owner)}'s</Strong><Dim> board · </Dim>
             {r.blank ? <Dim>no clues, skipped</Dim> : r.points === null ? <Dim>skipped</Dim>
-              : <><Strong color={r.points === 5 ? theme.accent : undefined}>{r.points}</Strong><Dim>{r.points === 1 ? " point" : " points"}{r.points === 5 ? ", perfect" : ""}</Dim></>}
+              : <><Strong color={r.points === 5 ? theme.nameInk : undefined}>{r.points}</Strong><Dim>{r.points === 1 ? " point" : " points"}{r.points === 5 ? ", perfect" : ""}</Dim></>}
           </>}>
             {!r.blank && (
               <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 6 }}>
                 {r.clues.map((c, i) => (
-                  <div key={i} style={{ background: c === NO_CLUE ? theme.dark : theme.btn, color: c === NO_CLUE ? theme.ink : theme.btnText, padding: "8px 10px", fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.heavy, textTransform: "uppercase", overflowWrap: "anywhere", minWidth: 0 }}>{c}</div>
+                  <div key={i} style={{ background: c === NO_CLUE ? theme.dark : theme.btn, color: c === NO_CLUE ? theme.onDark : theme.btnText, padding: "8px 10px", fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.heavy, textTransform: "uppercase", overflowWrap: "anywhere", minWidth: 0 }}>{c}</div>
                 ))}
               </div>
             )}

@@ -93,8 +93,11 @@ export default function PlayPage({ params }) {
   }, [code, router])
 
   // Sync this device's clock to the database clock so all players reveal in
-  // unison. Re-sync periodically to handle drift.
+  // unison. Re-sync periodically to handle drift. Stops once idle-gated,
+  // same as the main realtime connection, so an AFK tab doesn't keep
+  // pinging Supabase every 60s in the background.
   useEffect(() => {
+    if (isIdle) return
     let cancelled = false
     async function syncClock() {
       const t0 = Date.now()
@@ -108,7 +111,7 @@ export default function PlayPage({ params }) {
     syncClock()
     const id = setInterval(syncClock, 60000)
     return () => { cancelled = true; clearInterval(id) }
-  }, [])
+  }, [isIdle])
 
   // Return to the lobby when the game is reset to lobby ("Play Again"). Without
   // this the play page has no 'lobby' branch and players get stuck on a

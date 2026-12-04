@@ -19,16 +19,16 @@ export default function Statements() {
   function hide() {
     if (flying) return
     setFlying(true)
-    setTimeout(() => { try { localStorage.setItem(seenKey(view.code), "1") } catch {} setSeen(true) }, 650)
+    setTimeout(() => { try { localStorage.setItem(seenKey(view.code), "1") } catch {} setSeen(true) }, 400)
   }
 
   if (g.myWord && !seen) {
     return (
       <Screen footer={<FooterButton onClick={hide} disabled={flying}>Hide my word</FooterButton>} hideWaiting>
-        <style>{"@keyframes cardFly { from { transform: translate(0, 0) scale(1); } to { transform: translate(calc(28px - 50vw), calc(50vh + 25px)) scale(0.15); } }"}</style>
+        <style>{"@keyframes cardFly { from { transform: translate(0, 0) scale(1); } to { transform: translate(calc(28px + var(--jg-gutter, 0px) - 50vw), calc(50vh + 25px)) scale(0.15); } }"}</style>
         <div style={{ minHeight: "60dvh", display: "flex", flexDirection: "column", justifyContent: "center" }}>
           <Label mb={12}>Your word</Label>
-          <div style={{ animation: flying ? "cardFly 0.75s ease-out forwards" : "none", marginBottom: 20 }}>
+          <div style={{ animation: flying ? "cardFly 0.45s ease-out forwards" : "none", marginBottom: 20 }}>
             <WordCard word={g.myWord} />
           </div>
           <div style={{ opacity: flying ? 0 : 1, transition: "opacity 0.2s" }}>

@@ -24,6 +24,7 @@ import { useLiveSender } from "../../app/room/liveSender.js"
 import { FONT_SIZE, FONT_WEIGHT, OPACITY, GREEN, RED } from "../../app/components/styles.js"
 import { HolderTag } from "../../app/components/kit.jsx"
 import { CARDS, OUTER_EDGES, LEAF_EDGES, wordAt } from "./game.js"
+import { alpha, MUTED } from "../../app/theme.js"
 
 const HOLD_REFRESH_MS = 1000
 const HOLD_EXPIRES_MS = 3000
@@ -69,37 +70,71 @@ export function CardFace({ card, rot, cs, outer = [0, 1, 2, 3] }) {
   )
 }
 
+// Text that never gets cut off: when it's wider than the room it has, it is
+// squeezed sideways to fit instead (measured, so it holds for any font).
+// `natural` sizes it to the text (shrinking only when squeezed) instead of
+// filling its row.
+function FitText({ text, deps = text, align = "center", natural = false, style }) {
+  const outer = useRef(null)
+  const inner = useRef(null)
+  const [squeeze, setSqueeze] = useState(1)
+  useLayoutEffect(() => {
+    const fit = () => {
+      const room = outer.current?.clientWidth ?? 0
+      const need = inner.current?.offsetWidth ?? 0
+      setSqueeze(room > 0 && need > room ? room / need : 1)
+    }
+    fit()
+    const ro = new ResizeObserver(fit)
+    ro.observe(outer.current)
+    document.fonts?.ready.then(fit)
+    return () => ro.disconnect()
+  }, [deps])
+  const justify = align === "right" ? "flex-end" : align === "left" ? "flex-start" : "center"
+  return (
+    <span ref={outer} style={{ flex: natural ? "0 1 auto" : "1 1 0", minWidth: 0, display: "flex", justifyContent: justify }}>
+      <span ref={inner} style={{ flexShrink: 0, whiteSpace: "nowrap", transform: squeeze < 1 ? `scaleX(${squeeze})` : undefined, transformOrigin: align, ...style }}>{text}</span>
+    </span>
+  )
+}
+
 function Strip({ text, side, cs, size, words, onChange, invalid }) {
   const { theme } = useRoomCtx()
   const vertical = side === 1 || side === 3
   const long = 2 * cs
-  if (onChange) {
-    // The old game's strip: the two words facing it, then the clue box,
-    // turned to run along the side.
-    const word = w => <span style={{ fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.bold, color: "#FFFFFF", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0, flexShrink: 1 }}>{w ? cap(w) : "…"}</span>
-    const sign = t => <span style={{ fontSize: FONT_SIZE.min, color: "#FFFFFF", opacity: OPACITY.muted, flexShrink: 0 }}>{t}</span>
-    const row = (
-      <div style={{ width: long, height: size, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, padding: "0 8px", transform: vertical ? `rotate(${side === 3 ? -90 : 90}deg)` : undefined }}>
-        {word(words[0])}{sign("×")}{word(words[1])}{sign("=")}
-        <input data-testid="clue-input" value={text} maxLength={20} placeholder="clue" aria-label={`Clue for ${cap(words[0] ?? "…")} and ${cap(words[1] ?? "…")}`}
-          onChange={e => onChange(e.target.value)} onPointerDown={e => e.stopPropagation()}
-          style={{ flex: "0 1 110px", minWidth: 64, background: "#FFFFFF", color: "#1A1A1A", fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.heavy, padding: "6px 8px", textAlign: "center", outline: invalid ? `3px solid ${RED}` : "none" }} />
-      </div>
-    )
-    return (
-      <div style={{ width: vertical ? size : long, height: vertical ? long : size, background: theme.dark, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-        {row}
-      </div>
-    )
-  }
-  const label = text
-    ? <span data-testid="clue" style={{ fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.black, color: theme.accent, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: long - 8 }}>{text}</span>
-    : <span style={{ fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.bold, color: "#FFFFFF", opacity: OPACITY.muted }}>clue</span>
-  return (
-    <div style={{ width: vertical ? size : long, height: vertical ? long : size, background: theme.dark, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-      <div style={{ writingMode: vertical ? "vertical-rl" : undefined, transform: side === 3 ? "rotate(180deg)" : undefined, display: "flex", alignItems: "center", justifyContent: "center" }}>{label}</div>
+  // A row as long as the side, turned to run along it.
+  const along = (children, extra) => (
+    <div style={{ width: long, height: size, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", transform: vertical ? `rotate(${side === 3 ? -90 : 90}deg)` : undefined, ...extra }}>
+      {children}
     </div>
   )
+  const box = children => (
+    <div style={{ width: vertical ? size : long, height: vertical ? long : size, background: theme.dark, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+      {children}
+    </div>
+  )
+  if (onChange) {
+    // The old game's strip: the two words facing it, then the clue box. The
+    // words are set like a sum (one over "× the other") and take only the
+    // room they need; the clue box gets the rest of the strip (at least
+    // 96px; past that the words are squeezed, never cut off).
+    const wordStyle = { fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.bold, color: theme.onDark, lineHeight: 1.15 }
+    const sign = t => <span style={{ fontSize: FONT_SIZE.min, color: theme.onDark, opacity: OPACITY.muted, flexShrink: 0, lineHeight: 1.15 }}>{t}</span>
+    return box(along(<>
+      <div style={{ flex: "0 1 auto", minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+        <div style={{ display: "flex", justifyContent: "flex-end" }}><FitText natural text={words[0] ? cap(words[0]) : "…"} align="right" style={wordStyle} /></div>
+        <div style={{ display: "flex", justifyContent: "flex-end" }}><FitText natural text={<>{sign("× ")}{words[1] ? cap(words[1]) : "…"}</>} deps={words[1]} align="right" style={wordStyle} /></div>
+      </div>
+      {sign("=")}
+      <input data-testid="clue-input" value={text} maxLength={20} placeholder="clue" aria-label={`Clue for ${cap(words[0] ?? "…")} and ${cap(words[1] ?? "…")}`}
+        onChange={e => onChange(e.target.value)} onPointerDown={e => e.stopPropagation()}
+        style={{ flex: "1 1 96px", width: 96, minWidth: 96, background: "#FFFFFF", color: "#1A1A1A", fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.heavy, padding: "6px 8px", textAlign: "center", outline: invalid ? `3px solid ${RED}` : "none" }} />
+    </>, { gap: 6, padding: "0 8px" }))
+  }
+  const label = text
+    ? <FitText text={text} style={{ fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.black, color: theme.clueInk }} />
+    : <span style={{ fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.bold, color: theme.onDark, opacity: OPACITY.muted }}>clue</span>
+  return box(along(<span data-testid="clue" style={{ display: "flex", flex: "1 1 0", minWidth: 0, justifyContent: "center" }}>{label}</span>, { padding: "0 4px" }))
 }
 
 export default function Clover({ id = "clover", slots, pool, clues = [], editable = false, locked = [false, false, false, false], marks = [], onMove, onRotate, shared = false, showPool = true, boardRot = 0, onClueChange, badClues = [] }) {
@@ -348,7 +383,7 @@ export default function Clover({ id = "clover", slots, pool, clues = [], editabl
             style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)", background: "transparent", color: GREEN, fontSize: FONT_SIZE.title, fontWeight: FONT_WEIGHT.black, padding: 4, lineHeight: 1 }}>↻</button>
         )}
         {isLocked && <div style={{ position: "absolute", inset: 0, background: "rgba(34,197,94,0.18)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: FONT_SIZE.heading, color: GREEN, fontWeight: FONT_WEIGHT.black }}>✓</div>}
-        {holder && !Number.isFinite(held[holder]?.x) && <HolderTag who={nameOf(holder)} after="has it" bg={theme.accent} style={{ position: "absolute", left: 0, right: 0, bottom: -2, justifyContent: "center" }} />}
+        {holder && !Number.isFinite(held[holder]?.x) && <HolderTag who={nameOf(holder)} after="has it" style={{ position: "absolute", left: 0, right: 0, bottom: -2, justifyContent: "center" }} />}
       </div>
     )
   }
@@ -359,9 +394,9 @@ export default function Clover({ id = "clover", slots, pool, clues = [], editabl
     const entry = state.slots[i]
     const mark = marks[i]
     return (
-      <div data-cslot={i} data-testid="cslot" style={{ width: cs, height: cs, position: "relative", touchAction: "none", boxShadow: mark === "right" ? `inset 0 0 0 5px ${GREEN}, 0 0 0 3px ${GREEN}` : mark === "wrong" ? `inset 0 0 0 5px ${RED}, 0 0 0 3px ${RED}` : "none", transition: "box-shadow 250ms ease" }}>
+      <div data-cslot={i} data-testid="cslot" style={{ width: cs, height: cs, position: "relative", boxShadow: mark === "right" ? `inset 0 0 0 5px ${GREEN}, 0 0 0 3px ${GREEN}` : mark === "wrong" ? `inset 0 0 0 5px ${RED}, 0 0 0 3px ${RED}` : "none", transition: "box-shadow 250ms ease" }}>
         {entry ? cardEl(entry, i, p) : (
-          <div style={{ position: "absolute", inset: 12, border: "2px dashed rgba(255,255,255,0.65)", display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.bold, color: "#FFFFFF", opacity: OPACITY.muted }}>
+          <div style={{ position: "absolute", inset: 12, border: `2px dashed ${alpha(theme.onDark, MUTED)}`, display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.bold, color: "#FFFFFF", opacity: OPACITY.muted }}>
             {editable ? "Drag a card here" : ""}
           </div>
         )}
@@ -402,7 +437,7 @@ export default function Clover({ id = "clover", slots, pool, clues = [], editabl
         <div style={{ gridColumn: 4, gridRow: 4, background: theme.dark }} />
       </div>
       {showPool && (
-        <div data-cpool data-testid="cpool" style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 8, minHeight: cs * 0.6, padding: "16px 0", touchAction: "none" }}>
+        <div data-cpool data-testid="cpool" style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 8, minHeight: cs * 0.6, padding: "16px 0" }}>
           {state.pool.map(p => cardEl(p, null))}
           {state.pool.length === 0 && <div style={{ alignSelf: "center", fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.bold, opacity: OPACITY.muted }}>Every card is placed</div>}
         </div>
@@ -416,7 +451,7 @@ export default function Clover({ id = "clover", slots, pool, clues = [], editabl
             transition: `left ${POS_EVERY_MS + 40}ms linear, top ${POS_EVERY_MS + 40}ms linear`, pointerEvents: "none", zIndex: 150, boxShadow: "0 8px 24px rgba(0,0,0,0.45)",
           }}>
             <CardFace card={v.card} rot={shownRot(entryOf(v.card))} cs={cs} />
-            <HolderTag who={nameOf(who)} after="has it" bg={theme.accent} style={{ position: "absolute", left: 0, right: 0, bottom: -2, justifyContent: "center" }} />
+            <HolderTag who={nameOf(who)} after="has it" style={{ position: "absolute", left: 0, right: 0, bottom: -2, justifyContent: "center" }} />
           </div>
         )
       })}

@@ -156,9 +156,15 @@ export default {
   tagline: "Clue your clover, then solve everyone else's together",
   theme: {
     // True clover green with cream buttons (picked 2026-11-01).
-    bg: "#2E8B57", ink: "#FFFFFF", inkRgb: "255,255,255",
-    dark: "#1C5E39", mid: "#287A4C", wl: "#3FA06A", panel: "#287A4C", input: "#1C5E39",
-    accent: "#FFE38A", btn: "#FFF1C9", btnText: "#1C3B27", notifBg: "#123D25",
+    bg: "#2C8654", ink: "#FFFFFF",
+    status: "#1C5E39", statusInk: "#FFFFFF",
+    dark: "#1C5E39", onDark: "#FFFFFF", mid: "#287A4C", onMid: "#FFFFFF",
+    wl: "#348558", onWl: "#FFFFFF", panel: "#287A4C", onPanel: "#FFFFFF",
+    input: "#1C5E39", onInput: "#FFFFFF",
+    accent: "#FFE38A", onAccent: "#000000", btn: "#FFF1C9", btnText: "#1C3B27",
+    notifBg: "#123D25", onNotif: "#FFFFFF",
+    nameInk: "#FFE38A", nameOnMid: "#FFE38A",
+    clueInk: "#FFE38A",
   },
   players: { min: 2, max: null },
   teams: "none",

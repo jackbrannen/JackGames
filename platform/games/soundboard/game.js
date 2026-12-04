@@ -100,9 +100,14 @@ export default {
   tagline: "Make the sounds. Your team guesses what you meant",
   theme: {
     // Steel blue with amber buttons, so the warm word cards stand out (picked 2026-11-01).
-    bg: "#3F5F8A", ink: "#FFFFFF", inkRgb: "255,255,255",
-    dark: "#283F5E", mid: "#36537A", wl: "#4D71A0", panel: "#36537A", input: "#4D71A0",
-    accent: "#FFB547", btn: "#FFB547", btnText: "#2A1A05", notifBg: "#1A2A40",
+    bg: "#3F5F8A", ink: "#FFFFFF",
+    status: "#283F5E", statusInk: "#FFFFFF",
+    dark: "#283F5E", onDark: "#FFFFFF", mid: "#36537A", onMid: "#FFFFFF",
+    wl: "#4D71A0", onWl: "#FFFFFF", panel: "#36537A", onPanel: "#FFFFFF",
+    input: "#4D71A0", onInput: "#FFFFFF",
+    accent: "#FFB547", onAccent: "#000000", btn: "#FFB547", btnText: "#2A1A05",
+    notifBg: "#1A2A40", onNotif: "#FFFFFF",
+    nameInk: "#FFB547", nameOnMid: "#FFB547",
     cardInk: "#2A303C",
   },
   players: { min: 4, max: null },

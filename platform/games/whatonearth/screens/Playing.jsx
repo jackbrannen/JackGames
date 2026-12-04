@@ -42,7 +42,7 @@ function WhoGotIt({ title, onClose, onDone }) {
         <Lead mb={4}>{title}</Lead>
         {aliens.map(id => <PickRow key={id} testId="alien" onClick={() => setPick(id)}>{nameOf(id)}</PickRow>)}
         <PickRow testId="no-one" onClick={() => setPick(null)}>No one</PickRow>
-        {onClose && <button onClick={onClose} style={modalStyle.cancel(theme.dark)}>Cancel</button>}
+        {onClose && <button onClick={onClose} style={modalStyle.cancel}>Cancel</button>}
       </PickList>
     )
   }
@@ -71,7 +71,7 @@ export default function Playing() {
   const timed = view.settings.turnSeconds > 0 || !!view.timers.attempt
 
   const turn = isEarthling
-    ? { color: theme.accent, ink: "#000", who: "Earthling", what: "Spell it with these letters only" }
+    ? { color: theme.accent, ink: theme.onAccent, who: "Earthling", what: "Spell it with these letters only" }
     : { color: theme.panel, who: "Alien", what: view.me ? "Guess the word or phrase out loud" : `${earthlingNames} are giving clues` }
 
   let footer = null
@@ -95,7 +95,7 @@ export default function Playing() {
           <Big testId="word">{g.word}</Big>
           {g.attempt === 1 && !g.swapUsed && !g.timeUp && (
             <button data-testid="new-word" onClick={() => setSwapping(true)}
-              style={{ marginTop: 10, background: theme.panel, color: theme.ink, fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.bold, padding: "8px 14px" }}>
+              style={{ marginTop: 10, background: theme.panel, color: theme.onPanel, fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.bold, padding: "8px 14px" }}>
               New word
             </button>
           )}

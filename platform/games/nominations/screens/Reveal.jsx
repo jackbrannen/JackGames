@@ -16,7 +16,7 @@ export default function Reveal() {
   const right = voters.filter(id => r.votes[id] === r.bluffer)
   const wrong = voters.filter(id => r.votes[id] !== r.bluffer)
   // One beat a vote, a longer pause, then the bluffer.
-  const reveal = useReveal(voters.length + 2, { step: 900 })
+  const reveal = useReveal(voters.length + 2, { step: 550 })
   const unmasked = reveal.isShown(voters.length + 1)
   const me = view.me
   const mine = !me ? 0 : me === r.bluffer ? wrong.length * 2 : me === r.truth ? right.length : r.votes[me] === r.bluffer ? 1 : 0

@@ -60,9 +60,14 @@ export default {
   goodBanner: "#1A6B1A", badBanner: "#7A1A1A",   // the old game's result banner
   tagline: "Give one-word clues to find your agents",
   theme: {
-    bg: "#C0B298", ink: "#1A1008", inkRgb: "26,16,8",
-    dark: "#1A1008", mid: "#2E1E0F", wl: "#4A3015", panel: "#A69A84", input: "#F2EAD8",
-    accent: "#FBDF54", nameInk: "#945D00", btn: "#1A1008", btnText: "#FFFFFF", notifBg: "#100C05",
+    bg: "#C0B298", ink: "#1A1008",
+    status: "#1A1008", statusInk: "#FFFFFF",
+    dark: "#1A1008", onDark: "#FFFFFF", mid: "#2E1E0F", onMid: "#FFFFFF",
+    wl: "#4A3015", onWl: "#FFFFFF", panel: "#A69A84", onPanel: "#1A1008",
+    input: "#F2EAD8", onInput: "#1A1008",
+    accent: "#FBDF54", onAccent: "#000000", btn: "#1A1008", btnText: "#FFFFFF",
+    notifBg: "#100C05", onNotif: "#FFFFFF",
+    nameInk: "#4A3015", nameOnMid: "#FBDF54",
     card: "#F2EAD8", tan: "#C4924A", black: "#111111",
   },
   teamColors: { red: "#CC2222", blue: "#1E50B5" },

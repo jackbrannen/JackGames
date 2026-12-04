@@ -195,7 +195,7 @@ export function RankList({ items, order, onMove, editable = true, shared = false
                 {/* A badge over the corner, so the row never changes height mid-move. */}
                 {(holder || (hot && moved.name)) && (
                   <HolderTag before={holder ? null : "Moved by"} who={holder ? nameOf(holder) : moved.name} after={holder ? "is moving this" : null}
-                    bg={holder ? theme.accent : theme.dark} ink={holder ? "#000000" : theme.ink} style={{ position: "absolute", top: -9, right: 6, zIndex: 2, maxWidth: "calc(100% - 12px)" }} />
+                    bg={holder ? theme.accent : theme.dark} ink={holder ? theme.onAccent : theme.onDark} style={{ position: "absolute", top: -9, right: 6, zIndex: 2, maxWidth: "calc(100% - 12px)" }} />
                 )}
                 {marks?.[id]}
               </div>

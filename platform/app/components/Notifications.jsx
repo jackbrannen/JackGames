@@ -3,6 +3,8 @@
 // pings, vibrates and flashes. Tap or swipe to dismiss; each goes after 4 s.
 import { useEffect, useRef, useState } from "react"
 import { useRoomCtx } from "../room/RoomContext.js"
+import { sideX } from "./styles.js"
+import { MUTED } from "../theme.js"
 
 export function playPing() {
   try {
@@ -53,14 +55,14 @@ export default function Notifications() {
         @keyframes notifEnter { from { transform: translateX(60px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
         @keyframes notifExit  { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-16px); opacity: 0; } }
         @keyframes notifPoke  {
-          0%   { transform: translateX(60px); opacity: 0; background: ${theme.notifBg}; }
-          25%  { transform: translateX(0); opacity: 1; background: ${theme.accent}; }
-          50%  { background: ${theme.notifBg}; }
-          70%  { background: ${theme.accent}; }
-          100% { background: ${theme.notifBg}; opacity: 1; }
+          0%   { transform: translateX(60px); opacity: 0; background: ${theme.notifBg}; color: ${theme.onNotif}; }
+          25%  { transform: translateX(0); opacity: 1; background: ${theme.accent}; color: ${theme.onAccent}; }
+          50%  { background: ${theme.notifBg}; color: ${theme.onNotif}; }
+          70%  { background: ${theme.accent}; color: ${theme.onAccent}; }
+          100% { background: ${theme.notifBg}; color: ${theme.onNotif}; opacity: 1; }
         }
       `}</style>
-      <div style={{ position: "fixed", top: 12, right: 12, left: 12, zIndex: 260, display: "flex", flexDirection: "column", gap: 6, alignItems: "flex-end", pointerEvents: "none" }}>
+      <div style={{ position: "fixed", top: 12, right: sideX(12), left: sideX(12), zIndex: 260, display: "flex", flexDirection: "column", gap: 6, alignItems: "flex-end", pointerEvents: "none" }}>
         {items.map(n => (
           <div key={n.id} data-testid="notification"
             onClick={() => dismiss(n.id)}
@@ -82,17 +84,17 @@ export default function Notifications() {
               else { e.currentTarget.style.transform = ""; e.currentTarget.style.opacity = "" }
             }}
             style={{
-              background: theme.notifBg, padding: "8px 12px", maxWidth: 280, boxShadow: "0 2px 16px rgba(0,0,0,0.6)",
+              background: theme.notifBg, color: theme.onNotif, padding: "8px 12px", maxWidth: 280, boxShadow: "0 2px 16px rgba(0,0,0,0.6)",
               cursor: "pointer", display: "flex", alignItems: "flex-start", gap: 8, pointerEvents: "all",
               animation: n.exiting ? "notifExit 0.45s ease-in forwards" : n.forMe ? "notifPoke 0.45s ease-out forwards" : "notifEnter 0.3s ease-out forwards",
             }}>
             <div style={{ flex: 1 }}>
-              <div style={{ fontSize: 14, fontWeight: 700, color: "white", lineHeight: 1.3 }}>
+              <div style={{ fontSize: 14, fontWeight: 700, lineHeight: 1.3 }}>
                 {n.kind === "poke" ? (n.forMe ? `👉 ${n.from} poked you` : `👉 ${n.from} poked ${n.to}`) : n.text}
               </div>
-              {n.kind === "message" && <div style={{ fontSize: 13, color: "rgba(255,255,255,0.65)", marginTop: 2 }}>{n.from}</div>}
+              {n.kind === "message" && <div style={{ fontSize: 13, opacity: MUTED, marginTop: 2 }}>{n.from}</div>}
             </div>
-            <div style={{ fontSize: 13, color: "rgba(255,255,255,0.65)", lineHeight: 1, flexShrink: 0, marginTop: 1 }}>✕</div>
+            <div style={{ fontSize: 13, opacity: MUTED, lineHeight: 1, flexShrink: 0, marginTop: 1 }}>✕</div>
           </div>
         ))}
       </div>

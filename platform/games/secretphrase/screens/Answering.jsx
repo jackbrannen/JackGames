@@ -6,7 +6,7 @@ import { useRoomCtx } from "../../../app/room/RoomContext.js"
 import FooterButton from "../../../app/components/FooterButton.jsx"
 import { ConfirmModal } from "../../../app/components/Modal.jsx"
 import { Lead, Label, Big, Note, Name } from "../../../app/components/kit.jsx"
-import { FONT_SIZE, FONT_WEIGHT, RED } from "../../../app/components/styles.js"
+import { FONT_SIZE, FONT_WEIGHT, RED, ON_RED } from "../../../app/components/styles.js"
 import { Page, Phrase, useTeam } from "./parts.jsx"
 
 function Answerers() {
@@ -15,7 +15,7 @@ function Answerers() {
   const firstUp = g.step === "primaryWait" || g.step === "primary"
   const secondUp = g.step === "primaryDone" || g.step === "secondary"
   const cell = (label, id, on) => (
-    <div style={{ background: on ? theme.accent : theme.mid, color: on ? "#000" : "#FFF", padding: "12px 14px", minWidth: 0 }}>
+    <div style={{ background: on ? theme.accent : theme.mid, color: on ? theme.onAccent : theme.onMid, padding: "12px 14px", minWidth: 0 }}>
       <Label mb={4}>{label}</Label>
       <div style={{ fontSize: FONT_SIZE.bodyLg, fontWeight: FONT_WEIGHT.black, overflowWrap: "anywhere" }}>{nameOf(id)}</div>
     </div>
@@ -86,7 +86,7 @@ export default function Answering() {
   return (
     <Page turn={turnLine} timer={{ name: "answer" }} footer={footer}>
       {timesUp && (
-        <div data-testid="times-up" style={{ background: RED, color: "#FFF", margin: "-24px -24px 20px", padding: "12px 24px", fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.black }}>⏰ Time's up!</div>
+        <div data-testid="times-up" style={{ background: RED, color: ON_RED, margin: "-24px -24px 20px", padding: "12px 24px", fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.black }}>⏰ Time's up!</div>
       )}
       {g.phrase && <Phrase />}
       {line && <Lead>{line}</Lead>}

@@ -2,6 +2,7 @@
 // only after half a second, so a quick connect doesn't flash it.
 import { useEffect, useState } from "react"
 import { FONT_SIZE, FONT_WEIGHT } from "./styles.js"
+import { alpha, MUTED } from "../theme.js"
 
 export const LOADING_DELAY_MS = 500
 
@@ -13,7 +14,7 @@ export default function LoadingScreen({ theme }) {
   }, [])
   return (
     <div data-testid="loading" style={{ minHeight: "100dvh", background: theme.bg, display: "flex", alignItems: "center", justifyContent: "center" }}>
-      {show && <p style={{ color: `rgba(${theme.inkRgb},0.65)`, fontSize: FONT_SIZE.bodyLg, fontWeight: FONT_WEIGHT.bold }}>Loading…</p>}
+      {show && <p style={{ color: alpha(theme.ink, MUTED), fontSize: FONT_SIZE.bodyLg, fontWeight: FONT_WEIGHT.bold }}>Loading…</p>}
     </div>
   )
 }

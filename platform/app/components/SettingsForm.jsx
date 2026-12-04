@@ -31,7 +31,7 @@ function SettingsForm({ values, onChange, midGame, canEdit }) {
         const value = values[key]
         const chip = (selected, label, onClick, disabled = false) => (
           <button key={label} onClick={onClick} disabled={!canEdit || disabled} aria-pressed={selected}
-            style={{ minWidth: 56, padding: "12px 10px", fontSize: FONT_SIZE.note, fontWeight: FONT_WEIGHT.heavy, background: selected ? on : off, color: selected ? "#000" : "white" }}>
+            style={{ minWidth: 56, padding: "12px 10px", fontSize: FONT_SIZE.note, fontWeight: FONT_WEIGHT.heavy, background: selected ? on : off, color: selected ? theme.onAccent : theme.onDark }}>
             {label}
           </button>
         )
@@ -48,7 +48,7 @@ function SettingsForm({ values, onChange, midGame, canEdit }) {
             {s.type === "boolean" && (
               <button role="switch" aria-checked={!!value} aria-label={s.label} onClick={() => onChange(key, !value)} disabled={!canEdit}
                 style={{ width: 56, height: 32, borderRadius: 16, background: value ? on : off, position: "relative", padding: 0 }}>
-                <span style={{ position: "absolute", top: 4, left: value ? 28 : 4, width: 24, height: 24, borderRadius: "50%", background: value ? "#000" : "white", transition: "left 150ms" }} />
+                <span style={{ position: "absolute", top: 4, left: value ? 28 : 4, width: 24, height: 24, borderRadius: "50%", background: value ? theme.onAccent : theme.onDark, transition: "left 150ms" }} />
               </button>
             )}
             {s.type === "number" && (() => {
@@ -56,10 +56,10 @@ function SettingsForm({ values, onChange, midGame, canEdit }) {
               return (
                 <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
                   <button onClick={() => onChange(key, value - 1)} disabled={!canEdit || value <= min} aria-label={`${s.label}: fewer`}
-                    style={{ width: 52, height: 52, background: off, color: "white", fontSize: FONT_SIZE.title, fontWeight: FONT_WEIGHT.black }}>−</button>
+                    style={{ width: 52, height: 52, background: off, color: theme.onDark, fontSize: FONT_SIZE.title, fontWeight: FONT_WEIGHT.black }}>−</button>
                   <div data-testid={`setting-${key}`} style={{ fontSize: FONT_SIZE.big, fontWeight: FONT_WEIGHT.black, minWidth: 48, textAlign: "center" }}>{value}</div>
                   <button onClick={() => onChange(key, value + 1)} disabled={!canEdit || value >= max} aria-label={`${s.label}: more`}
-                    style={{ width: 52, height: 52, background: off, color: "white", fontSize: FONT_SIZE.title, fontWeight: FONT_WEIGHT.black }}>+</button>
+                    style={{ width: 52, height: 52, background: off, color: theme.onDark, fontSize: FONT_SIZE.title, fontWeight: FONT_WEIGHT.black }}>+</button>
                 </div>
               )
             })()}
@@ -102,7 +102,7 @@ export default function SettingsModal({ midGame = false, onClose }) {
     <Modal theme={theme} onClose={onClose} title="Settings" zIndex={200} testId="settings">
       {midGame && <p style={modalStyle.body}>Changes start next {settingEntries(def, true)[0]?.[1].next ?? "round"}.</p>}
       <SettingsForm values={values} onChange={(k, v) => setEdits(x => ({ ...x, [k]: v }))} midGame={midGame} canEdit={!!me} />
-      {error && <p style={{ ...modalStyle.body, color: theme.accent }}>{error}</p>}
+      {error && <p style={modalStyle.error}>{error}</p>}
       <ModalButtons theme={theme} onCancel={onClose} cancelLabel={me ? "Cancel" : "Close"}
         actions={me ? [{ label: busy ? "Saving…" : "Save", onClick: save, disabled: busy || !changed.length }] : []} />
     </Modal>

@@ -9,6 +9,6 @@ export function Page({ footer, footerH, timer, hold = 0, children }) {
   const { view, theme, nameOf } = useRoomCtx()
   const g = view.game
   const label = g.phase === "writing" ? "Arrange your board" : `Board ${g.bi + 1} of ${g.order.length} · ${nameOf(g.board.owner)}'s`
-  const right = g.phase === "writing" ? null : <ScoreChip color={theme.accent} ink="#000">Team {g.total - hold}</ScoreChip>
+  const right = g.phase === "writing" ? null : <ScoreChip color={theme.accent} ink={theme.onAccent}>Team {g.total - hold}</ScoreChip>
   return <Screen status={{ label, right }} timer={timer} footer={footer} footerH={footerH}>{children}</Screen>
 }

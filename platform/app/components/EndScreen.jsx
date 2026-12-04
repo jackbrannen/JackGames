@@ -9,7 +9,7 @@ import Footer, { FooterText, FooterRows } from "./Footer.jsx"
 import FooterButton from "./FooterButton.jsx"
 import Picker from "./Picker.jsx"
 import { ThumbsUpIcon } from "./Selections.jsx"
-import { FONT_SIZE, FONT_WEIGHT, OPACITY, SIDE, FOOTER_H } from "./styles.js"
+import { FONT_SIZE, FONT_WEIGHT, OPACITY, SIDE, FOOTER_H, sideX, ON_TEAM } from "./styles.js"
 import { teamColor } from "./teams.js"
 import { listNames } from "../lib/names.js"
 
@@ -42,7 +42,7 @@ export function EndHeader({ result, note }) {
 export const END_FOOTER_H = FOOTER_H * 2
 export const END_PAD = `calc(${END_FOOTER_H + 24}px + env(safe-area-inset-bottom))`
 
-const pageStyle = (theme, barH) => ({ minHeight: "100dvh", background: theme.bg, color: theme.ink, padding: `32px ${SIDE}px`, paddingTop: 32 + barH, paddingBottom: END_PAD, animation: "endGameIn 300ms ease-out both", overflowX: "hidden" })
+const pageStyle = (theme, barH) => ({ minHeight: "100dvh", background: theme.bg, color: theme.ink, padding: `32px ${sideX()}`, paddingTop: 32 + barH, paddingBottom: END_PAD, animation: "endGameIn 300ms ease-out both", overflowX: "hidden" })
 
 export default function EndScreen() {
   const { view, def, theme, barH, screens } = useRoomCtx()
@@ -65,7 +65,7 @@ export default function EndScreen() {
     rows = rankRows(result.players.map(r => {
       const p = view.players.find(q => q.id === r.id)
       return { id: r.id, label: p?.name ?? "?", score: r.score, likes: r.likes, you: r.id === view.me }
-    })).map(r => ({ ...r, color: r.rank === 1 ? theme.accent : theme.wl, badgeInk: r.rank === 1 ? "#000" : "white" }))
+    })).map(r => ({ ...r, color: r.rank === 1 ? theme.accent : theme.wl, badgeInk: r.rank === 1 ? theme.onAccent : theme.onWl }))
     line = resultLine(rows)
   }
 
@@ -76,10 +76,10 @@ export default function EndScreen() {
         <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
           {rows.map(r => (
             <div key={r.id} data-testid="end-row" style={{ display: "flex" }}>
-              <div style={{ padding: "13px 0", minWidth: 48, flexShrink: 0, background: r.color, fontSize: FONT_SIZE.bodyLg, fontWeight: FONT_WEIGHT.black, color: r.badgeInk ?? "white", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <div style={{ padding: "13px 0", minWidth: 48, flexShrink: 0, background: r.color, fontSize: FONT_SIZE.bodyLg, fontWeight: FONT_WEIGHT.black, color: r.badgeInk ?? ON_TEAM, display: "flex", alignItems: "center", justifyContent: "center" }}>
                 {r.score}
               </div>
-              <div style={{ padding: "13px 16px", flex: 1, minWidth: 0, background: theme.panel, color: theme.ink }}>
+              <div style={{ padding: "13px 16px", flex: 1, minWidth: 0, background: theme.panel, color: theme.onPanel }}>
                 <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
                   <span style={{ fontSize: FONT_SIZE.sectionHeader, fontWeight: FONT_WEIGHT.bold }}>{r.label}</span>
                   {r.rank === 1 && <span style={{ fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.heavy }}>{r.tied ? "Tied" : "Winner"}</span>}
@@ -87,7 +87,7 @@ export default function EndScreen() {
                 {r.sub && <div style={{ fontSize: FONT_SIZE.min, opacity: OPACITY.muted, marginTop: 2 }}>{r.sub}</div>}
               </div>
               {r.likes !== undefined && (
-                <div aria-label={`${r.likes} likes`} style={{ marginLeft: 8, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, color: r.likes > 0 ? theme.accent : theme.ink, opacity: r.likes > 0 ? 1 : OPACITY.muted, minWidth: 24 }}>
+                <div aria-label={`${r.likes} likes`} style={{ marginLeft: 8, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, color: theme.onPanel, opacity: r.likes > 0 ? 1 : OPACITY.muted, minWidth: 24 }}>
                   <ThumbsUpIcon filled={r.likes > 0} size={16} />
                   <span style={{ fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.bold }}>{r.likes}</span>
                 </div>

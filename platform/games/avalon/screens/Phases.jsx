@@ -30,7 +30,7 @@ export function Reveal() {
 
   return (
     <Screen status={{ label: "Role reveal" }} footer={footer}>
-      <style>{ANIM + "@keyframes avFly { from { transform: translate(0, 0) scale(1); opacity: 1; } to { transform: translate(calc(28px - 50vw), 80vh) scale(0.06); opacity: 0; } }"}</style>
+      <style>{ANIM + "@keyframes avFly { from { transform: translate(0, 0) scale(1); opacity: 1; } to { transform: translate(calc(28px + var(--jg-gutter, 0px) - 50vw), 80vh) scale(0.06); opacity: 0; } }"}</style>
       {!view.me && <Lead>Everyone is looking at their secret role.</Lead>}
       {view.me && state === "hidden" && (
         <>
@@ -121,9 +121,9 @@ export function Mission() {
   )
 }
 
-const FLIP_S = 0.52
-const STAGGER_S = 0.15
-const START_S = 1.5
+const FLIP_S = 0.32
+const STAGGER_S = 0.1
+const START_S = 0.9
 
 // The cards flip one by one in the same order on every phone, then the
 // result and the score. The quest's bubble fills once the last card is over.

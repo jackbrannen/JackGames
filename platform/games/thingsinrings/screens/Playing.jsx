@@ -10,6 +10,7 @@ import { Modal, modalStyle } from "../../../app/components/Modal.jsx"
 import { Lead, Note, Label, Section, Name } from "../../../app/components/kit.jsx"
 import { FONT_SIZE, FONT_WEIGHT, OPACITY, FOOTER_H, SIDE, RED, GREEN } from "../../../app/components/styles.js"
 import { Page, Board, ZoneChip, WordChip, CHIP, TEAM_LABEL, useTeamColor } from "./parts.jsx"
+import { alpha, MUTED } from "../../../app/theme.js"
 
 // The word and the zone in play, pinned under the status bar.
 function SelectionBar({ label, word, zone, note, testId = "selection-bar" }) {
@@ -20,9 +21,9 @@ function SelectionBar({ label, word, zone, note, testId = "selection-bar" }) {
     const bar = ref.current?.parentElement?.querySelector('[data-testid="status-bar"]')
     if (bar) setTop(bar.offsetHeight)
   })
-  const empty = text => <span style={{ ...CHIP, border: `2px dashed rgba(${theme.inkRgb},0.65)`, padding: "4px 8px", fontWeight: FONT_WEIGHT.bold }}>{text}</span>
+  const empty = text => <span style={{ ...CHIP, border: `2px dashed ${alpha(theme.ink, MUTED)}`, padding: "4px 8px", fontWeight: FONT_WEIGHT.bold }}>{text}</span>
   return (
-    <div ref={ref} data-testid={testId} style={{ position: "sticky", top, zIndex: 30, background: theme.bg, borderBottom: `2px solid rgba(${theme.inkRgb},0.15)`, padding: `12px ${SIDE}px` }}>
+    <div ref={ref} data-testid={testId} style={{ position: "sticky", top, zIndex: 30, background: theme.bg, borderBottom: `2px solid ${alpha(theme.ink, 0.15)}`, padding: `12px ${SIDE}px` }}>
       <Label>{label}</Label>
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         {word ? <WordChip>{word}</WordChip> : empty("Pick a word")}
@@ -40,7 +41,7 @@ function Result({ last, onClose }) {
   return (
     <Modal theme={theme} onClose={onClose} testId="result">
       <div data-testid="result-title" style={{ background: last.correct ? GREEN : RED, color: "#FFFFFF", margin: "-24px -24px 0", padding: "18px 24px", fontSize: FONT_SIZE.title, fontWeight: FONT_WEIGHT.black }}>{title}</div>
-      <p style={modalStyle.body}><Name color={theme.accent}>{nameOf(last.by)}</Name> ({TEAM_LABEL[last.team]}) {last.correct ? "got it:" : "guessed:"}</p>
+      <p style={modalStyle.body}><Name color={theme.nameOnMid}>{nameOf(last.by)}</Name> ({TEAM_LABEL[last.team]}) {last.correct ? "got it:" : "guessed:"}</p>
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.bold }}>
         <WordChip>{last.text}</WordChip> {last.correct ? "belongs in the" : "in the"} <ZoneChip zone={last.guessed} />
       </div>
@@ -51,7 +52,7 @@ function Result({ last, onClose }) {
           <p style={modalStyle.body}>{TEAM_LABEL[last.team]} take {last.penalty === 2 ? "2 new words" : "a new word"} as a penalty.</p>
         </>
       )}
-      <button onClick={onClose} style={modalStyle.action(theme.accent, "#000")}>Continue</button>
+      <button onClick={onClose} style={modalStyle.action(theme.accent, theme.onAccent)}>Continue</button>
     </Modal>
   )
 }
@@ -63,7 +64,7 @@ function Hand({ team, interactive, selected, onPick }) {
   const cards = g.cards.filter(c => c.owner === team && !c.zone)
   const active = team === g.active
   return (
-    <div data-testid={`hand-${team}`} style={{ background: active ? theme.panel : theme.mid, color: active ? theme.ink : "#FFFFFF", padding: "10px 14px", marginBottom: 4 }}>
+    <div data-testid={`hand-${team}`} style={{ background: active ? theme.panel : theme.mid, color: active ? theme.onPanel : theme.onMid, padding: "10px 14px", marginBottom: 4 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
         <span style={{ background: color(team), color: "#FFFFFF", fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.black, padding: "3px 9px" }}>{TEAM_LABEL[team]}</span>
         <span style={{ fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.heavy }}>{cards.length} {cards.length === 1 ? "word" : "words"}</span>

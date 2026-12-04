@@ -54,7 +54,7 @@ For each button below, verify ALL of these:
 ## Testing Commands
 
 # Start dev server
-cd /Users/jack/Library/CloudStorage/Dropbox-Personal/Claude/Games/AlphaJam
+cd "/Users/jack/Library/CloudStorage/Dropbox-Personal/Claude - Personal/Games/AlphaJam"
 npm run dev
 
 # Open 4 browser windows

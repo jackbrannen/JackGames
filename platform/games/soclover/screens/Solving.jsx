@@ -21,7 +21,7 @@ export default function Solving() {
   const solver = !!view.me && !mine
   const placed = b.slots.filter(Boolean).length
   const last = g.bi + 1 >= g.order.length
-  const reveal = useReveal(4, { step: 900 })
+  const reveal = useReveal(4, { step: 550 })
   const marks = (b.correct ?? []).map((c, i) => (reveal.isShown(i) ? (c ? "right" : "wrong") : null))
   const hold = reveal.done || b.points == null ? 0 : b.points - (b.attempt === 2 ? b.locked.filter(Boolean).length : 0)
   const checking = <Title note="One card at a time.">Checking…</Title>

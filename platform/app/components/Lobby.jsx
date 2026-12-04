@@ -1,7 +1,7 @@
 // The shared lobby (SPEC 9.1): the same for every game. The header's buttons
 // sit under the code, so nothing is pushed to the right edge but ✕ remove.
 import { useEffect, useRef, useState } from "react"
-import { FONT_SIZE, FONT_WEIGHT, OPACITY, STYLE, SPACE, SIDE, GAP, BOTTOM_PAD, GREEN } from "./styles.js"
+import { FONT_SIZE, FONT_WEIGHT, OPACITY, STYLE, SPACE, SIDE, GAP, BOTTOM_PAD, GREEN, sideX } from "./styles.js"
 import { useRoomCtx } from "../room/RoomContext.js"
 import { loadProfile, saveProfile } from "../lib/profile.js"
 import { startProblem, teamsOf } from "../../worker/room/lobbyRules.js"
@@ -12,9 +12,11 @@ import FooterButton from "./FooterButton.jsx"
 import RulesList from "./RulesList.jsx"
 import SettingsModal, { settingEntries } from "./SettingsForm.jsx"
 import { teamColor, switchTeamLabel } from "./teams.js"
+import { alpha, MUTED } from "../theme.js"
+import { ON_TEAM } from "./styles.js"
 
-const inputStyle = (ink, bg = "#FFFFFF") => ({
-  background: bg, color: ink, fontSize: FONT_SIZE.heading, padding: "16px 18px",
+const inputStyle = (theme) => ({
+  background: theme.input, color: theme.onInput, fontSize: FONT_SIZE.heading, padding: "16px 18px",
   width: "100%", display: "block", marginBottom: 8,
 })
 
@@ -28,7 +30,7 @@ function randomProfile() {
   return { firstName, lastName, username: `${firstName}${Math.floor(Math.random() * 90) + 10}` }
 }
 
-const headerButton = { color: "white", fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.heavy, padding: "10px 14px" }
+const headerButton = { fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.heavy, padding: "10px 14px" }
 
 export default function Lobby() {
   const { view, def, theme, act, toast, me, connected, barH, screens } = useRoomCtx()
@@ -103,8 +105,8 @@ export default function Lobby() {
   }
 
   const playerRow = p => (
-    <div key={p.id} data-testid="lobby-player" style={{ padding: "13px 16px", background: theme.panel, color: theme.ink, display: "flex", alignItems: "center", gap: 8 }}>
-      <div style={{ width: 8, height: 8, borderRadius: "50%", flexShrink: 0, background: p.presence === "here" ? GREEN : `rgba(${theme.inkRgb},0.25)` }} />
+    <div key={p.id} data-testid="lobby-player" style={{ padding: "13px 16px", background: theme.panel, color: theme.onPanel, display: "flex", alignItems: "center", gap: 8 }}>
+      <div style={{ width: 8, height: 8, borderRadius: "50%", flexShrink: 0, background: p.presence === "here" ? GREEN : alpha(theme.onPanel, 0.25) }} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontSize: FONT_SIZE.sectionHeader, fontWeight: FONT_WEIGHT.bold, overflow: "hidden", textOverflow: "ellipsis" }}>
           {p.name}
@@ -114,7 +116,7 @@ export default function Lobby() {
       </div>
       {me && p.id !== view.me && (
         <button onClick={() => setRemoving(p)} aria-label={`Remove ${p.name}`}
-          style={{ background: "transparent", color: `rgba(${theme.inkRgb},0.65)`, fontSize: FONT_SIZE.bodyLg, fontWeight: FONT_WEIGHT.heavy, padding: "2px 4px", lineHeight: 1 }}>✕</button>
+          style={{ background: "transparent", color: alpha(theme.onPanel, MUTED), fontSize: FONT_SIZE.bodyLg, fontWeight: FONT_WEIGHT.heavy, padding: "2px 4px", lineHeight: 1 }}>✕</button>
       )}
     </div>
   )
@@ -129,7 +131,7 @@ export default function Lobby() {
     <>
       <div style={{ paddingTop: barH, paddingBottom: BOTTOM_PAD, background: theme.bg, minHeight: "100dvh", color: theme.ink, overflowX: "hidden" }}>
         {/* Header */}
-        <div style={{ padding: `${SPACE.xl}px ${SIDE}px ${SPACE.lg}px`, background: theme.dark, color: "white" }}>
+        <div style={{ padding: `${SPACE.xl}px ${sideX()} ${SPACE.lg}px`, background: theme.dark, color: theme.onDark }}>
           <div style={{ fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.heavy, opacity: OPACITY.moderate, marginBottom: 4 }}>
             {def.name}{view.isDummy && " · Dummy game"}
           </div>
@@ -137,35 +139,35 @@ export default function Lobby() {
             {codeWords[0]}{codeWords[1] && <><wbr />{codeWords[1]}</>}
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: SPACE.xs, marginTop: SPACE.sm }}>
-            <button onClick={invite} style={{ ...headerButton, background: theme.wl }}>Invite</button>
-            <button onClick={() => setPanel("rules")} style={{ ...headerButton, background: theme.mid }}>How to play</button>
-            {hasSettings && <button onClick={() => setPanel("settings")} style={{ ...headerButton, background: theme.mid }}>⚙ Settings</button>}
+            <button onClick={invite} style={{ ...headerButton, background: theme.wl, color: theme.onWl }}>Invite</button>
+            <button onClick={() => setPanel("rules")} style={{ ...headerButton, background: theme.mid, color: theme.onMid }}>How to play</button>
+            {hasSettings && <button onClick={() => setPanel("settings")} style={{ ...headerButton, background: theme.mid, color: theme.onMid }}>⚙ Settings</button>}
           </div>
         </div>
 
         {view.notice && (
-          <div data-testid="notice" style={{ margin: `${SPACE.lg}px ${SIDE}px 0`, padding: "14px 16px", background: theme.dark, color: "white", fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.bold }}>
+          <div data-testid="notice" style={{ margin: `${SPACE.lg}px ${sideX()} 0`, padding: "14px 16px", background: theme.dark, color: theme.onDark, fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.bold }}>
             {view.notice}
           </div>
         )}
 
         {/* Join */}
         {!me && (
-          <div style={{ padding: `${SPACE.xl}px ${SIDE}px 0` }}>
-            <div style={{ ...STYLE.sectionHeader, color: theme.ink, marginBottom: 12 }}>Join game</div>
+          <div style={{ padding: `${SPACE.xl}px ${sideX()} 0` }}>
+            <div style={{ ...STYLE.sectionHeader, marginBottom: 12 }}>Join game</div>
             {needNames && (
               <>
-                <input value={first} onChange={e => setFirst(e.target.value)} placeholder="First name" maxLength={40} style={inputStyle(theme.ink, theme.input)} />
-                <input value={last} onChange={e => setLast(e.target.value)} placeholder="Last name" maxLength={40} style={inputStyle(theme.ink, theme.input)} />
+                <input value={first} onChange={e => setFirst(e.target.value)} placeholder="First name" maxLength={40} style={inputStyle(theme)} />
+                <input value={last} onChange={e => setLast(e.target.value)} placeholder="Last name" maxLength={40} style={inputStyle(theme)} />
               </>
             )}
-            <input value={name} onChange={e => setName(e.target.value)} placeholder="Display name" maxLength={40} style={{ ...inputStyle(theme.ink, theme.input), marginBottom: 0 }}
+            <input value={name} onChange={e => setName(e.target.value)} placeholder="Display name" maxLength={40} style={{ ...inputStyle(theme), marginBottom: 0 }}
               onKeyDown={e => { if (e.key === "Enter" && canJoin && !teams.length) join(null) }} />
             <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
               {teams.length
                 ? teams.map(t => (
                   <button key={t.key} onClick={() => join(t.key)} disabled={!canJoin}
-                    style={{ background: colorOf(t.key), color: "white", fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.black, padding: 16, flex: 1, minWidth: 0 }}>
+                    style={{ background: colorOf(t.key), color: ON_TEAM, fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.black, padding: 16, flex: 1, minWidth: 0 }}>
                     {joining ? "…" : `Join ${t.label}`}
                   </button>
                 ))
@@ -181,8 +183,8 @@ export default function Lobby() {
         )}
 
         {/* Players */}
-        <div style={{ padding: `${SPACE.xl}px ${SIDE}px 0` }}>
-          <div style={{ ...STYLE.sectionHeader, color: theme.ink, marginBottom: 4 }}>Players</div>
+        <div style={{ padding: `${SPACE.xl}px ${sideX()} 0` }}>
+          <div style={{ ...STYLE.sectionHeader, marginBottom: 4 }}>Players</div>
           <div style={{ fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.bold, opacity: OPACITY.muted, marginBottom: 12 }}>
             {active.length} {active.length === 1 ? "player" : "players"}
           </div>
@@ -190,7 +192,7 @@ export default function Lobby() {
             <div style={{ display: "flex", gap: 8 }}>
               {teams.map(t => (
                 <div key={t.key} style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ background: colorOf(t.key), color: "white", padding: 8, fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.heavy }}>{t.label}</div>
+                  <div style={{ background: colorOf(t.key), color: ON_TEAM, padding: 8, fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.heavy }}>{t.label}</div>
                   <div style={{ display: "flex", flexDirection: "column", gap: GAP.card, marginTop: GAP.card }}>
                     {active.filter(p => p.team === t.key && !exempt.has(p.id)).map(playerRow)}
                   </div>
@@ -214,12 +216,12 @@ export default function Lobby() {
         {/* A game's own lobby step (the Things in Rings Knower) */}
         {LobbySlot && <LobbySlot />}
 
-        <div style={{ padding: `${SPACE.xl}px ${SIDE}px 0`, display: "flex", flexDirection: "column", gap: 8 }}>
+        <div style={{ padding: `${SPACE.xl}px ${sideX()} 0`, display: "flex", flexDirection: "column", gap: 8 }}>
           {/* Your side: a full-width bar in its color, and one switch button */}
           {me && teams.length > 0 && !meExempt && (myTeam
             ? (
               <>
-                <div data-testid="my-team" style={{ background: colorOf(myTeam.key), color: "white", padding: "14px 16px", fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.black }}>
+                <div data-testid="my-team" style={{ background: colorOf(myTeam.key), color: ON_TEAM, padding: "14px 16px", fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.black }}>
                   You're on {myTeam.label}
                 </div>
                 <button onClick={() => act("setTeam", { team: teams.find(t => t.key !== me.team).key }).catch(e => toast(e.message))}
@@ -232,7 +234,7 @@ export default function Lobby() {
               <div style={{ display: "flex", gap: 8 }}>
                 {teams.map(t => (
                   <button key={t.key} onClick={() => act("setTeam", { team: t.key }).catch(e => toast(e.message))}
-                    style={{ background: colorOf(t.key), color: "white", fontSize: FONT_SIZE.note, fontWeight: FONT_WEIGHT.black, padding: 14, flex: 1 }}>
+                    style={{ background: colorOf(t.key), color: ON_TEAM, fontSize: FONT_SIZE.note, fontWeight: FONT_WEIGHT.black, padding: 14, flex: 1 }}>
                     Join {t.label}
                   </button>
                 ))}
@@ -243,7 +245,7 @@ export default function Lobby() {
           </p>
           {me && (
             <button onClick={() => setLeaving(true)}
-              style={{ alignSelf: "flex-start", background: "transparent", color: theme.ink, border: `2px solid rgba(${theme.inkRgb},0.65)`, fontSize: FONT_SIZE.note, fontWeight: FONT_WEIGHT.heavy, padding: "12px 18px" }}>
+              style={{ alignSelf: "flex-start", background: "transparent", color: theme.ink, border: `2px solid ${alpha(theme.ink, MUTED)}`, fontSize: FONT_SIZE.note, fontWeight: FONT_WEIGHT.heavy, padding: "12px 18px" }}>
               Leave game
             </button>
           )}
@@ -263,7 +265,7 @@ export default function Lobby() {
       )}
 
       {panel === "rules" && (
-        <Modal theme={theme} onClose={() => setPanel(null)} title="How to play" zIndex={200} footer={<button onClick={() => setPanel(null)} style={modalStyle.cancel(theme.dark)}>Got it</button>}>
+        <Modal theme={theme} onClose={() => setPanel(null)} title="How to play" zIndex={200} footer={<button onClick={() => setPanel(null)} style={modalStyle.cancel}>Got it</button>}>
           <RulesList gameId={def.id} />
         </Modal>
       )}

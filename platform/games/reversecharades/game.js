@@ -100,10 +100,15 @@ export default {
   title: ["Reverse", "Charades"],
   tagline: "The team gives clues, one person guesses",
   theme: {
-    // Dusty rose with cream buttons (picked 2026-11-01).
-    bg: "#A8565A", ink: "#FFFFFF", inkRgb: "255,255,255",
-    dark: "#7A3A40", mid: "#964C51", wl: "#BE6E6F", panel: "#964C51", input: "#BE6E6F",
-    accent: "#FBDF54", btn: "#F3E3D3", btnText: "#4A1F28", notifBg: "#4A1F28",
+    // Dusty rose with cream buttons (picked 2026-11-01); cream accent (2026-11-15).
+    bg: "#A8565A", ink: "#FFFFFF",
+    status: "#7A3A40", statusInk: "#FFFFFF",
+    dark: "#7A3A40", onDark: "#FFFFFF", mid: "#964C51", onMid: "#FFFFFF",
+    wl: "#AA6263", onWl: "#FFFFFF", panel: "#964C51", onPanel: "#FFFFFF",
+    input: "#AA6263", onInput: "#FFFFFF",
+    accent: "#F3E3D3", onAccent: "#4A1F28", btn: "#F3E3D3", btnText: "#4A1F28",
+    notifBg: "#4A1F28", onNotif: "#FFFFFF",
+    nameInk: "#F3E3D3", nameOnMid: "#F3E3D3",
     good: "#22C55E", skip: "#4A1F28",
   },
   players: { min: 4, max: null },

@@ -16,7 +16,7 @@ A series of multiplayer web games built with Next.js 14 and Supabase. Players co
 
 3. **Before removing or renaming any constant/function/import:** (1) `grep -rn "NAME"` to find every reference; (2) list all references and decide replacement for each; (3) replace all; (4) verify with grep again (should return zero matches); (5) only then remove/rename the definition. Removing a definition before updating all call sites causes runtime errors.
 
-4. **Never navigate above `/Users/jack/Library/CloudStorage/Dropbox-Personal/Claude/Games`.** All file reads, writes, edits, and shell commands must stay within this directory and its subdirectories.
+4. **Never navigate above `/Users/jack/Library/CloudStorage/Dropbox-Personal/Claude - Personal/Games`, except `/Users/jack/Desktop`.** All file reads, writes, edits, and shell commands must stay within this directory and its subdirectories, or within `/Users/jack/Desktop` (allowed read access for screenshots/files the user drops there for review — e.g. UI feedback screenshots).
 
 ---
 
@@ -30,6 +30,7 @@ A series of multiplayer web games built with Next.js 14 and Supabase. Players co
 - Before implementing voting/rounds/teams/roles → "Recurring Mechanics"
 - Before checking database schema → "Supabase Schema Conventions"
 - When you need the games catalog → "Games Catalog"
+- Before running `npm run dev` on any game → "Local Dev Server Ports"
 
 **BUGS.md** — common bugs and fixes:
 - When debugging "stuck on loading" → check diagnostic steps
@@ -129,9 +130,18 @@ If copying `lib/useSubmitNudge.js` to a game, it MUST be committed to git. If Ve
 
 ---
 
+## Projects Directory & Domains
+
+- **Every new project (game or not) gets listed in the projects directory** at https://projects.jackbrannen.com (password-protected). Add it to `ProjectsDirectory/src/projects.js` (`PROJECTS` for non-games, `GAMES` for games), then `npx wrangler deploy` from `ProjectsDirectory/`. Do this as soon as the project has a URL.
+- `jackbrannen.com` DNS lives on **Cloudflare** (account jackbrannen@gmail.com), not Squarespace. Squarespace is only the registrar.
+- New subdomains: a Cloudflare Worker gets one via `routes = [{ pattern = "<name>.jackbrannen.com", custom_domain = true }]` at the top level of its `wrangler.toml` (before any `[section]`), then deploy. A Vercel project gets one via `vercel domains add <name>.jackbrannen.com <project>` plus a CNAME `<name>` → `cname.vercel-dns.com`, **DNS only** (grey cloud) in the Cloudflare dashboard.
+- Keep every Vercel record DNS only; Cloudflare's proxy interferes with Vercel's certificates.
+
+---
+
 ## Development
 
-- Run locally: `npm run dev`
+- Run locally: `npm run dev -- -p <port>` — **use the fixed port for that game, never a bare `npm run dev`.** See DOCS.md → "Local Dev Server Ports" for the full port table and why (random ports wipe the tester's saved username) and for the rule against restarting an already-running dev server mid-iteration.
 - Test with two browser windows/devices
 - When a fix "isn't working": check deployment first (`vercel ls`)
 - Ask if unsure; explain if something seems unwise

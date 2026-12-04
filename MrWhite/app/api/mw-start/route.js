@@ -53,8 +53,10 @@ export async function POST(req) {
 
     async function generatePair() {
       const message = await client.messages.create({
-        model: "claude-haiku-4-5-20251001",
+        model: "claude-haiku-5-5",
         max_tokens: 100,
+        // Haiku 5.5 thinks by default, which would spend the 100 tokens before answering.
+        thinking: { type: "disabled" },
         system: `You are a word pair generator for a social deduction party game called Mr. White.
 
 Your job is to return exactly one word pair: a CORRECT word (given to most players) and an IMPOSTOR word (given to one player, "Mr. White," who doesn't know—at least not at first—that their word is different).
@@ -105,7 +107,7 @@ Return ONLY a JSON object in this exact format, with no preamble or explanation:
         messages: [{ role: "user", content: `Generate a word pair. Theme: ${theme}.${exclusionNote}` }],
       })
 
-      const raw = message.content[0].text
+      const raw = message.content.find(b => b.type === "text")?.text ?? ""
       const jsonMatch = raw.match(/\{[\s\S]*?\}/)
       if (!jsonMatch) throw new Error("no JSON object in AI response")
       const pair = JSON.parse(jsonMatch[0])
@@ -135,7 +137,10 @@ Return ONLY a JSON object in this exact format, with no preamble or explanation:
 
     const mrWhite = players[Math.floor(Math.random() * players.length)]
 
-    const { error: updateError } = await supabase
+    // Only deal if the game is still in the lobby. Two phones can tap Start at
+    // once; without this check the slower request overwrote the first pair after
+    // some phones had already loaded their word, so players held different words.
+    const { data: dealt, error: updateError } = await supabase
       .from("mrwhite_games")
       .update({
         phase: "statements",
@@ -146,8 +151,11 @@ Return ONLY a JSON object in this exact format, with no preamble or explanation:
         ready_player_ids: [],
       })
       .eq("code", code)
+      .eq("phase", "lobby")
+      .select("code")
 
     if (updateError) throw updateError
+    if (!dealt?.length) return Response.json({ ok: true })
 
     await supabase.rpc("mw_record_used_words", { p_words: [pair.correct, pair.impostor] })
 

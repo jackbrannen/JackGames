@@ -51,7 +51,7 @@ export default function Answering() {
                   placeholder={shrugs[i] ? "Shrugging…" : `Answer starting with ${p.letter}…`} maxLength={60} disabled={shrugs[i]} />
                 {/* Shrug sits under its box, not at the right edge */}
                 <button aria-label="No idea, shrug" aria-pressed={shrugs[i]} onClick={() => setShrugs(s => s.map((x, j) => (j === i ? !x : x)))}
-                  style={{ marginTop: 6, padding: "8px 12px", background: shrugs[i] ? theme.btn : theme.input, color: shrugs[i] ? theme.btnText : theme.ink, fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.heavy }}>
+                  style={{ marginTop: 6, padding: "8px 12px", background: shrugs[i] ? theme.btn : theme.input, color: shrugs[i] ? theme.btnText : theme.onInput, fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.heavy }}>
                   {SHRUG} {shrugs[i] ? "Shrugging" : "No idea"}
                 </button>
               </div>

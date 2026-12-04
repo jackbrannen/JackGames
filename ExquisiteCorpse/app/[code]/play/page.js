@@ -883,21 +883,25 @@ export default function Play({ params }) {
     }
   }
 
+  // Throw on a failed call so the footer button resets and the presenter can tap
+  // again; ignoring the error left the button on "Loading…" with nothing changed.
   async function handleAdvanceReveal() {
-    await supabase.rpc("ec_advance_reveal", {
+    const { error } = await supabase.rpc("ec_advance_reveal", {
       p_code: code,
       p_new_reveal_step: currentRevealStep + 1,
       p_new_reveal_chain: currentRevealChain,
     })
+    if (error) throw error
     await loadGameOnly()
   }
 
   async function handleNextChain() {
-    await supabase.rpc("ec_advance_reveal", {
+    const { error } = await supabase.rpc("ec_advance_reveal", {
       p_code: code,
       p_new_reveal_step: -1,
       p_new_reveal_chain: currentRevealChain + 1,
     })
+    if (error) throw error
     await loadGameOnly()
   }
 
@@ -1001,10 +1005,11 @@ export default function Play({ params }) {
     return (
       <>
       <div style={{ minHeight: "100dvh", background: BG, color: "white", paddingBottom: amPresenter ? FOOTER_H + 80 : FOOTER_H }}>
-        {/* Header — identical for everyone */}
-        <div style={{ padding: "28px 24px 20px", background: "#102540" }}>
-          <div style={{ fontSize: 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.18em", opacity: 0.45, marginBottom: 4 }}>
-            CHAIN {currentRevealChain + 1} OF {revealOrder.length}
+        {/* Header — identical for everyone. Sticky so a tall chain never scrolls
+            away which chain this is. */}
+        <div style={{ padding: "20px 24px 16px", background: "#102540", position: "sticky", top: 0, zIndex: 5 }}>
+          <div style={{ fontSize: 13, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.08em", opacity: 0.7, marginBottom: 4 }}>
+            Chain {currentRevealChain + 1} of {revealOrder.length}
           </div>
           <div style={{ fontSize: 22, fontWeight: 900 }}>{currentPresenterPlayer?.name}'s chain</div>
         </div>
@@ -1012,22 +1017,17 @@ export default function Play({ params }) {
         {/* Chain view — grows in real time as presenter taps Reveal */}
         <div style={{ padding: "16px 24px" }}>
           {visibleDrawings.length === 0 ? (
-            <p style={{ fontSize: 16, opacity: 0.5, fontWeight: 600, textAlign: "center", paddingTop: 40 }}>
+            <p style={{ fontSize: 17, opacity: 0.75, fontWeight: 600, paddingTop: 24 }}>
               {amPresenter
                 ? "Tap Reveal to show the first layer."
-                : `Waiting for ${currentPresenterPlayer?.name} to start…`}
+                : `${currentPresenterPlayer?.name} will reveal it one layer at a time.`}
             </p>
           ) : (
             <>
               <StitchedChain drawings={visibleDrawings} players={players} onLastImageLoad={scrollRevealIntoView} />
               {allStepsRevealed && (
-                <p style={{ fontSize: 15, opacity: 0.6, fontWeight: 600, textAlign: "center", marginTop: 20 }}>
+                <p style={{ fontSize: 17, opacity: 0.75, fontWeight: 700, textAlign: "center", marginTop: 20 }}>
                   That's the full exquisite corpse!
-                </p>
-              )}
-              {!allStepsRevealed && !amPresenter && (
-                <p style={{ fontSize: 14, opacity: 0.4, fontWeight: 600, textAlign: "center", marginTop: 16 }}>
-                  Waiting for {currentPresenterPlayer?.name}…
                 </p>
               )}
             </>
@@ -1040,8 +1040,17 @@ export default function Play({ params }) {
           amPresenter
             ? (!allStepsRevealed
                 ? <FooterButton key={`reveal-${currentRevealStep}`} onClick={handleAdvanceReveal} bg={YELLOW} textColor="#000">Reveal</FooterButton>
-                : <FooterButton key={`next-chain-${currentRevealChain}`} onClick={handleNextChain} bg={YELLOW} textColor="#000">{isLastChain ? "Finish →" : "Next chain →"}</FooterButton>)
-            : null
+                : <FooterButton key={`next-chain-${currentRevealChain}`} onClick={handleNextChain} bg={YELLOW} textColor="#000">{isLastChain ? "Finish" : "Next chain"}</FooterButton>)
+            : (
+              // Everyone else gets a status line, never an empty footer.
+              <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 15, fontWeight: 700, color: "rgba(255,255,255,0.75)", padding: "0 16px", textAlign: "center" }}>
+                {currentRevealStep < 0
+                  ? `Waiting for ${currentPresenterPlayer?.name ?? "the presenter"} to start…`
+                  : allStepsRevealed
+                    ? `Waiting for ${currentPresenterPlayer?.name ?? "the presenter"} to go on…`
+                    : `${currentPresenterPlayer?.name ?? "The presenter"} is revealing…`}
+              </div>
+            )
         )}
       </>
     )
@@ -1167,7 +1176,7 @@ function StitchedChain({ drawings, players, onLastImageLoad }) {
             <div style={{
               position: "absolute", bottom: 6, right: 8,
               background: "rgba(0,0,0,0.5)", color: "rgba(255,255,255,0.85)",
-              fontSize: 12, fontWeight: 700, padding: "3px 8px", borderRadius: 4,
+              fontSize: 13, fontWeight: 700, padding: "3px 8px", borderRadius: 4,
             }}>
               {author?.name ?? "?"} added this
             </div>

@@ -86,7 +86,7 @@ export default function Writing() {
       </div>
       <div style={{ display: "flex", justifyContent: "center", margin: "4px 0 12px" }}>
         <button data-testid="turn-board" onClick={() => setBoardRot(r => r + 1)}
-          style={{ background: theme.dark, color: "#FFFFFF", fontSize: FONT_SIZE.bodyLg, fontWeight: FONT_WEIGHT.heavy, padding: "10px 22px" }}>↻ Turn board</button>
+          style={{ background: theme.dark, color: theme.onDark, fontSize: FONT_SIZE.bodyLg, fontWeight: FONT_WEIGHT.heavy, padding: "10px 22px" }}>↻ Turn board</button>
       </div>
       {clash && <Note>"{clash.trim()}" is one of your keywords. Pick a different clue.</Note>}
     </Page>

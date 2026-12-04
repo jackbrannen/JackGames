@@ -15,7 +15,7 @@ export default function EndExtra() {
           <RecapCard key={i} label={<><Dim>Question {i + 1} · by </Dim><Strong>{nameOf(r.question.author)}</Strong></>}>
             <RecapBox big text={r.question.text} />
             {[...r.groups].sort((a, b) => b.votes - a.votes).map(gr => (
-              <RecapBox key={gr.id} bg={gr.votes === top ? theme.accent : theme.bg} ink={gr.votes === top ? theme.btnText : undefined} text={gr.text}
+              <RecapBox key={gr.id} bg={gr.votes === top ? theme.accent : theme.bg} ink={gr.votes === top ? theme.onAccent : undefined} text={gr.text}
                 sub={<><Dim>by </Dim><Names ids={gr.authors} nameOf={nameOf} /><Dim> · </Dim>
                   {gr.voters.length ? <><Dim>picked by </Dim><Names ids={gr.voters} nameOf={nameOf} /></> : <Dim>no picks</Dim>}</>} />
             ))}

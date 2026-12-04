@@ -267,14 +267,17 @@ export default function LobbyPage({ params }) {
           <div style={{ ...STYLE.eyebrow, opacity: 0.6, marginBottom: 4 }}>
             Join code
           </div>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <div style={{ fontSize: 40, fontWeight: FONT_WEIGHT.black, lineHeight: 1, letterSpacing: "-0.02em" }}>
-              <span style={{ opacity: 0.5 }}>{w1}</span>
+          <div style={{ display: "flex", alignItems: "center", gap: SPACE.md }}>
+            {/* Codes run up to 16 letters (SAPPHIREMOUNTAIN): shrink on narrow phones and
+                allow a break between the two words, or the lobby grew wider than the
+                screen and pushed Invite and Join out of reach. */}
+            <div style={{ flex: 1, minWidth: 0, fontSize: "clamp(28px, 9vw, 40px)", fontWeight: FONT_WEIGHT.black, lineHeight: 1, letterSpacing: "-0.02em", overflowWrap: "anywhere" }}>
+              <span style={{ opacity: 0.5 }}>{w1}</span><wbr />
               <span>{w2}</span>
             </div>
             <button
               onClick={onInvite}
-              style={{ background: YELLOW, color: "white", fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.heavy, padding: "10px 16px" }}
+              style={{ flexShrink: 0, background: YELLOW, color: "white", fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.heavy, padding: "10px 16px" }}
             >
               Invite
             </button>

@@ -373,13 +373,14 @@ export default function Play({ params }) {
         </div>
 
         <div style={{ padding: "32px 24px", flex: 1 }}>
-          <div style={{ display: "flex", flexDirection: "column", gap: GAP.card }}>
+          {/* One grid so every name cell shares the width of the longest name. */}
+          <div style={{ display: "grid", gridTemplateColumns: "fit-content(50%) 1fr", rowGap: GAP.card }}>
             {players.map(p => {
               const isMrWhite = p.id === revealData.mrWhiteId
               return (
-                <div key={p.id} style={{ display: "flex" }}>
+                <div key={p.id} style={{ display: "contents" }}>
                   <div style={{
-                    padding: "16px 18px", minWidth: 130, flexShrink: 0,
+                    padding: "16px 18px", minWidth: 130,
                     background: isMrWhite ? YELLOW : DARK, color: isMrWhite ? "#000" : "white",
                     fontSize: 15, fontWeight: 900,
                     display: "flex", alignItems: "center",

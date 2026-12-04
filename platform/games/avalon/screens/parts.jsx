@@ -33,8 +33,8 @@ export function QuestTrack({ hide = false }) {
             <div data-testid="quest" data-result={result ?? ""} style={{
               width: "100%", aspectRatio: "1", borderRadius: "50%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
               background: result === "success" ? GOOD : result === "fail" ? EVIL : theme.mid,
-              border: `2px solid ${current ? theme.accent : "transparent"}`,
-              color: result ? "#FFFFFF" : current ? theme.accent : theme.ink,
+              border: `2px solid ${current ? theme.nameOnMid : "transparent"}`,
+              color: result ? "#FFFFFF" : current ? theme.nameOnMid : theme.onMid,
               animation: result && q === g.results.length && view.game.phase === "result" ? "avPop 0.45s ease" : "none",
             }}>
               <span style={{ fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.black, lineHeight: 1 }}>{size}</span>
@@ -89,7 +89,7 @@ export function Portrait({ card, name, line, style }) {
 export function FlipCard({ delay = 0, children }) {
   const { theme } = useRoomCtx()
   return (
-    <div style={{ position: "relative", transformStyle: "preserve-3d", animation: `avFlip 0.52s ease ${delay}s both` }}>
+    <div style={{ position: "relative", transformStyle: "preserve-3d", animation: `avFlip 0.32s ease ${delay}s both` }}>
       <div style={{ backfaceVisibility: "hidden" }}>{children}</div>
       <div style={{ position: "absolute", inset: 0, backfaceVisibility: "hidden", transform: "rotateY(180deg)", background: theme.cardBack, display: "flex", alignItems: "center", justifyContent: "center" }}>
         <span style={{ fontSize: FONT_SIZE.big, fontWeight: FONT_WEIGHT.black, opacity: OPACITY.muted }}>?</span>
@@ -160,9 +160,9 @@ export function Players({ ids, picked, onTap, max }) {
         const full = picked && !on && picked.length >= max
         return (
           <button key={id} data-testid="player" disabled={!onTap || full} onClick={onTap ? () => onTap(id) : undefined} aria-pressed={picked ? on : undefined}
-            style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", textAlign: "left", padding: "14px 16px", background: on ? theme.accent : theme.panel, color: on ? "#000000" : theme.ink, cursor: onTap ? "pointer" : "default" }}>
+            style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", textAlign: "left", padding: "14px 16px", background: on ? theme.accent : theme.panel, color: on ? theme.onAccent : theme.onPanel, cursor: onTap ? "pointer" : "default" }}>
             {picked && (
-              <span aria-hidden="true" style={{ width: 22, height: 22, borderRadius: "50%", flexShrink: 0, border: on ? "none" : `2px solid ${theme.ink}`, background: on ? "#000000" : "transparent", color: theme.accent, display: "flex", alignItems: "center", justifyContent: "center", fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.black }}>{on ? "✓" : ""}</span>
+              <span aria-hidden="true" style={{ width: 22, height: 22, borderRadius: "50%", flexShrink: 0, border: on ? "none" : `2px solid ${theme.onPanel}`, background: on ? theme.onAccent : "transparent", color: theme.accent, display: "flex", alignItems: "center", justifyContent: "center", fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.black }}>{on ? "✓" : ""}</span>
             )}
             <span style={{ flex: 1, minWidth: 0, fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.bold, overflowWrap: "anywhere" }}>
               {nameOf(id)}

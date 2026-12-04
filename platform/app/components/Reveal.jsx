@@ -6,9 +6,11 @@
 import { useEffect, useMemo, useState } from "react"
 import { useRoomCtx } from "../room/RoomContext.js"
 
-export const FLIP_MS = 520
+// Sped up about 40% on 2026-11-13 (Jack: reveals felt slow); each game's
+// own step was cut by the same share, keeping its rhythm.
+export const FLIP_MS = 320
 
-export function useReveal(count, { step = 1100, lead = 600, at } = {}) {
+export function useReveal(count, { step = 650, lead = 350, at } = {}) {
   const { view, serverNow } = useRoomCtx()
   const start = at ?? view.phaseAt ?? 0
   const [, tick] = useState(0)

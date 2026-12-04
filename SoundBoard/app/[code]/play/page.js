@@ -301,9 +301,12 @@ export default function Play({ params }) {
     }
   }, [game?.round_number])
 
-  // Countdown / Sounds! timer tick
+  // Countdown / Sounds! timer tick. Stops entirely once idle-gated — same
+  // as the main realtime connection — so an AFK tab can't keep silently
+  // auto-advancing the round in the background while the "Still there?"
+  // modal is up.
   useEffect(() => {
-    if (!game || (game.phase !== "countdown" && game.phase !== "sounds")) { setMsLeft(0); return }
+    if (!game || (game.phase !== "countdown" && game.phase !== "sounds") || isIdle) { setMsLeft(0); return }
     function tick() {
       const target = new Date(game.phase_deadline_at).getTime()
       const left = Math.max(0, target - Date.now())
@@ -330,7 +333,7 @@ export default function Play({ params }) {
     tick()
     const iv = setInterval(tick, 100)
     return () => clearInterval(iv)
-  }, [game?.phase, game?.phase_deadline_at, game?.round_number])
+  }, [game?.phase, game?.phase_deadline_at, game?.round_number, isIdle])
 
   // Dummy games: auto-fill (but don't auto-submit) word fields so testing
   // solo doesn't require typing 5-15+ words by hand.

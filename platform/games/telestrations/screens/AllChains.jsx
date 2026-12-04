@@ -34,7 +34,7 @@ export default function AllChains() {
           const first = c.steps[0]
           const pic = c.steps.find(s => s.type === "drawing")
           return (
-            <button key={c.owner} data-testid="chain-thumb" onClick={() => setOpen(c.owner)} style={{ background: theme.panel, color: theme.ink, padding: 8, textAlign: "left", minWidth: 0 }}>
+            <button key={c.owner} data-testid="chain-thumb" onClick={() => setOpen(c.owner)} style={{ background: theme.panel, color: theme.onPanel, padding: 8, textAlign: "left", minWidth: 0 }}>
               {pic && <img src={imageUrl(view.code, pic.image)} alt="" style={{ width: "100%", aspectRatio: "1", display: "block", background: "#FFFFFF" }} />}
               <div style={{ fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.bold, marginTop: 6, overflowWrap: "anywhere" }}>{first?.type === "text" ? `“${first.text}”` : `${nameOf(c.owner)}'s telestration`}</div>
             </button>

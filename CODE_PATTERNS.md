@@ -28,6 +28,20 @@ input::placeholder, textarea::placeholder { color: rgba(255,255,255,0.6); opacit
 
 ---
 
+## Non-Button Children Inside `<Footer>`
+
+`<Footer>` lays its children out as a flex row, and `FooterButton` fills that row because it's `display:block, width:100%, height:100%`. Any OTHER element placed as a `<Footer>` child — a static status message, a "waiting for everyone" line, a "X / Y ready…" count — does **not** get that sizing for free and will render as a narrow, wrong-width blob sitting in the corner instead of spanning the bar, unless it explicitly opts in:
+
+```jsx
+<div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 700, color: "rgba(255,255,255,0.65)" }}>
+  {readyCount} / {total} ready…
+</div>
+```
+
+`flex: 1` is the load-bearing part — it's what makes the div claim the same space a sibling `FooterButton` would. Without it you get a visually broken footer that still "works" functionally, which makes it easy to miss in a quick check. This came up once already: a hand-rolled `<div>` for a footer status line (Typecast, 2026-08-27) omitted `flex: 1` and didn't stretch, even though a matching pattern already existed elsewhere in the codebase (FirstToWorst's ready-count line) that could have been copied directly. **Before writing a one-off element for a footer slot, grep the other games for an existing instance of the same UI state first** (e.g. `grep -rn "ready…" */app/\[code\]/play/page.js`) rather than hand-rolling it from scratch.
+
+---
+
 ## Player List — Two-Column Card Layout
 
 ```jsx

@@ -13,6 +13,7 @@ import { useReveal, RevealCard } from "../../../app/components/Reveal.jsx"
 import { teamColor } from "../../../app/components/teams.js"
 import { FONT_SIZE, FONT_WEIGHT, OPACITY, SIDE, fitFont } from "../../../app/components/styles.js"
 import { SIDES, SIDE_NAME, ROUNDS, DIGITS, interceptOn } from "../game.js"
+import { alpha } from "../../../app/theme.js"
 
 const otherSide = t => (t === "boys" ? "girls" : "boys")
 
@@ -39,7 +40,7 @@ export function Tokens({ hold }) {
       {open && (
         <>
           <button aria-label="Close" onClick={() => setOpen(false)} style={{ position: "fixed", inset: 0, background: "transparent", zIndex: 1 }} />
-          <div data-testid="tokens-key" onClick={() => setOpen(false)} style={{ position: "absolute", top: "calc(100% + 10px)", right: 0, width: 250, zIndex: 2, background: theme.panel, color: theme.ink, padding: "12px 14px", boxShadow: "0 4px 18px rgba(0,0,0,0.35)", textTransform: "none", letterSpacing: 0, textAlign: "left" }}>
+          <div data-testid="tokens-key" onClick={() => setOpen(false)} style={{ position: "absolute", top: "calc(100% + 10px)", right: 0, width: 250, zIndex: 2, background: theme.panel, color: theme.onPanel, padding: "12px 14px", boxShadow: "0 4px 18px rgba(0,0,0,0.35)", textTransform: "none", letterSpacing: 0, textAlign: "left" }}>
             <div style={{ fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.bold, lineHeight: 1.45, marginBottom: 6 }}><b>✓ Interceptions</b>: cracked the other side's code.</div>
             <div style={{ fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.bold, lineHeight: 1.45, marginBottom: 6 }}><b>✕ Miscommunications</b>: failed to decode your own.</div>
             <div style={{ fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.semibold, lineHeight: 1.45 }}>Two of either decides the game.</div>
@@ -50,7 +51,7 @@ export function Tokens({ hold }) {
   )
 }
 
-export const Digit = ({ d, bg, ink = "#000000" }) => (
+export const Digit = ({ d, bg, ink }) => (
   <div style={{ width: 52, height: 52, flexShrink: 0, background: bg, color: ink, display: "flex", alignItems: "center", justifyContent: "center", fontSize: FONT_SIZE.headingLg, fontWeight: FONT_WEIGHT.black }}>{d}</div>
 )
 
@@ -65,7 +66,7 @@ function Keywords({ team, highlight = [] }) {
         {words.map((w, i) => {
           const on = highlight.includes(i + 1)
           return (
-            <div key={i} style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 10px", minWidth: 0, background: on ? theme.accent : theme.input, color: on ? "#000000" : theme.ink }}>
+            <div key={i} style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 10px", minWidth: 0, background: on ? theme.accent : theme.input, color: on ? theme.onAccent : theme.onInput }}>
               <span style={{ width: 22, height: 22, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: teamColor(def, theme, team), color: "#FFFFFF", fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.black }}>{i + 1}</span>
               <span style={{ flex: 1, minWidth: 0, containerType: "inline-size" }}>
                 <span style={{ display: "block", fontSize: fitFont(w, FONT_SIZE.small), fontWeight: FONT_WEIGHT.heavy, textTransform: "uppercase", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "clip" }}>{w}</span>
@@ -91,11 +92,11 @@ export function ClueSheet({ team, columns = 4 }) {
       <Section>{SIDE_NAME[team]}' clues so far</Section>
       <div style={{ display: "grid", gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, gap: 4 }}>
         {cols.map((list, i) => (
-          <div key={i} style={{ background: theme.panel, minWidth: 0 }}>
+          <div key={i} style={{ background: theme.panel, color: theme.onPanel, minWidth: 0 }}>
             <div style={{ background: teamColor(def, theme, team), color: "#FFFFFF", padding: "6px 8px", fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.black, overflowWrap: "break-word", hyphens: "auto" }}>
               {words ? <>{i + 1}<br />{words[i]}</> : i + 1}
             </div>
-            {list.map((c, k) => <div key={k} style={{ padding: "6px 8px", fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.semibold, overflowWrap: "anywhere", borderTop: k ? `2px solid rgba(${theme.inkRgb},0.3)` : "none" }}>{c}</div>)}
+            {list.map((c, k) => <div key={k} style={{ padding: "6px 8px", fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.semibold, overflowWrap: "anywhere", borderTop: k ? `2px solid ${alpha(theme.onPanel, 0.3)}` : "none" }}>{c}</div>)}
           </div>
         ))}
       </div>
@@ -111,7 +112,7 @@ function ClueForm({ clues, setClues }) {
       <Label>Your code</Label>
       {[0, 1, 2].map(i => (
         <div key={i} style={{ display: "flex", marginBottom: 8 }}>
-          <Digit d={code[i]} bg={theme.accent} />
+          <Digit d={code[i]} bg={theme.accent} ink={theme.onAccent} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <TextEntry value={clues[i]} onChange={v => setClues(c => c.map((x, j) => (j === i ? v : x)))} placeholder={`Clue for ${code[i]}`} maxLength={40} />
           </div>
@@ -158,7 +159,7 @@ function Reveal({ reveal }) {
   return (
     <div style={{ marginBottom: 8 }}>
       <Label>The code was</Label>
-      <div data-testid="code" style={{ display: "flex", gap: 8, marginBottom: 16 }}>{o.code.map((d, i) => <RevealCard key={i} reveal={reveal} i={i}><Digit d={d} bg={theme.accent} /></RevealCard>)}</div>
+      <div data-testid="code" style={{ display: "flex", gap: 8, marginBottom: 16 }}>{o.code.map((d, i) => <RevealCard key={i} reveal={reveal} i={i}><Digit d={d} bg={theme.accent} ink={theme.onAccent} /></RevealCard>)}</div>
       <RevealCard reveal={reveal} i={3} back="transparent">
         {o.timedOut
           ? line(false, `Time ran out. ${team} miscommunicated. +1 Miscommunication`, "decode-line")
@@ -188,7 +189,7 @@ export default function Play() {
   useDummyClues(setClues, g.phase === "clue" && amEncryptor)
   const color = teamColor(def, theme, g.turnTeam)
   const side = SIDE_NAME[g.turnTeam]
-  const reveal = useReveal(g.phase === "reveal" ? revealSteps(g) : 0, { step: 900 })
+  const reveal = useReveal(g.phase === "reveal" ? revealSteps(g) : 0, { step: 550 })
 
   let what
   if (g.phase === "clue") what = amEncryptor ? "You're the Encryptor" : `${nameOf(g.encryptor)} is writing clues`

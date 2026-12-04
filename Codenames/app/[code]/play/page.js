@@ -641,6 +641,7 @@ export default function Play({ params }) {
       <div style={{ minHeight: "100dvh", background: "#1A1008", color: "white", display: "flex", flexDirection: "column" }}>
         <EndGame
           players={[]}
+          result={game.winning_team ? `${teamLabel(game.winning_team)} wins!` : undefined}
           onPlayAgain={playAgain}
           bottomPad={BOTTOM_PAD}
           colors={{ yellow: TAN, wl: "#2E1E0F" }}

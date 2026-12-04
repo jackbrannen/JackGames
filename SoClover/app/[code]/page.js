@@ -64,7 +64,7 @@ export default function LobbyPage({ params }) {
   const [gamePhase, setGamePhase] = useState("lobby")
   const [players, setPlayers] = useState([])
   const [myPlayerId, setMyPlayerId] = useState(null)
-  const isIdle = useIdleGate()
+  const isIdle = useIdleGate(3 * 60 * 1000)
   const [savedProfile, setSavedProfile] = useState(null)
   const [firstName, setFirstName] = useState("")
   const [lastName, setLastName] = useState("")
@@ -74,6 +74,7 @@ export default function LobbyPage({ params }) {
   const [starting, setStarting] = useState(false)
   const [confirmingStart, setConfirmingStart] = useState(false)
   const [replayOf, setReplayOf] = useState(null)
+  const [draftTimerSeconds, setDraftTimerSeconds] = useState(0)
 
   const me = players.find(p => p.id === myPlayerId)
 
@@ -89,7 +90,7 @@ export default function LobbyPage({ params }) {
   async function loadGame() {
     const { data, error } = await supabase
       .from("soclover_games")
-      .select("code,phase,replay_of,replay_code")
+      .select("code,phase,timer_seconds,replay_of,replay_code")
       .eq("code", code)
       .single()
     if (error || !data) { setGameExists(false); return }
@@ -97,6 +98,11 @@ export default function LobbyPage({ params }) {
     setGameExists(true)
     setGamePhase(data.phase)
     setReplayOf(data.replay_of ?? null)
+    setDraftTimerSeconds(data.timer_seconds || 0)
+  }
+
+  async function saveTimerSetting() {
+    await supabase.from("soclover_games").update({ timer_seconds: draftTimerSeconds }).eq("code", code)
   }
 
   async function loadState() {
@@ -251,6 +257,29 @@ export default function LobbyPage({ params }) {
           myPlayerId={myPlayerId}
           onInvite={onInvite}
           howToPlayContent={instructions}
+          settingsContent={closeModal => (
+            <div>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 0" }}>
+                <span style={{ fontSize: 16, fontWeight: 700, color: "white" }}>Clue-writing timer</span>
+                <select
+                  value={String(draftTimerSeconds)}
+                  onChange={e => setDraftTimerSeconds(Number(e.target.value))}
+                  style={{ background: "rgba(255,255,255,0.15)", color: "white", fontSize: 15, fontWeight: 700, padding: "8px 10px", border: "none" }}
+                >
+                  <option value="0">Off</option>
+                  {[60, 90, 120, 180, 240, 300].map(s => (
+                    <option key={s} value={String(s)}>{s < 60 ? `${s}s` : `${s / 60} min`}</option>
+                  ))}
+                </select>
+              </div>
+              <button
+                onClick={async () => { await saveTimerSetting(); closeModal() }}
+                style={{ background: GOLD, color: "#000", fontSize: 16, fontWeight: 900, padding: "14px 20px", width: "100%", marginTop: 16 }}
+              >
+                Save
+              </button>
+            </div>
+          )}
           codeDisplay={
             <>
               <span style={{ color: GOLD }}>{w1}</span>

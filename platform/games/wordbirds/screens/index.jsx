@@ -17,9 +17,9 @@ function ScorePanel() {
       {[["boys", "Boys", BOYS], ["girls", "Girls", GIRLS]].map(([team, label, color]) => (
         <div key={team} style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <span style={{ width: 64, color, fontWeight: FONT_WEIGHT.heavy, fontSize: FONT_SIZE.body }}>{label}</span>
-          <button onClick={() => adjust(team, -1)} aria-label={`${label} minus one`} style={{ width: 40, height: 40, background: theme.dark, color: "white", fontSize: FONT_SIZE.heading, fontWeight: FONT_WEIGHT.black }}>−</button>
-          <div style={{ fontSize: FONT_SIZE.heading, fontWeight: FONT_WEIGHT.black, color: "white", minWidth: 28, textAlign: "center" }}>{scores[team]}</div>
-          <button onClick={() => adjust(team, 1)} aria-label={`${label} plus one`} style={{ width: 40, height: 40, background: theme.dark, color: "white", fontSize: FONT_SIZE.heading, fontWeight: FONT_WEIGHT.black }}>+</button>
+          <button onClick={() => adjust(team, -1)} aria-label={`${label} minus one`} style={{ width: 40, height: 40, background: theme.dark, color: theme.onDark, fontSize: FONT_SIZE.heading, fontWeight: FONT_WEIGHT.black }}>−</button>
+          <div style={{ fontSize: FONT_SIZE.heading, fontWeight: FONT_WEIGHT.black, color: theme.onMid, minWidth: 28, textAlign: "center" }}>{scores[team]}</div>
+          <button onClick={() => adjust(team, 1)} aria-label={`${label} plus one`} style={{ width: 40, height: 40, background: theme.dark, color: theme.onDark, fontSize: FONT_SIZE.heading, fontWeight: FONT_WEIGHT.black }}>+</button>
         </div>
       ))}
     </div>

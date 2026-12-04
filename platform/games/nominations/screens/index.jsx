@@ -19,7 +19,7 @@ function RoundByRound() {
         const right = Object.keys(r.votes).filter(id => r.votes[id] === r.bluffer)
         const wrong = Object.keys(r.votes).filter(id => r.votes[id] !== r.bluffer)
         return (
-          <div key={i} style={{ background: theme.panel, color: theme.ink, padding: 16, marginBottom: 12 }}>
+          <div key={i} style={{ background: theme.panel, color: theme.onPanel, padding: 16, marginBottom: 12 }}>
             <div style={{ fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.heavy, opacity: OPACITY.moderate, marginBottom: 10 }}>Round {i + 1}</div>
             <div style={{ background: theme.btn, color: theme.btnText, padding: "10px 14px", marginBottom: 4, fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.heavy }}>{r.text}</div>
             <div style={{ fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.bold, opacity: OPACITY.moderate, marginBottom: 12 }}>Written by <Nm>{nameOf(r.author)}</Nm></div>

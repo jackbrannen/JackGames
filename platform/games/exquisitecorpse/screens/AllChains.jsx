@@ -30,7 +30,7 @@ export default function AllChains() {
       <Section>All drawings</Section>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
         {chains.map(c => (
-          <button key={c.owner} data-testid="chain-thumb" onClick={() => setOpen(c.owner)} style={{ background: theme.panel, color: theme.ink, padding: 8, textAlign: "left", minWidth: 0 }}>
+          <button key={c.owner} data-testid="chain-thumb" onClick={() => setOpen(c.owner)} style={{ background: theme.panel, color: theme.onPanel, padding: 8, textAlign: "left", minWidth: 0 }}>
             <div style={{ maxHeight: 220, overflow: "hidden" }}><Stitched layers={c.layers} labels={false} /></div>
             <div style={{ fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.bold, marginTop: 6 }}>{nameOf(c.owner)}'s drawing</div>
           </button>

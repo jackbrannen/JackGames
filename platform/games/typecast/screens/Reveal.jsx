@@ -13,7 +13,7 @@ export default function Reveal() {
   const nameFor = useNameFor()
   const g = view.game
   // Two beats a name: the word, then whether the group matched it.
-  const reveal = useReveal(g.slots.length * 2, { step: 800 })
+  const reveal = useReveal(g.slots.length * 2, { step: 250, lead: 200 })
   const ready = view.gate?.readyIds.includes(view.me)
   const last = g.gi + 1 >= g.total
   const footer = !view.me ? null : ready

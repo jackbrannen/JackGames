@@ -105,9 +105,14 @@ export default {
   tagline: "Who does it fit best?",
   theme: {
     // Red carpet: crimson with gold buttons (picked 2026-11-01).
-    bg: "#B3263A", ink: "#FFFFFF", inkRgb: "255,255,255",
-    dark: "#6E1322", mid: "#84182A", wl: "#C23A4D", panel: "#9C1F31", input: "#9C1F31",
-    accent: "#F2C14E", btn: "#F2C14E", btnText: "#2A1E05", notifBg: "#4A0D17",
+    bg: "#B3263A", ink: "#FFFFFF",
+    status: "#6E1322", statusInk: "#FFFFFF",
+    dark: "#6E1322", onDark: "#FFFFFF", mid: "#84182A", onMid: "#FFFFFF",
+    wl: "#C23A4D", onWl: "#FFFFFF", panel: "#9C1F31", onPanel: "#FFFFFF",
+    input: "#9C1F31", onInput: "#FFFFFF",
+    accent: "#F2C14E", onAccent: "#000000", btn: "#F2C14E", btnText: "#2A1E05",
+    notifBg: "#4A0D17", onNotif: "#FFFFFF",
+    nameInk: "#F2C14E", nameOnMid: "#F2C14E",
   },
   players: { min: 6, max: null },
   teams: "none",

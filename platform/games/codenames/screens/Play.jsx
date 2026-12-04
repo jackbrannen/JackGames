@@ -34,12 +34,12 @@ function ClueForm({ draft, setDraft, number, setNumber, color }) {
           <TextEntry value={draft} onChange={v => setDraft(v.replace(/[^a-zA-Z\s]/g, ""))} placeholder="Your clue" maxLength={30} label="Your clue" />
         </div>
         <button onClick={() => setRules(true)} aria-label="What clues are allowed?"
-          style={{ width: 52, flexShrink: 0, background: theme.panel, color: theme.ink, fontSize: FONT_SIZE.heading, fontWeight: FONT_WEIGHT.black }}>?</button>
+          style={{ width: 52, flexShrink: 0, background: theme.panel, color: theme.onPanel, fontSize: FONT_SIZE.heading, fontWeight: FONT_WEIGHT.black }}>?</button>
       </div>
       <div style={{ display: "flex", gap: 4 }}>
         {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => (
           <button key={n} onClick={() => setNumber(n)} aria-pressed={number === n} aria-label={`Number ${n}`}
-            style={{ flex: 1, minWidth: 0, aspectRatio: "1", padding: 0, background: number === n ? color : theme.panel, color: number === n ? "#FFFFFF" : theme.ink, fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.black }}>
+            style={{ flex: 1, minWidth: 0, aspectRatio: "1", padding: 0, background: number === n ? color : theme.panel, color: number === n ? "#FFFFFF" : theme.onPanel, fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.black }}>
             {n}
           </button>
         ))}

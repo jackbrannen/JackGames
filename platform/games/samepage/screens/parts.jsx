@@ -23,7 +23,7 @@ export function PromptHeader({ prompt }) {
   return (
     <div style={{ display: "flex", alignItems: "stretch" }}>
       <LetterSquare letter={prompt.letter} />
-      <div style={{ flex: 1, minWidth: 0, background: theme.dark, color: "white", display: "flex", alignItems: "center", padding: "10px 14px", fontSize: FONT_SIZE.sectionHeader, fontWeight: FONT_WEIGHT.heavy, lineHeight: 1.3 }}>{prompt.text}</div>
+      <div style={{ flex: 1, minWidth: 0, background: theme.dark, color: theme.onDark, display: "flex", alignItems: "center", padding: "10px 14px", fontSize: FONT_SIZE.sectionHeader, fontWeight: FONT_WEIGHT.heavy, lineHeight: 1.3 }}>{prompt.text}</div>
     </div>
   )
 }
@@ -32,8 +32,8 @@ function BankBox({ value, children }) {
   const { theme } = useRoomCtx()
   return (
     <div style={{ flex: 1, minWidth: 0, background: theme.panel, padding: "10px 14px", display: "flex", alignItems: "center", gap: 12 }}>
-      <div style={{ fontSize: FONT_SIZE.big, fontWeight: FONT_WEIGHT.black, color: theme.ink, lineHeight: 1, flexShrink: 0 }}>{value}</div>
-      <div style={{ fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.bold, color: theme.ink, lineHeight: 1.25 }}>{children}</div>
+      <div style={{ fontSize: FONT_SIZE.big, fontWeight: FONT_WEIGHT.black, color: theme.onPanel, lineHeight: 1, flexShrink: 0 }}>{value}</div>
+      <div style={{ fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.bold, color: theme.onPanel, lineHeight: 1.25 }}>{children}</div>
     </div>
   )
 }

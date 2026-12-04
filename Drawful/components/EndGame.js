@@ -14,6 +14,9 @@
     myPlayerId     string | null           — highlights "you" label on the player's own row
     onPlayAgain    fn                      — called when Play Again is tapped
     onPlayAnotherGame fn                   — called when Play Another Game is tapped
+    result         string                  — the big result line under "Game Over" ("Girls win!").
+                                             Omit it and a scored game derives one from players
+                                             ("Ana wins!", "Ana and Bo tie!"); team games pass it.
     aboveScores    ReactNode               — optional content between "Game Over" and the score list
     belowButtons   ReactNode               — optional content below the two action buttons
     bottomPad      string                  — paddingBottom for the scrollable area (e.g. BOTTOM_PAD)
@@ -46,6 +49,7 @@ function LikeBadge({ count }) {
 }
 
 export default function EndGame({
+  result,
   players = [],
   myPlayerId = null,
   onPlayAgain,
@@ -59,12 +63,22 @@ export default function EndGame({
 
   const topScore = players[0]?.score ?? 0
   const isTie = players.filter(p => p.score === topScore).length > 1
+  const winners = players.filter(p => p.score === topScore)
+  const names = winners.map(p => p.name)
+  const autoResult = !players.length ? null
+    : winners.length === 1 ? `${names[0]} wins!`
+    : winners.length === players.length ? "It's a tie!"
+    : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]} tie!`
+  const resultLine = result ?? autoResult
 
   return (
     <div style={{ flex: 1, overflowY: "auto", padding: "40px 24px", paddingBottom: bottomPad, animation: "endGameIn 300ms ease-out both" }}>
       <div style={{ fontSize: "clamp(56px, 16vw, 88px)", fontWeight: 900, lineHeight: 0.9, marginBottom: 32 }}>
         Game<br />Over
       </div>
+      {resultLine && (
+        <div style={{ fontSize: 30, fontWeight: 900, lineHeight: 1.15, marginTop: -12, marginBottom: 28 }}>{resultLine}</div>
+      )}
 
       {aboveScores}
 

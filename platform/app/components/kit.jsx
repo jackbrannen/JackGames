@@ -1,7 +1,7 @@
 // The building blocks every game screen is made of (Jack's UI standards,
 // rounds 1 to 3). Game screens don't set their own font sizes: a test in
 // tests/crossgame.test.js fails if one does, so new screens reach for these.
-import { FONT_SIZE, FONT_WEIGHT, OPACITY, RED } from "./styles.js"
+import { FONT_SIZE, FONT_WEIGHT, OPACITY, RED, sideX, ON_RED, ON_TEAM } from "./styles.js"
 import { useRoomCtx } from "../room/RoomContext.js"
 
 const noteStyle = { fontSize: FONT_SIZE.note, fontWeight: FONT_WEIGHT.semibold, opacity: OPACITY.moderate, lineHeight: 1.5 }
@@ -22,13 +22,15 @@ export function Title({ children, note, testId }) {
 // for the line breaks rather than running off the screen.
 export function Name({ children, color }) {
   const { theme } = useRoomCtx()
-  return <span data-testid="name" style={{ color: color ?? theme.nameInk ?? theme.accent, fontWeight: FONT_WEIGHT.black, overflowWrap: "anywhere" }}>{children}</span>
+  return <span data-testid="name" style={{ color: color ?? theme.nameInk, fontWeight: FONT_WEIGHT.black, overflowWrap: "anywhere" }}>{children}</span>
 }
 
 // The tag on a card someone is moving ("Bo has it", "Moved by Bo"). The name
 // is heavy and the words around it lighter; a long name is cut short with
 // "…" so the words always show and the tag never runs past `style`'s width.
-export function HolderTag({ before, who, after, bg, ink = "#000000", style }) {
+export function HolderTag({ before, who, after, bg, ink, style }) {
+  const { theme } = useRoomCtx()
+  if (!bg) { bg = theme.accent; ink = theme.onAccent }
   const words = t => <span style={{ fontWeight: FONT_WEIGHT.semibold, opacity: OPACITY.normal, flexShrink: 0 }}>{t}</span>
   return (
     <div data-testid="holder-tag" style={{ display: "flex", gap: 4, maxWidth: "100%", boxSizing: "border-box", background: bg, color: ink, fontSize: FONT_SIZE.min, padding: "2px 6px", whiteSpace: "nowrap", ...style }}>
@@ -65,10 +67,10 @@ export function Box({ kind = "prompt", color, ink, children, testId, mb = 20, ce
   const { theme } = useRoomCtx()
   const base = { padding: "18px 20px", marginBottom: mb, textAlign: center ? "center" : "left" }
   const style = kind === "secret"
-    ? { ...base, background: color ?? theme.accent, color: ink ?? "#000000" }
+    ? { ...base, background: color ?? theme.accent, color: color ? ink : theme.onAccent }
     : kind === "reveal"
       ? { ...base, border: `3px solid ${color ?? theme.ink}`, color: ink ?? theme.ink }
-      : { ...base, background: color ?? theme.dark, color: ink ?? "#FFFFFF" }
+      : { ...base, background: color ?? theme.dark, color: color ? ink : theme.onDark }
   return <div data-testid={testId} style={style}>{children}</div>
 }
 
@@ -83,7 +85,7 @@ export const BoxText = ({ children, testId }) => <div data-testid={testId} style
 export function PickRow({ selected = false, harmful = false, onClick, disabled = false, tag, sub, children, testId = "option" }) {
   const { theme } = useRoomCtx()
   const bg = selected ? (harmful ? RED : theme.accent) : theme.panel
-  const ink = selected ? (harmful ? "#FFFFFF" : "#000000") : theme.ink
+  const ink = selected ? (harmful ? ON_RED : theme.onAccent) : theme.onPanel
   return (
     <button data-testid={testId} onClick={disabled ? undefined : onClick} aria-disabled={disabled || undefined} aria-pressed={selected}
       style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", minWidth: 0, textAlign: "left", padding: "16px", background: bg, color: ink, cursor: disabled ? "default" : "pointer", pointerEvents: disabled ? "none" : undefined }}>
@@ -105,9 +107,9 @@ export const PickList = ({ children, mb = 16 }) => <div style={{ display: "flex"
 
 // Whose turn it is and what you do now, on one line in that side's color:
 // "Girls' turn · Guess!". What follows the dot is lighter.
-export function TurnLine({ color, ink = "#FFFFFF", who, what }) {
+export function TurnLine({ color, ink = ON_TEAM, who, what }) {
   return (
-    <div data-testid="turn-line" style={{ background: color, color: ink, padding: "12px 24px", fontSize: FONT_SIZE.body, lineHeight: 1.4 }}>
+    <div data-testid="turn-line" style={{ background: color, color: ink, padding: `12px ${sideX()}`, fontSize: FONT_SIZE.body, lineHeight: 1.4 }}>
       <span style={{ fontWeight: FONT_WEIGHT.black }}>{who}</span>
       {what && <><span style={{ fontWeight: FONT_WEIGHT.black }}>{" · "}</span><span style={{ fontWeight: FONT_WEIGHT.medium }}>{what}</span></>}
     </div>
@@ -115,6 +117,6 @@ export function TurnLine({ color, ink = "#FFFFFF", who, what }) {
 }
 
 // A score chip for the status bar ("You 3", "Boys 2").
-export const ScoreChip = ({ children, color, ink = "#FFFFFF" }) => (
+export const ScoreChip = ({ children, color, ink = ON_TEAM }) => (
   <span style={{ background: color, color: ink, fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.black, padding: "4px 8px", whiteSpace: "nowrap" }}>{children}</span>
 )

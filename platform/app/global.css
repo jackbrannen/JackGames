@@ -4,6 +4,13 @@
   padding: 0;
 }
 
+/* Larger screens: content sits in a centered column (COLUMN in styles.js).
+   --jg-gutter is the space either side of it, 0 on a phone. */
+:root {
+  --jg-column: 640px;
+  --jg-gutter: max(0px, calc((100vw - var(--jg-column)) / 2));
+}
+
 html, body {
   min-height: 100%;
 }

@@ -2,6 +2,7 @@
 // game has one; it auto-joins from the saved profile and never submits).
 import { useState } from "react"
 import { navigate } from "../lib/nav.js"
+import { alpha, MUTED } from "../theme.js"
 
 export async function createRoom(gameId, isDummy = false) {
   const res = await fetch("/api/create", {
@@ -26,7 +27,7 @@ export default function HomeScreen({ def }) {
   const [creating, setCreating] = useState(null)
   const [code, setCode] = useState("")
   const [error, setError] = useState("")
-  const muted = `rgba(${t.inkRgb},0.65)`
+  const muted = alpha(t.onPanel, MUTED)
 
   async function create(isDummy) {
     if (creating) return
@@ -59,8 +60,8 @@ export default function HomeScreen({ def }) {
         <div style={{ display: "flex", gap: 8 }}>
           <input type="text" placeholder="Room code" value={code} onChange={e => setCode(e.target.value.toUpperCase())}
             onKeyDown={e => { if (e.key === "Enter") join() }}
-            style={{ flex: 1, minWidth: 0, background: t.panel, color: t.ink, fontSize: 18, fontWeight: 800, padding: "18px 16px", textTransform: "uppercase", letterSpacing: "0.06em" }} />
-          <button onClick={join} style={{ background: t.panel, color: t.ink, fontSize: 18, fontWeight: 900, padding: "18px 20px", flexShrink: 0, animation: code.trim() ? "nudgePulse 1.5s ease-in-out infinite" : "none" }}>
+            style={{ flex: 1, minWidth: 0, background: t.panel, color: t.onPanel, "--placeholder": alpha(t.onPanel, MUTED), fontSize: 18, fontWeight: 800, padding: "18px 16px", textTransform: "uppercase", letterSpacing: "0.06em" }} />
+          <button onClick={join} style={{ background: t.panel, color: t.onPanel, fontSize: 18, fontWeight: 900, padding: "18px 20px", flexShrink: 0, animation: code.trim() ? "nudgePulse 1.5s ease-in-out infinite" : "none" }}>
             Join
           </button>
         </div>

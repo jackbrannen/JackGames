@@ -69,10 +69,15 @@ export default {
   title: ["Same Page"],
   tagline: "Try to come up with the same answer as everyone else",
   theme: {
-    // Bubblegum: a softer pink with plum buttons (picked 2026-11-01).
-    bg: "#F5A3D7", ink: "#3A1030", inkRgb: "58,16,48",
-    dark: "#7A2468", mid: "#5C1A4F", wl: "#8E2E7A", panel: "#FBD3EC", input: "#F8BFE3",
-    accent: "#FFC857", nameInk: "#A3256F", btn: "#7A2468", btnText: "#FFFFFF", notifBg: "#4E1A5C",
+    // Bubblegum: a softer pink with plum buttons (picked 2026-11-01); light pink accent (2026-11-27).
+    bg: "#F5A3D7", ink: "#3A1030",
+    status: "#7A2468", statusInk: "#FFFFFF",
+    dark: "#7A2468", onDark: "#FFFFFF", mid: "#5C1A4F", onMid: "#FFFFFF",
+    wl: "#8E2E7A", onWl: "#FFFFFF", panel: "#FBD3EC", onPanel: "#3A1030",
+    input: "#F8BFE3", onInput: "#3A1030",
+    accent: "#FBD3EC", onAccent: "#3A1030", btn: "#7A2468", btnText: "#FFFFFF",
+    notifBg: "#4E1A5C", onNotif: "#FFFFFF",
+    nameInk: "#A3256F", nameOnMid: "#FBD3EC",
   },
   players: { min: 2, max: null },
   teams: "none",

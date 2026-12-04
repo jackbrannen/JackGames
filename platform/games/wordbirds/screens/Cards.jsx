@@ -6,7 +6,7 @@ import { useRoomCtx } from "../../../app/room/RoomContext.js"
 import Screen from "../../../app/components/Screen.jsx"
 import FooterButton from "../../../app/components/FooterButton.jsx"
 import { FooterRows } from "../../../app/components/Footer.jsx"
-import { FOOTER_H } from "../../../app/components/styles.js"
+import { FOOTER_H, ON_TEAM } from "../../../app/components/styles.js"
 import { Modal, ModalButtons } from "../../../app/components/Modal.jsx"
 import { useMatchup, status, MatchupStrip, CardGrid, BOYS, GIRLS } from "./parts.jsx"
 
@@ -27,7 +27,7 @@ export default function Cards() {
   // Turn controls: the big action on top, small actions under it.
   const footer = me ? (
     <FooterRows
-      top={<FooterButton onClick={async () => setPicking(true)} bg={theme.accent} textColor="#000">Round done</FooterButton>}
+      top={<FooterButton onClick={async () => setPicking(true)} bg={theme.accent} textColor={theme.onAccent}>Round done</FooterButton>}
       bottom={competing ? <FooterButton onClick={() => act("requestNewLetters")} disabled={!!g.redealBy} variant="secondary" small>New letters</FooterButton> : null}
     />
   ) : null
@@ -40,13 +40,13 @@ export default function Cards() {
         <Modal theme={theme} onClose={() => setPicking(false)} title="Who won the round?" zIndex={150}>
           <ModalButtons theme={theme} onCancel={() => setPicking(false)}
             actions={[[boy, BOYS], [girl, GIRLS]].map(([id, color]) => ({
-              label: nameOf(id), color, disabled: busy,
+              label: nameOf(id), color, ink: ON_TEAM, disabled: busy,
               onClick: async () => { await run("proposeWinner", { winner: id }); setPicking(false) },
             }))} />
         </Modal>
       )}
       {theyAsked && (
-        <Modal theme={theme} title={<><Name color={theme.accent}>{nameOf(g.redealBy)}</Name> wants new letters. Agree?</>} zIndex={150}>
+        <Modal theme={theme} title={<><Name color={theme.nameOnMid}>{nameOf(g.redealBy)}</Name> wants new letters. Agree?</>} zIndex={150}>
           <ModalButtons theme={theme} cancelLabel="Keep these letters" onCancel={() => run("answerNewLetters", { accept: false })}
             actions={[{ label: "Agree to new letters", disabled: busy, onClick: () => run("answerNewLetters", { accept: true }) }]} />
         </Modal>

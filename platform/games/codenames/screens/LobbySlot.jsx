@@ -2,7 +2,7 @@
 // any teammate (or themselves) the cluegiver; tap again to undo.
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
 import { Note, PickList, PickRow, Section } from "../../../app/components/kit.jsx"
-import { SPACE, SIDE } from "../../../app/components/styles.js"
+import { SPACE, SIDE, sideX } from "../../../app/components/styles.js"
 import { SIDE_NAME } from "../game.js"
 
 export default function LobbySlot() {
@@ -12,7 +12,7 @@ export default function LobbySlot() {
   const mates = view.players.filter(p => !p.left && p.team === team)
   const current = view.lobby?.cluegivers?.[team]
   return (
-    <div style={{ padding: `${SPACE.xl}px ${SIDE}px 0` }}>
+    <div style={{ padding: `${SPACE.xl}px ${sideX()} 0` }}>
       <Section>{SIDE_NAME[team]} cluegiver</Section>
       <Note>One player on each side gives the clues and sees which cards are whose. Tap who it'll be.</Note>
       <PickList>

@@ -16,7 +16,7 @@ export default function Voting() {
     const bluff = r.mine.role === "bluffer"
     const footer = <FooterText>Give your speech when it's your turn.</FooterText>
     return (
-      <Page turn={{ color: theme.accent, ink: "#000", who: "You're up", what: "Give your speech" }} footer={footer}>
+      <Page turn={{ color: theme.accent, ink: theme.onAccent, who: "You're up", what: "Give your speech" }} footer={footer}>
         <style>{"@keyframes nom-reveal { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }"}</style>
         <Well>{r.text}</Well>
         <Title note={bluff ? "Convince everyone this is true of this person:" : "You said this fits:"}>{bluff ? "You're the bluffer" : "You're the truth-teller"}</Title>

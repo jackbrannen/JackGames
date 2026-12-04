@@ -430,7 +430,7 @@ export default function DrawingCanvas({ peek = null, fold = false, onReady, onDi
   // clear are icons everyone knows.
   const toolButton = (key, label, onClick, active = false, disabled = false, named = false) => (
     <button key={key} onClick={onClick} disabled={disabled} aria-label={label} aria-pressed={active}
-      style={{ width: named ? 48 : 44, height: named ? 56 : 44, flexShrink: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, background: active ? theme.accent : theme.wl, color: active ? "#000000" : "#FFFFFF" }}>
+      style={{ width: named ? 48 : 44, height: named ? 56 : 44, flexShrink: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, background: active ? theme.accent : theme.wl, color: active ? theme.onAccent : theme.onWl }}>
       {ICONS[key]}
       {named && <span style={{ fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.heavy, lineHeight: 1 }}>{label}</span>}
     </button>
@@ -449,20 +449,20 @@ export default function DrawingCanvas({ peek = null, fold = false, onReady, onDi
             <div style={{ position: "absolute", left: 0, right: 0, top: `${foldTop}%`, pointerEvents: "none" }}>
               <div style={{ borderTop: `2px dashed ${theme.dark}` }} />
               <div data-testid="fold-handle" onPointerDown={onFoldDown} onPointerMove={onFoldMove} onPointerUp={onFoldUp} onPointerCancel={onFoldUp}
-                style={{ position: "absolute", right: 0, top: -16, background: theme.dark, color: "#FFFFFF", fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.heavy, padding: "6px 12px", cursor: "ns-resize", userSelect: "none", touchAction: "none", pointerEvents: "auto", display: "flex", alignItems: "center", gap: 6 }}>
+                style={{ position: "absolute", right: 0, top: -16, background: theme.dark, color: theme.onDark, fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.heavy, padding: "6px 12px", cursor: "ns-resize", userSelect: "none", touchAction: "none", pointerEvents: "auto", display: "flex", alignItems: "center", gap: 6 }}>
                 <span aria-hidden="true">☰</span> Fold
               </div>
             </div>
           )}
         </div>
         {fold && hint && (
-          <div style={{ position: "absolute", left: 12, right: 72, top: `calc(${foldTop}% - 64px)`, background: theme.dark, color: "#FFFFFF", fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.semibold, padding: "8px 12px", pointerEvents: "none", lineHeight: 1.4 }}>
+          <div style={{ position: "absolute", left: 12, right: 72, top: `calc(${foldTop}% - 64px)`, background: theme.dark, color: theme.onDark, fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.semibold, padding: "8px 12px", pointerEvents: "none", lineHeight: 1.4 }}>
             Drag the fold line. The next player only sees what's below it.
           </div>
         )}
         {zoomed && (
           <button onClick={() => setZoom({ z: 1, tx: 0, ty: 0 })} onPointerDown={e => e.stopPropagation()} aria-label="Zoom out"
-            style={{ position: "absolute", bottom: 10, right: 10, width: 44, height: 44, background: theme.dark, color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            style={{ position: "absolute", bottom: 10, right: 10, width: 44, height: 44, background: theme.dark, color: theme.onDark, display: "flex", alignItems: "center", justifyContent: "center" }}>
             {ICONS.zoomOut}
           </button>
         )}

@@ -16,9 +16,9 @@ function ScorePanel() {
       {rows.map(([id, label, score]) => (
         <div key={id ?? "group"} style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <span style={{ flex: 1, minWidth: 0, fontWeight: FONT_WEIGHT.heavy, fontSize: FONT_SIZE.body, overflowWrap: "anywhere" }}>{label}</span>
-          <button onClick={() => adjust(id, -1)} aria-label={`${label} minus one`} style={{ width: 40, height: 40, background: theme.dark, color: "white", fontSize: FONT_SIZE.heading, fontWeight: FONT_WEIGHT.black }}>−</button>
+          <button onClick={() => adjust(id, -1)} aria-label={`${label} minus one`} style={{ width: 40, height: 40, background: theme.dark, color: theme.onDark, fontSize: FONT_SIZE.heading, fontWeight: FONT_WEIGHT.black }}>−</button>
           <div style={{ fontSize: FONT_SIZE.heading, fontWeight: FONT_WEIGHT.black, minWidth: 28, textAlign: "center" }}>{score}</div>
-          <button onClick={() => adjust(id, 1)} aria-label={`${label} plus one`} style={{ width: 40, height: 40, background: theme.dark, color: "white", fontSize: FONT_SIZE.heading, fontWeight: FONT_WEIGHT.black }}>+</button>
+          <button onClick={() => adjust(id, 1)} aria-label={`${label} plus one`} style={{ width: 40, height: 40, background: theme.dark, color: theme.onDark, fontSize: FONT_SIZE.heading, fontWeight: FONT_WEIGHT.black }}>+</button>
         </div>
       ))}
     </div>

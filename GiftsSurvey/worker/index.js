@@ -2,7 +2,7 @@
 //   GET  /api/room/<CODE>/check   { ok } — is this a real room code?
 //   GET  /api/room/<CODE>/taken   { taken: [name] } — names other connected phones hold (?device=<id>)
 //   GET  /api/room/<CODE>/ws      the room's WebSocket (?name=<participant>&device=<id>)
-//   POST /api/room/<CODE>/reset   wipe the room (header x-reset-key = RESET_KEY)
+//   POST /api/room/<CODE>/reset   wipe the room (header x-reset-key = RESET_KEY); ?release=1 also clears every name
 //   anything else                 the app
 //
 // Room codes are fixed in wrangler.toml (ROOM_CODES), so a typo can never
@@ -28,7 +28,7 @@ export default {
         if (request.method !== "POST" || !env.RESET_KEY || request.headers.get("x-reset-key") !== env.RESET_KEY) {
           return new Response("forbidden", { status: 403 })
         }
-        return stub.fetch(`https://room/reset?code=${code}`, { method: "POST" })
+        return stub.fetch(`https://room/reset?code=${code}${url.searchParams.get("release") === "1" ? "&release=1" : ""}`, { method: "POST" })
       }
       const q = new URLSearchParams(url.search)
       q.set("code", code)

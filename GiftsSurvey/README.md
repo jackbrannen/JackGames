@@ -35,7 +35,7 @@ ln -s /tmp/giftsbuild/wrangler .wrangler
 
 ## Resetting a room
 
-`curl -X POST -H "x-reset-key: $KEY" https://<host>/api/room/PRACTICE/reset`. Locally the key is `dev` (`.dev.vars`). In production the key is in `.reset-key` (gitignored; set with `npx wrangler secret put RESET_KEY`).
+`curl -X POST -H "x-reset-key: $KEY" https://<host>/api/room/PRACTICE/reset`. Add `?release=1` to also clear every claimed name: open phones show "Couldn't join" with a Pick your name button. Locally the key is `dev` (`.dev.vars`). In production the key is in `.reset-key` (gitignored; set with `npx wrangler secret put RESET_KEY`).
 
 ## Deploying
 

@@ -26,6 +26,16 @@ export class Room extends DurableObject {
       const seq = this.s.seq
       this.s = newState(code)
       this.s.seq = seq
+      // ?release=1 also clears every name: open phones are told so and stop
+      // reconnecting, showing "Couldn't join" with a "Pick your name" button.
+      if (url.searchParams.get("release") === "1") {
+        const msg = JSON.stringify({ t: "error", error: "Names were cleared. Tap below to pick your name again." })
+        for (const ws of this.ctx.getWebSockets()) {
+          try { ws.send(msg); ws.close(4400, "names cleared") } catch {}
+        }
+        await this.save()
+        return Response.json({ ok: true, released: true })
+      }
       // Phones still connected stay joined: they won't reconnect on their
       // own, so dropping them would leave rounds that don't wait for them.
       for (const ws of this.ctx.getWebSockets()) {

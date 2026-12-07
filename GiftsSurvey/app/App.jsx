@@ -16,7 +16,11 @@ function saveSession(s) {
   try { s ? localStorage.setItem(KEY, JSON.stringify(s)) : localStorage.removeItem(KEY) } catch {}
 }
 
+// The bare address is the real night's room, so a plain link needs no code.
+const DEFAULT_CODE = "GIFTS"
+
 function codeFromPath() {
+  if (location.pathname === "/") return DEFAULT_CODE
   const m = location.pathname.match(/^\/([A-Za-z]{1,40})\/?$/)
   return m ? m[1].toUpperCase() : null
 }

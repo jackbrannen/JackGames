@@ -10,7 +10,7 @@ One-time affirmation exercise for Jack's community group. A standalone Cloudflar
 | `worker/index.js` | Router: `/api/room/<CODE>/check`, `/ws`, `/reset`, then the app |
 | `app/` | React app: `App.jsx` (code → name → room), `screens/Game.jsx` (every phase), `ui.jsx`, `connection.js` |
 
-Room codes are fixed in `wrangler.toml` (`ROOM_CODES = "GIFTS,PRACTICE"`): `GIFTS` for the real night, `PRACTICE` to try it out. A link like `https://<host>/GIFTS` skips typing the code.
+Room codes are fixed in `wrangler.toml` (`ROOM_CODES = "GIFTS,PRACTICE"`): `GIFTS` for the real night, `PRACTICE` to try it out. The bare address opens `GIFTS` directly; `https://<host>/PRACTICE` opens the practice room.
 
 ## Running locally
 

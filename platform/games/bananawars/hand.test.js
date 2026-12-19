@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest"
-import { reconcile, dropInHand, handRange, rowsFor, tileSize } from "./screens/hand.js"
+import { reconcile, dropInHand, handRange, pullFor, rowsFor, tileSize } from "./screens/hand.js"
 
 const boxFor = (width, n) => { const T = tileSize(width); return { width, T, height: rowsFor(n, width, T) * (T + 6) } }
 const clean = (pos, box) => {
@@ -29,6 +29,34 @@ describe("hand", () => {
     pos = dropInHand(pos, { t0: { x: box.T + 8, y: box.T + 12 } }, box)
     expect(handRange(pos, "t6", box.T)).toEqual(["t6", "t0"])
     clean(pos, box)
+  })
+
+  it("pulls a tile dropped just under another into a column, and says which edges touch", () => {
+    const box = boxFor(336, 7)
+    let pos = reconcile({}, ids(7), box)
+    const under = { t6: { x: pos.t2.x + 3, y: box.T + 4 } }
+    expect(pullFor(pos, under, box)).toMatchObject({ other: "t2", id: "t6", side: "bottom" })
+    let heard = null
+    pos = dropInHand(pos, under, box, got => { heard = got })
+    expect(heard).toEqual(["t2", "t6"])
+    expect(pos.t6).toEqual({ x: pos.t2.x, y: pos.t2.y + box.T + 1 })
+    expect(handRange(pos, "t6", box.T)).toEqual(["t2", "t6"])
+    clean(pos, box)
+  })
+
+  it("won't join a column onto letters joined side by side, or the other way round", () => {
+    const box = boxFor(336, 7)
+    let pos = reconcile({}, ids(7), box)
+    pos = dropInHand(pos, { t1: { x: pos.t0.x + box.T + 1, y: 0 } }, box)   // t0 t1 side by side
+    expect(pullFor(pos, { t6: { x: pos.t0.x + 2, y: box.T + 3 } }, box)?.side).not.toBe("bottom")
+    pos = dropInHand(pos, { t5: { x: pos.t3.x, y: box.T + 1 } }, box)        // t3 over t5
+    expect(handRange(pos, "t3", box.T)).toEqual(["t3", "t5"])
+    expect(pullFor(pos, { t6: { x: pos.t5.x + box.T + 3, y: pos.t5.y } }, box)?.other).not.toBe("t5")
+  })
+
+  it("is three rows tall", () => {
+    const T = tileSize(336)
+    expect(rowsFor(7, 336, T)).toBe(3)
   })
 
   it("makes room for a tile dropped between two", () => {

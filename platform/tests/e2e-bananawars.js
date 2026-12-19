@@ -2,7 +2,7 @@
 // on everyone else's phone, a locked word, Done, taps, a group move, an
 // island changing hands, a trade, and the end.
 import { readFileSync } from "node:fs"
-import { launch, finish, createRoom, joinAll, view, shot, button, waitFor, waitAll, startGame } from "./e2elib.js"
+import { launch, finish, createRoom, joinAll, view, shot, button, waitFor, waitAll, startGame, SHOTS } from "./e2elib.js"
 
 const WORDS = JSON.parse(readFileSync(new URL("../data/bananawars-words.json", import.meta.url), "utf8")).words.split(" ")
 const dict = new Set(WORDS)
@@ -74,6 +74,8 @@ const failed = await finish(env, async () => {
     trades++
     await waitFor(ana, n => window.__jgRoom.view.game.count.girls === 60 + 2 * n, trades)
   }
+  check("Submit only shows when your team has a word waiting", (await ana.page.getByRole("button", { name: "Submit" }).count()) === 0)
+  const handBefore = (await handOf(ana)).length
   // The first tile, held: the others see it move, then it snaps to the center.
   await dragTile(ana, first.ids[0], 1, -1, {
     hold: async () => {
@@ -89,7 +91,10 @@ const failed = await finish(env, async () => {
     await dragTile(ana, first.ids[i], i, 0)
     await landed(ana, first.ids[i], i, 0)
   }
-  check("a hand refills to 7", (await handOf(ana)).length >= 7)
+  await ana.page.waitForTimeout(300)
+  const handAfter = (await view(ana)).game.hands[(await view(ana)).me].length
+  check("a hand isn't refilled until it's empty", handAfter === handBefore - first.ids.length, `${handBefore} - ${first.ids.length} → ${handAfter}`)
+  check("the center tile has a thick frame", (await ana.page.getByTestId("center-frame").count()) === 1)
   check("the count holds until Done", (await view(ana)).game.count.girls === 60 + 2 * trades)
   await waitAll(phones, id => window.__jgRoom.view.game.board[id]?.s === "locked", first.ids.at(-1))
   await shot(bo, "bw-05-their-locked-word")
@@ -99,7 +104,7 @@ const failed = await finish(env, async () => {
   await bo.page.waitForTimeout(500)
   check("the other team can't move a locked tile", (await boardOf(bo)).find(t => t.id === first.ids.at(-1)).y === 0)
 
-  await button(ana, "Done").click()
+  await button(ana, "Submit").click()
   await waitAll(phones, id => window.__jgRoom.view.game.board[id]?.s === "free", first.ids[0])
   check("Done frees the word and lowers the count", (await view(bo)).game.count.girls === 60 + 2 * trades - first.ids.length)
   await ana.page.waitForTimeout(400)
@@ -120,7 +125,7 @@ const failed = await finish(env, async () => {
   await bo.page.waitForTimeout(300)
   await shot(bo, "bw-07-building-off-a-word")
   const word = [first.word[0], ...down.map(t => t.l)].join("")
-  await button(bo, "Done").click()
+  await button(bo, "Submit").click()
   if (dict.has(word)) await waitFor(bo, id => window.__jgRoom.view.game.board[id].s === "free", down[0].id)
   else {
     await waitFor(bo, () => window.__jgRoom.view.game.bad.length === 3)
@@ -156,9 +161,21 @@ const failed = await finish(env, async () => {
   check("taking one tile takes on the whole island", after.girls === before.girls + 2 && after.boys === before.boys - 2, JSON.stringify([before, after]))
   await cleo.page.waitForTimeout(300)
   await shot(cleo, "bw-10-island-taken")
-  await button(cleo, "Done").click()
-  await cleo.page.getByText("Connect or take back your island first.").waitFor()
+  await button(cleo, "Submit").click()
+  await cleo.page.getByText("Fix your island first.").waitFor()
   check("Done waits for the island", true)
+  check("the island flashes where it is", (await cleo.page.getByTestId("flash").count()) > 0)
+  // Off the board, an arrow points the way to it.
+  const bb = await cleo.page.getByTestId("board").boundingBox()
+  await cleo.page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2)
+  await cleo.page.mouse.wheel(1500, 0)
+  await button(cleo, "Submit").click()
+  await cleo.page.getByTestId("island-arrow").waitFor()
+  check("an arrow points to an island off the board", true)
+  await cleo.page.screenshot({ path: `${SHOTS}/bw-10b-island-arrow.png` })
+  await cleo.page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2)
+  await cleo.page.mouse.wheel(-1500, 0)
+  await cleo.page.getByTestId("island-arrow").waitFor({ state: "detached" })
 
   // Cleo trades the island tile by dragging it onto Trade.
   await dragTo(cleo, await center(tile(cleo, dans[1].id)), await center(cleo.page.getByTestId("trade")))
@@ -205,7 +222,6 @@ const failed = await finish(env, async () => {
     at = [at[0] + step[0] * n, at[1] + step[1] * n]
     last = { l: found.word.at(-1) }
     across = !across
-    if (turn === 4) { await ana.page.getByTestId("fit").click(); await ana.page.waitForTimeout(300); await shot(ana, "bw-13-show-all") }
   }
   await waitAll([ana, bo], () => window.__jgRoom.view.phase === "ended")
   await bo.page.getByText("Girls win!").waitFor()

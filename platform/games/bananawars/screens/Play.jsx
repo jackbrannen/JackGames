@@ -1,4 +1,4 @@
-// The whole game on one screen: teammates' hands, the board, your hand.
+// The whole game on one screen: the board, teammates' hands, your hand.
 // Everyone's tiles move at once.
 //
 // 1. Drag a tile from the hand or the board, or tap it (a border shows) and
@@ -18,12 +18,12 @@ import Footer, { FooterText } from "../../../app/components/Footer.jsx"
 import FooterButton from "../../../app/components/FooterButton.jsx"
 import { HolderTag, ScoreChip } from "../../../app/components/kit.jsx"
 import { teamColor } from "../../../app/components/teams.js"
-import { FONT_SIZE, FONT_WEIGHT, FOOTER_H, OPACITY, COLUMN, ON_TEAM } from "../../../app/components/styles.js"
+import { FONT_SIZE, FONT_WEIGHT, FOOTER_H, COLUMN, ON_TEAM } from "../../../app/components/styles.js"
 import { TEAMS, TEAM_NAME, TRADE_FOR } from "../game.js"
 import { liftProblem, rangeOf } from "../board.js"
 import { CELL, face, TEAM_FACE } from "./Tile.jsx"
-import { Grid, Landing, Tiles, camFor } from "./Board.jsx"
-import { dropInHand, handRange, reconcile, rowsFor, tileSize } from "./hand.js"
+import { CenterFrame, Grid, Landing, Tiles, camFor } from "./Board.jsx"
+import { FACING, dropInHand, handRange, pullFor, reconcile, rowsFor, tileSize } from "./hand.js"
 
 const TAP_PX = 7             // a finger that moves less than this is a tap
 const TOUCH_LIFT = 30        // a held tile floats this far above a finger
@@ -32,6 +32,7 @@ const HOLD_EXPIRES_MS = 3000
 const EDGE_PX = 34           // hold a tile this near the side and the board pans
 const EDGE_WAIT_MS = 350
 const ZOOM = [0.25, 2.2]
+const ARROW_MS = 8000         // how long the arrow to an off-board island stays up
 const TRAY_PAD = 12
 const TRAY_GAP = 6
 
@@ -41,6 +42,14 @@ const CSS = `
 @keyframes bwDeal { from { transform: scale(0.2); opacity: 0 } to { transform: scale(1); opacity: 1 } }
 @keyframes bwGone { to { transform: scale(0); opacity: 0 } }
 @keyframes bwCount { 0% { transform: scale(1) } 40% { transform: scale(1.3) } 100% { transform: scale(1) } }
+@keyframes bwSnap { 0% { transform: scale(1) } 30% { transform: scale(1.1) } 100% { transform: scale(1) } }
+@keyframes bwSpark { 0%, 32% { opacity: 1 } 33%, 100% { opacity: 0 } }
+@keyframes bwFlash { 0%, 100% { opacity: 0 } 50% { opacity: 0.85 } }
+.bw-flash { animation: bwFlash 0.45s ease-in-out 4 }
+@keyframes bwNudge { 0%, 100% { transform: translateX(0) } 50% { transform: translateX(6px) } }
+.bw-spark > path { animation: bwSpark 0.18s steps(1) infinite }
+.bw-spark > path:nth-child(2) { animation-delay: -0.06s }
+.bw-spark > path:nth-child(3) { animation-delay: -0.12s }
 .bw-jiggle, .bw-shake { transform-box: fill-box; transform-origin: center }
 .bw-jiggle { animation: bwJiggle 0.42s ease-in-out infinite }
 .bw-shake { animation: bwShake 0.35s ease-in-out }
@@ -129,7 +138,6 @@ export default function Play() {
     lastSize.current = size
     if (was && size && cam) setCam(c => ({ ...c, x: c.x + (size.w - was.w) / 2, y: c.y + (size.h - was.h) / 2 }))
   }, [size])
-  const show = tiles => { if (size) setCam(camFor(tiles, size.w, size.h)) }
   const toCell = (x, y) => {
     const r = boardRef.current.getBoundingClientRect(), c = camRef.current
     return [(x - r.left - c.x) / c.k / CELL, (y - r.top - c.y) / c.k / CELL]
@@ -158,6 +166,12 @@ export default function Play() {
   const T = tileSize(width)
   const box = { width, T, height: rowsFor(hand.length, width, T) * (T + TRAY_GAP) }
   const [placed, setPlaced] = useState({})
+  // Letters that just snapped together pop, so it's clear they're joined.
+  const [snaps, setSnaps] = useState({})
+  // Where letters were let go in your hand: they start there and snap into place.
+  const [released, setReleased] = useState({})
+  const letGo = spots => setReleased(r => ({ ...r, ...Object.fromEntries(Object.entries(spots).map(([id, p]) => [id, { ...p, n: (r[id]?.n ?? 0) + 1 }])) }))
+  const snapped = ids => setSnaps(s => ({ ...s, ...Object.fromEntries(ids.map(id => [id, (s[id] ?? 0) + 1])) }))
   const pos = useMemo(() => reconcile(placed, hand.map(t => t.id), box), [placed, hand, width, box.height])
   useEffect(() => { if (pos !== placed) setPlaced(pos) }, [pos])
   const dealt = useRef(new Set(hand.map(t => t.id)))
@@ -209,7 +223,7 @@ export default function Play() {
   }
   function takeBack(ids, spots) {
     setSel({ ids: [], anchor: null })
-    if (spots) setPlaced(p => dropInHand(p, spots, box))
+    if (spots) { letGo(spots); setPlaced(dropInHand(pos, spots, box, snapped)) }
     send("takeBack", { moves: ids.map(id => ({ id, from: fromOf(id) })) }, ids, Object.fromEntries(ids.map(id => [id, { hand: true, l: letters[id] }])))
   }
   const tradeRef = useRef(null)
@@ -224,14 +238,20 @@ export default function Play() {
     setTimeout(() => setLeaving(v => (v?.id === id ? null : v)), 350)
     send("trade", { move: { id, from: fromOf(id) } }, ids, { [id]: { gone: true } })
   }
+  const [flash, setFlash] = useState(null)   // { ids, n }: what Submit is waiting on
   async function done() {
     try {
       const r = await act("done")
       if (r.wrong.length) toast(`${[...new Set(r.wrong)].map(w => w.toUpperCase()).join(", ")} ${new Set(r.wrong).size === 1 ? "isn't a word" : "aren't words"}`)
       else if (r.alone) toast("A word needs at least 2 letters.")
     } catch (e) {
-      const mess = Object.values(g.board).filter(t => (t.o === team && t.s === "island") || t.f === team)
-      if (mess.length) show(mess)
+      // Flash what needs fixing where it is; an arrow points the way if it's off the board.
+      const mess = Object.entries(g.board).filter(([, t]) => (t.o === team && t.s === "island") || t.f === team).map(([id]) => id)
+      if (mess.length) {
+        const n = Date.now()
+        setFlash({ ids: new Set(mess), n })
+        setTimeout(() => setFlash(f => (f?.n === n ? null : f)), ARROW_MS)
+      }
       throw e
     }
   }
@@ -333,16 +353,22 @@ export default function Play() {
       if (!cancelled && !p.moved && sel.ids.length) placeAt(sel.ids, sel.anchor, ...toCell(e.clientX, e.clientY).map(Math.round))
     }
   }
+  // Where held tiles would land in your hand, or null when they're not over it.
+  function traySpots(d) {
+    const [x, y] = [d.x, d.y - d.lift]
+    const tray = trayRef.current?.getBoundingClientRect()
+    if (!tray || y < tray.top - T || inside(boardRef.current, x, y) || inside(tradeRef.current, d.x, d.y)) return null
+    return Object.fromEntries(d.ids.map(id => [id, d.zone === "tray"
+      ? { x: x - tray.left - T / 2 + pos[id].x - pos[d.id].x, y: y - tray.top - T / 2 + pos[id].y - pos[d.id].y }
+      : { x: x - tray.left - T / 2 + d.shape[id][0] * (T + 1), y: y - tray.top - T / 2 + d.shape[id][1] * (T + 1) }]))
+  }
   function drop(d) {
     const [x, y] = [d.x, d.y - d.lift]
     if (inside(tradeRef.current, d.x, d.y) || inside(tradeRef.current, x, y)) { trade(d.ids); return }
     if (inside(boardRef.current, x, y)) { placeAt(d.ids, d.id, ...toCell(x, y).map(Math.round)); return }
-    const tray = trayRef.current?.getBoundingClientRect()
-    if (!tray || y < tray.top - T) { setSel({ ids: [], anchor: null }); return }
-    const spots = Object.fromEntries(d.ids.map(id => [id, d.zone === "tray"
-      ? { x: x - tray.left - T / 2 + pos[id].x - pos[d.id].x, y: y - tray.top - T / 2 + pos[id].y - pos[d.id].y }
-      : { x: x - tray.left - T / 2 + d.shape[id][0] * (T + 1), y: y - tray.top - T / 2 + d.shape[id][1] * (T + 1) }]))
-    if (d.zone === "tray") setPlaced(dropInHand(pos, spots, box))
+    const spots = traySpots(d)
+    if (!spots) { setSel({ ids: [], anchor: null }); return }
+    if (d.zone === "tray") { letGo(spots); setPlaced(dropInHand(pos, spots, box, snapped)) }
     else takeBack(d.ids, spots)
   }
   useEffect(() => {
@@ -401,6 +427,9 @@ export default function Play() {
   }, [])
 
   const moving = useMemo(() => new Set(drag?.ids ?? []), [drag?.ids])
+  // While letters are held over your hand: the two edges that would touch.
+  const hoverSpots = drag?.on ? traySpots(drag) : null
+  const hover = hoverSpots ? pullFor(Object.fromEntries(Object.entries(pos).filter(([id]) => !hoverSpots[id])), hoverSpots, box) : null
   const held = useMemo(() => new Set([...moving, ...Object.values(others).flatMap(v => v.tiles.map(t => t[0]))]), [moving, others])
   const selected = useMemo(() => new Set(sel.ids), [sel])
   const bad = useMemo(() => new Set(g.bad), [g])
@@ -409,6 +438,11 @@ export default function Play() {
   const spot = overBoard && cam ? toCell(drag.x, drag.y - drag.lift).map(Math.round) : null
   const mates = players.filter(p => !p.left && p.id !== view.me && g.hands[p.id])
   const ghostSize = drag && (overBoard && cam ? CELL * cam.k : T)
+  // Trade takes one tile, from your hand or an island.
+  const canTrade = ids => ids.length === 1 && (inHand(ids[0]) || g.board[ids[0]]?.s === "island")
+  const tradable = canTrade(drag?.ids ?? sel.ids)
+  // Submit shows only while your team has a word waiting to be checked.
+  const waiting = !!team && Object.values(g.board).some(t => t.o === team)
   const btn = { background: theme.dark, color: theme.onDark, fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.heavy, padding: "10px 14px", whiteSpace: "nowrap", flexShrink: 0 }
 
   return (
@@ -420,31 +454,18 @@ export default function Play() {
             <ScoreChip color={teamColor(def, theme, t)}>{TEAM_NAME[t]} {g.count[t]}</ScoreChip>
           </span>
         ))} />
-        {mates.length > 0 && (
-          <div data-testid="mates" style={{ display: "flex", justifyContent: "safe center", gap: 16, padding: "6px 12px 8px", overflowX: "auto", flexShrink: 0, background: theme.panel, color: theme.onPanel }}>
-            {mates.map(p => (
-              <div key={p.id} style={{ flexShrink: 0, minWidth: 0 }}>
-                <div style={{ fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.heavy, marginBottom: 3, maxWidth: 160, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.name}</div>
-                <div style={{ display: "flex", gap: 2, minHeight: 21 }}>
-                  {g.hands[p.id].map(t => (
-                    <span key={t.id} style={{ width: 19, height: 21, borderRadius: 3, background: TEAM_FACE[team].dark, color: ON_TEAM, fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.black, display: "flex", alignItems: "center", justifyContent: "center" }}>{t.l.toUpperCase()}</span>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
         <div ref={boardRef} data-testid="board" onPointerDown={e => down(e, "board")} style={{ position: "relative", flex: 1, minHeight: 0, overflow: "hidden", touchAction: "none", cursor: "grab" }}>
           {cam && (
             <svg width="100%" height="100%" style={{ position: "absolute", inset: 0, display: "block" }}>
               <g transform={`translate(${cam.x} ${cam.y}) scale(${cam.k})`}>
                 <Grid mark={!Object.values(board).some(t => t.x === 0 && t.y === 0)} />
-                <Tiles board={board} selected={selected} bad={bad} held={held} shaking={shaking} still={still} />
+                <Tiles board={board} selected={selected} bad={bad} held={held} shaking={shaking} still={still} flashing={flash?.ids} flashKey={flash?.n ?? 0} />
+                <CenterFrame board={board} />
                 {spot && <Landing board={board} moving={moving} spots={drag.ids.map(id => [spot[0] + drag.shape[id][0], spot[1] + drag.shape[id][1]])} />}
               </g>
             </svg>
           )}
+          {flash && cam && size && <ArrowTo board={board} ids={flash.ids} cam={cam} size={size} />}
           {cam && size && Object.entries(others).map(([id, v]) => {
             const mine = players.find(p => p.id === id)?.team
             const S = CELL * cam.k
@@ -457,24 +478,35 @@ export default function Play() {
               </div>
             )
           })}
-          <button data-testid="fit" onPointerDown={e => e.stopPropagation()} onClick={() => show(Object.values(board))} style={{ ...btn, position: "absolute", right: 10, bottom: 10, zIndex: 6 }}>Show all</button>
         </div>
 
         {team && (
           <div onPointerDown={e => down(e, "tray")} style={{ flexShrink: 0, background: theme.panel, color: theme.onPanel, touchAction: "none" }}>
             <div style={{ maxWidth: COLUMN, margin: "0 auto", padding: `8px ${TRAY_PAD}px 4px` }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
-                <button ref={tradeRef} data-testid="trade" onPointerDown={e => e.stopPropagation()} onClick={() => trade(sel.ids)} style={{ ...btn, position: "relative", outline: drag && inside(tradeRef.current, drag.x, drag.y) ? `3px solid ${theme.ink}` : "none", outlineOffset: 2 }}>
-                  Trade 1 for {TRADE_FOR}
+              <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 8 }}>
+                {mates.length > 0 && (
+                  <div data-testid="mates" style={{ display: "flex", gap: 14, overflowX: "auto", minWidth: 0, flex: 1 }}>
+                    {mates.map(p => (
+                      <div key={p.id} style={{ flexShrink: 0, minWidth: 0 }}>
+                        <div style={{ fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.heavy, marginBottom: 3, maxWidth: 160, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.name}</div>
+                        <div style={{ display: "flex", gap: 2, minHeight: 21 }}>
+                          {g.hands[p.id].map(t => (
+                            <span key={t.id} style={{ width: 19, height: 21, borderRadius: 3, background: TEAM_FACE[team].dark, color: ON_TEAM, fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.black, display: "flex", alignItems: "center", justifyContent: "center" }}>{t.l.toUpperCase()}</span>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <button ref={tradeRef} data-testid="trade" aria-label={`Trade 1 for ${TRADE_FOR}`} disabled={!tradable} onPointerDown={e => e.stopPropagation()} onClick={() => trade(sel.ids)}
+                  style={{ ...btn, position: "relative", marginLeft: "auto", width: 52, height: 44, padding: 0, display: "flex", alignItems: "center", justifyContent: "center", outline: drag && tradable && inside(tradeRef.current, drag.x, drag.y) ? `3px solid ${theme.ink}` : "none", outlineOffset: 2 }}>
+                  <SwapIcon />
                   {leaving && <span style={{ position: "absolute", left: "50%", top: "50%" }}><span style={{ position: "absolute", animation: "bwGone 0.35s ease-in forwards" }}><Floating l={leaving.l} size={T} x={0} y={0} bg={TEAM_FACE[team].dark} ink={ON_TEAM} /></span></span>}
                 </button>
-                <div style={{ fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.semibold, opacity: OPACITY.normal, lineHeight: 1.3, minWidth: 0 }}>
-                  {sel.ids.length === 0 ? "Drag or tap a tile" : sel.ids.length === 1 ? "Tap a spot, or tap it again for the group" : "Tap a spot, or drag them together"}
-                </div>
               </div>
               <div ref={trayRef} data-testid="hand" style={{ position: "relative", height: box.height }}>
                 {hand.map(t => (
-                  <HandTile key={t.id} t={t} T={T} at={pos[t.id] ?? { x: 0, y: 0 }} team={team} selected={selected.has(t.id)} held={moving.has(t.id)} shaking={shaking.has(t.id)}
+                  <HandTile key={t.id} t={t} T={T} at={pos[t.id] ?? { x: 0, y: 0 }} team={team} selected={selected.has(t.id)} held={moving.has(t.id)} shaking={shaking.has(t.id)} snap={snaps[t.id] ?? 0} from={released[t.id]} edge={hover?.other === t.id ? hover.side : null}
                     deal={fresh.includes(t.id) ? fresh.indexOf(t.id) : null} />
                 ))}
               </div>
@@ -485,37 +517,106 @@ export default function Play() {
 
       {drag && (
         <div style={{ position: "fixed", left: 0, top: 0, transform: `translate(${drag.x}px, ${drag.y - drag.lift}px)`, pointerEvents: "none", zIndex: 200 }}>
-          {drag.ids.map(id => <Floating key={id} l={letters[id] ?? ""} size={ghostSize} x={drag.shape[id][0] * ghostSize} y={drag.shape[id][1] * ghostSize} {...face({ s: "locked", o: team }, theme)} shadow />)}
+          {drag.ids.map(id => <Floating key={id} l={letters[id] ?? ""} size={ghostSize} x={drag.shape[id][0] * ghostSize} y={drag.shape[id][1] * ghostSize} {...face({ s: "locked", o: team }, theme)} shadow edge={hover?.id === id ? FACING[hover.side] : null} />)}
         </div>
       )}
-      <Footer>{team ? <FooterButton onClick={done}>Done</FooterButton> : <FooterText>You're watching</FooterText>}</Footer>
+      <Footer>{!team ? <FooterText>You're watching</FooterText> : waiting ? <FooterButton onClick={done}>Submit</FooterButton> : <FooterText>{""}</FooterText>}</Footer>
     </>
   )
 }
 
+// When what needs fixing is off the board: an arrow at the edge pointing to it.
+function ArrowTo({ board, ids, cam, size }) {
+  const { theme } = useRoomCtx()
+  const S = CELL * cam.k
+  const spots = [...ids].map(id => board[id]).filter(Boolean).map(t => [cam.x + t.x * S, cam.y + t.y * S])
+  if (!spots.length || spots.some(([x, y]) => x > 0 && x < size.w && y > 0 && y < size.h)) return null
+  const [tx, ty] = [spots.reduce((n, p) => n + p[0], 0) / spots.length, spots.reduce((n, p) => n + p[1], 0) / spots.length]
+  const [dx, dy] = [tx - size.w / 2, ty - size.h / 2]
+  const k = Math.min((size.w / 2 - 34) / Math.abs(dx || 1e-6), (size.h / 2 - 34) / Math.abs(dy || 1e-6))
+  const angle = Math.atan2(dy, dx) * 180 / Math.PI
+  return (
+    <div data-testid="island-arrow" style={{ position: "absolute", left: size.w / 2 + dx * k - 24, top: size.h / 2 + dy * k - 24, width: 48, height: 48, transform: `rotate(${angle}deg)`, pointerEvents: "none", zIndex: 6 }}>
+      <svg width={48} height={48} viewBox="0 0 48 48" style={{ animation: "bwNudge 0.7s ease-in-out infinite", filter: "drop-shadow(0 2px 4px rgba(0,0,0,0.35))" }}>
+        <circle cx={24} cy={24} r={22} fill={theme.dark} />
+        <path d="M14 24 H32 M25 16 L33 24 L25 32" fill="none" stroke={theme.onDark} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </div>
+  )
+}
+
 // A tile in the air, centered on x, y.
-function Floating({ l, size, x, y, bg, ink, shadow }) {
+// Teal electricity crackling along the edge where two letters in your hand
+// will join: three jagged lines that take turns, in tile coordinates.
+const SPARK = "#1FE0CF"
+const JAGS = [[0, 2.5, -2, 3, -1.5, 2, -3, 1.5, 0], [0, -2, 3, -1, 2.5, -3, 1, -2, 0], [0, 1.5, -3, 2, -2.5, 1, 3, -1.5, 0]]
+function sparkPath(side, jag) {
+  const step = 41 / (jag.length - 1)
+  jag = jag.map(o => o * 0.5)
+  const edge = side === "left" || side === "top" ? -20.5 : 20.5
+  return "M" + jag.map((off, i) => {
+    const along = -20.5 + i * step
+    return side === "left" || side === "right" ? `${edge + off},${along}` : `${along},${edge + off}`
+  }).join(" L")
+}
+function Spark({ side }) {
+  return (
+    <g className="bw-spark" data-testid="spark" fill="none" stroke={SPARK} strokeWidth={1.2} strokeLinejoin="round" strokeLinecap="round" style={{ filter: `drop-shadow(0 0 1.5px ${SPARK})` }}>
+      {JAGS.map((j, i) => <path key={i} d={sparkPath(side, j)} />)}
+    </g>
+  )
+}
+
+function Floating({ l, size, x, y, bg, ink, shadow, edge }) {
   return (
     <svg width={size} height={size} viewBox={`${-CELL / 2} ${-CELL / 2} ${CELL} ${CELL}`} style={{ position: "absolute", left: x - size / 2, top: y - size / 2, overflow: "visible", filter: shadow ? "drop-shadow(0 6px 10px rgba(0,0,0,0.45))" : undefined }}>
       <rect x={-20.5} y={-20.5} width={41} height={41} rx={6} fill={bg} />
       <text textAnchor="middle" dominantBaseline="central" y={1} style={{ fill: ink, fontSize: FONT_SIZE.title, fontWeight: FONT_WEIGHT.black }}>{l.toUpperCase()}</text>
+      {edge && <Spark side={edge} />}
     </svg>
   )
 }
 
-function HandTile({ t, T, at, team, selected, held, shaking, deal }) {
+// Two arrows chasing each other round: trade this tile for new ones.
+function SwapIcon() {
+  return (
+    <svg width={26} height={26} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M21 4v6h-6" />
+      <path d="M3 20v-6h6" />
+      <path d="M4.5 9a8 8 0 0 1 13.2-3L21 10M3 14l3.3 4a8 8 0 0 0 13.2-3" />
+    </svg>
+  )
+}
+
+function HandTile({ t, T, at, team, selected, held, shaking, deal, snap, edge, from }) {
   const { theme } = useRoomCtx()
+  // Let go of here: show it there at once, then slide the last bit into place.
+  const [jump, setJump] = useState(from)
+  useLayoutEffect(() => {
+    if (!from) return
+    setJump(from)
+    const raf = requestAnimationFrame(() => requestAnimationFrame(() => setJump(null)))
+    return () => cancelAnimationFrame(raf)
+  }, [from?.n])
+  const shown = jump ?? at
   // Kept from the first render, so the animation isn't cut short by the next one.
   const [delay] = useState(deal)
   return (
     <div data-testid="hand-tile" data-tile={t.id} data-l={t.l}
-      style={{ position: "absolute", left: 0, top: 0, width: T, height: T, transform: `translate(${at.x}px, ${at.y}px)`, transition: "transform 0.2s cubic-bezier(0.3, 1.3, 0.6, 1)", cursor: "grab", touchAction: "none" }}>
+      style={{ position: "absolute", left: 0, top: 0, width: T, height: T, transform: `translate(${shown.x}px, ${shown.y}px)`, transition: jump ? "none" : "transform 0.2s cubic-bezier(0.3, 1.3, 0.6, 1)", cursor: "grab", touchAction: "none" }}>
       <div style={{ width: "100%", height: "100%", animation: delay == null ? undefined : `bwDeal 0.28s ease-out ${delay * 90}ms both` }}>
+        <div key={snap} data-testid={snap ? "snapped" : undefined} style={{ width: "100%", height: "100%", borderRadius: 6, animation: snap ? "bwSnap 0.4s ease-out" : undefined }}>
         <div className={shaking ? "bw-shake" : undefined} style={{
-          width: "100%", height: "100%", borderRadius: 6, background: TEAM_FACE[team].dark, color: ON_TEAM, display: "flex", alignItems: "center", justifyContent: "center",
+          position: "relative", width: "100%", height: "100%", borderRadius: 6, background: TEAM_FACE[team].dark, color: ON_TEAM, display: "flex", alignItems: "center", justifyContent: "center",
           fontSize: FONT_SIZE.title, fontWeight: FONT_WEIGHT.black, lineHeight: 1, filter: held ? "opacity(0.3)" : undefined, outline: selected ? `3px solid ${theme.ink}` : "none", outlineOffset: -1,
         }}>
           <span data-testid={selected ? "selected" : undefined}>{t.l.toUpperCase()}</span>
+          {edge && (
+            <svg viewBox={`${-CELL / 2} ${-CELL / 2} ${CELL} ${CELL}`} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", overflow: "visible", pointerEvents: "none" }}>
+              <Spark side={edge} />
+            </svg>
+          )}
+        </div>
         </div>
       </div>
     </div>

@@ -45,6 +45,7 @@ const CATALOG = {
   telestrations: ["Medium Schmedium", ["Drawing"]],
   hearingvoices: ["Medium Schmedium", ["Teams", "Acting", "Original"]],
   samepage: ["Medium Schmedium", ["Word games", "Cooperative", "Original"]],
+  bananawars: ["Medium Schmedium", ["Teams", "Word games"]],
   reversecharades: ["Big Boys", ["Teams", "Word games", "Acting"]],
   codenames: ["Big Boys", ["Teams", "Word games"]],
   avalon: ["Big Boys", ["Hidden roles", "Teams"]],

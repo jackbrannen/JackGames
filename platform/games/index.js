@@ -22,6 +22,7 @@ import soundboard from "./soundboard/game.js"
 import decrypto from "./decrypto/game.js"
 import fishbowl from "./fishbowl/game.js"
 import reversecharades from "./reversecharades/game.js"
+import bananawars from "./bananawars/game.js"
 import hearingvoices from "./hearingvoices/game.js"
 
 export const GAMES = {
@@ -47,5 +48,6 @@ export const GAMES = {
   [decrypto.id]: decrypto,
   [fishbowl.id]: fishbowl,
   [reversecharades.id]: reversecharades,
+  [bananawars.id]: bananawars,
   [hearingvoices.id]: hearingvoices,
 }

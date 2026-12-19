@@ -12,6 +12,7 @@
 
 import { GAMES } from "../../games/index.js"
 import { startProblem, defaultSettings, checkSetting, clampSettings, teamsOf } from "./lobbyRules.js"
+import "./words.js"
 import IDEAS from "../../data/random-ideas.json"
 
 export const AWAY_MS = 15_000          // no live socket this long = "stepped away" (SPEC 6.1.2)

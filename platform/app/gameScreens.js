@@ -21,6 +21,7 @@ import soundboard from "../games/soundboard/screens/index.jsx"
 import decrypto from "../games/decrypto/screens/index.jsx"
 import fishbowl from "../games/fishbowl/screens/index.jsx"
 import reversecharades from "../games/reversecharades/screens/index.jsx"
+import bananawars from "../games/bananawars/screens/index.jsx"
 import hearingvoices from "../games/hearingvoices/screens/index.jsx"
 
 export const SCREENS = {
@@ -46,5 +47,6 @@ export const SCREENS = {
   decrypto,
   fishbowl,
   reversecharades,
+  bananawars,
   hearingvoices,
 }

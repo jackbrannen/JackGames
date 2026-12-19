@@ -60,6 +60,7 @@ The 23 old game subdomains (`wordbirds.jackbrannen.com`, …) are custom domains
 Wrangler can attach a custom domain but can't delete a DNS record someone else made: a hostname that already has one (an old Vercel CNAME) has to be deleted in the Cloudflare dashboard first. Keep `workers_dev = true` whenever `routes` is set, or a deploy switches the workers.dev address off.
 
 1. `npx vitest run`, `npx vite build`, then `npm run e2e` against `wrangler dev` on 3433. All must pass.
+   - **Tutorial-only changes** (Jack's call, 2026-12-19): when everything that would newly go live is inside `app/components/tutorial/`, `games/<id>/tutorial.jsx` and tests or docs, run `npx vitest run`, `npx vite build`, `tests/e2e-tutorials.js` and one full game (`tests/e2e-<game>.js`) of each game whose tutorial changed (So Clover's if only the shared player did). Anything else in the deploy means the full run.
 2. `CLOUDFLARE_ACCOUNT_ID=927142e074969cff8a3393180cddfc84 npx wrangler deploy`. The login can see two accounts; this is the jackbrannen@gmail.com one, which also holds the jackbrannen.com zone.
 3. Run the browser tests against the live site: `BASE=https://jackgames.jackbrannen.workers.dev WIDTH=360 node tests/e2e-<game>.js`. Real network delay finds races that `wrangler dev` hides (two found this way on 2026-10-24).
 

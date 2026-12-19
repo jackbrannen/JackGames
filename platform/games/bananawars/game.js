@@ -1,6 +1,6 @@
 // Banana Wars: two teams, one endless supply of letter tiles, one board.
-// Everyone plays at once. Each team starts with 30 tiles per player and
-// races to get its count to zero by finishing words on the shared board.
+// Everyone plays at once. Each team starts with the same number of tiles
+// (a setting) and races to get its count to zero by finishing words on the shared board.
 //
 // A team's count is the tiles in its hands, the ones it hasn't drawn yet,
 // and the ones on the board it hasn't finished (its islands and broken words
@@ -12,7 +12,8 @@ import { isWord } from "./dictionary.js"
 
 export const TEAMS = ["boys", "girls"]
 export const TEAM_NAME = { boys: "Boys", girls: "Girls" }
-export const PER_PLAYER = 30
+export const PER_TEAM = [30, 45, 60, 75, 90, 120, 150, 200]
+const DEFAULT_TILES = 60
 export const HAND = 7
 export const TRADE_FOR = 3
 export const REACH = 60   // how far from the center a tile can go
@@ -24,13 +25,46 @@ const WEIGHTS = {
   a: 13, b: 3, c: 4, d: 6, e: 17, f: 3, g: 4, h: 4, i: 12, j: 1, k: 2, l: 6, m: 4,
   n: 8, o: 11, p: 4, q: 1, r: 9, s: 7, t: 9, u: 5, v: 2, w: 3, x: 1, y: 3, z: 1,
 }
-const BAG = Object.entries(WEIGHTS).flatMap(([l, n]) => Array(n).fill(l))
+const VOWELS = new Set("aeiou")
+const AWKWARD = new Set("jqxzvk")
 
-function newTile(g, rng) {
+// How likely each letter is next, given the letters already in the hand: the
+// draw is weighted toward letters that help, for fun and speed, not a pure
+// random draw. About two vowels in five, few repeats, a U for a Q, and not
+// two awkward letters at once.
+export function drawWeights(held) {
+  const count = {}
+  for (const l of held) count[l] = (count[l] ?? 0) + 1
+  const vowels = held.filter(l => VOWELS.has(l)).length
+  const share = held.length ? vowels / held.length : 0.4
+  const awkward = held.some(l => AWKWARD.has(l))
+  const out = {}
+  for (const [l, w] of Object.entries(WEIGHTS)) {
+    let n = w * 0.35 ** (count[l] ?? 0)
+    if (held.length >= 2 && share < 0.3) n *= VOWELS.has(l) ? 3 : 0.7
+    if (held.length >= 2 && share > 0.55) n *= VOWELS.has(l) ? 0.3 : 1.3
+    if (awkward && AWKWARD.has(l)) n *= 0.25
+    if (l === "u" && count.q && !count.u) n *= 8
+    out[l] = n
+  }
+  return out
+}
+
+function pick(weights, rng) {
+  const all = Object.entries(weights)
+  let r = rng() * all.reduce((s, [, n]) => s + n, 0)
+  for (const [l, n] of all) if ((r -= n) < 0) return l
+  return all[all.length - 1][0]
+}
+
+// A new tile for this hand (`held` is the letters already in it).
+function newTile(g, rng, held = []) {
   const id = `t${g.made++}`
-  g.tiles[id] = { l: BAG[Math.floor(rng() * BAG.length)] }
+  g.tiles[id] = { l: pick(drawWeights(held), rng) }
+  held.push(g.tiles[id].l)
   return id
 }
+const lettersOf = (g, ids) => ids.map(id => g.tiles[id].l)
 
 const teamOf = (ctx, id) => ctx.players.find(p => p.id === id)?.team
 const inHand = (g, me) => g.hands[me] ?? []
@@ -40,9 +74,10 @@ const inHand = (g, me) => g.hands[me] ?? []
 function refill(g, ctx, id) {
   const team = teamOf(ctx, id)
   if (g.hands[id].length) return
+  const held = lettersOf(g, g.hands[id])
   while (g.hands[id].length < HAND && g.draw[team] > 0) {
     g.draw[team]--
-    g.hands[id].push(newTile(g, ctx.rng))
+    g.hands[id].push(newTile(g, ctx.rng, held))
   }
 }
 
@@ -132,27 +167,37 @@ export default {
     wl: "#6B5520", onWl: "#FFFFFF", panel: "#FBE68A", onPanel: "#2A1F00",
     input: "#FFF8DC", onInput: "#2A1F00",
     accent: "#FFE566", onAccent: "#2A1F00", btn: "#2E6B2E", btnText: "#FFFFFF",
-    notifBg: "#2A1F00", onNotif: "#FFFFFF",
+    notifBg: "#FFFFFF", onNotif: "#2A1F00",   // white, so it stands out on the dark header
     nameInk: "#7A3E00", nameOnMid: "#FFE566",
     tile: "#FFFDF2", onTile: "#2A1F00",
   },
   players: { min: 2, max: null },
   teams: "boysGirls",
   teamMin: 1,
-  settings: {},
+  settings: {
+    tiles: { type: "choice", label: "Tiles per team", options: PER_TEAM, default: DEFAULT_TILES },
+  },
 
-  lobbyInfo() {
-    return `${PER_PLAYER} tiles per player`
+  lobbyInfo(players, settings) {
+    return `${settings.tiles ?? DEFAULT_TILES} tiles per team`
   },
 
   setup(ctx) {
     const g = {
       phase: "play", tiles: {}, hands: {}, team: {}, draw: {}, made: 0,
+      words: [], stats: {},   // for the end screen: [{ w, team }] and { player: { letters, swaps } }
       count: {}, bad: { boys: [], girls: [] }, winner: null,
     }
     for (const p of ctx.players) if (!p.left) { g.team[p.id] = p.team; g.hands[p.id] = [] }
-    for (const t of TEAMS) g.draw[t] = PER_PLAYER * Object.values(g.team).filter(x => x === t).length
-    for (const id of Object.keys(g.hands)) refill(g, ctx, id)
+    for (const t of TEAMS) g.draw[t] = ctx.settings.tiles ?? DEFAULT_TILES
+    // One tile each at a time, so a big team short of tiles still shares them evenly.
+    for (let n = 0; n < HAND; n++) {
+      for (const [id, hand] of Object.entries(g.hands)) {
+        if (g.draw[g.team[id]] < 1) continue
+        g.draw[g.team[id]]--
+        hand.push(newTile(g, ctx.rng, lettersOf(g, hand)))
+      }
+    }
     recount(g)
     return g
   },
@@ -224,10 +269,15 @@ export default {
         if (t.x != null && t.s !== "island") throw ctx.error("You can trade a tile from your hand or from an island.")
         const before = joined(g.tiles)
         lift(g, ctx, [id])
+        const gave = t.l
         delete g.tiles[id]
-        const got = Array.from({ length: TRADE_FOR }, () => newTile(g, ctx.rng))
+        // Weighed against the hand and the letter you gave up, so it rarely comes back.
+        const held = [...lettersOf(g, inHand(g, ctx.player)), gave]
+        const got = Array.from({ length: TRADE_FOR }, () => newTile(g, ctx.rng, held))
         g.hands[ctx.player].push(...got)
         settle(g, ctx, before)
+        g.stats ??= {}
+        ;(g.stats[ctx.player] ??= { letters: 0, swaps: 0 }).swaps++
         return { got }
       },
     },
@@ -256,6 +306,16 @@ export default {
         }
         const stuck = new Set([...bad].map(root))
         const freed = mine.filter(id => lined.has(id) && !stuck.has(root(id)))
+        // For the end screen: the words this made, and who placed each letter
+        // (the one who submitted, when a letter's placer isn't known).
+        const done = new Set(freed)
+        g.words ??= []
+        g.stats ??= {}
+        for (const [run] of lines) if (run.some(id => done.has(id))) g.words.push({ w: spell(g.tiles, run), team })
+        for (const id of freed) {
+          const who = g.tiles[id].by && g.team[g.tiles[id].by] === team ? g.tiles[id].by : ctx.player
+          ;(g.stats[who] ??= { letters: 0, swaps: 0 }).letters++
+        }
         for (const id of freed) { const t = g.tiles[id]; delete t.o; delete t.by; delete t.open; delete t.at }
         derive(g.tiles, { cause: team, before: joined(g.tiles), isWord })
         g.bad[team] = [...new Set([...wrong.flat(), ...mine.filter(id => !lined.has(id))])]
@@ -294,7 +354,12 @@ export default {
     for (const [id, h] of Object.entries(g.hands)) {
       if (team && g.team[id] === team) hands[id] = h.map(t => ({ id: t, l: g.tiles[t].l }))
     }
-    return { phase: g.phase, team, board, hands, count: g.count, bad: team ? g.bad[team] : [], winner: g.winner }
+    const over = !!g.winner
+    return {
+      phase: g.phase, team, board, hands, count: g.count, bad: team ? g.bad[team] : [], winner: g.winner,
+      // The end screen's recap. A game from before these were kept has none.
+      ...(over && { words: g.words ?? null, stats: g.stats ?? null, teams: g.team }),
+    }
   },
 
   endGame(g) {

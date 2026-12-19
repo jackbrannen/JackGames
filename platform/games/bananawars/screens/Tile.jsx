@@ -31,7 +31,7 @@ export default memo(function Tile({ id, x, y, l, bg, ink, jiggle, selected, bad,
           stroke={bad ? RED : theme.ink} strokeOpacity={bad ? 1 : 0.25} strokeWidth={bad ? 3.5 : 1} />
         {selected && <rect data-testid="selected" x={-HALF - 0.5} y={-HALF - 0.5} width={HALF * 2 + 1} height={HALF * 2 + 1} rx={6.5} fill="none" stroke={theme.ink} strokeWidth={4} />}
         <text textAnchor="middle" dominantBaseline="central" y={1} style={{ fill: ink, fontSize: FONT_SIZE.title, fontWeight: FONT_WEIGHT.black }}>{l.toUpperCase()}</text>
-        {flash > 0 && <rect key={flash} data-testid="flash" x={-HALF} y={-HALF} width={HALF * 2} height={HALF * 2} rx={6} fill="#FFFFFF" className="bw-flash" pointerEvents="none" />}
+        {flash > 0 && <rect key={flash} data-testid="flash" x={-HALF} y={-HALF} width={HALF * 2} height={HALF * 2} rx={6} fill="#E8231B" fillOpacity={0.6} stroke="#E8231B" strokeWidth={4} opacity={0} className="bw-flash" pointerEvents="none" />}
       </g>
     </g>
   )

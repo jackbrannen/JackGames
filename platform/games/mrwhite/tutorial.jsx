@@ -1,8 +1,8 @@
-// Mr. White's How to Play: 15 tap-through screens. You have the odd word out
+// Mr. White's How to Play: 16 tap-through screens. You have the odd word out
 // and, as in the game, nobody tells you. 1-3 the words; 4-5 statements; 6-8
 // talking, voting by raised hands, and Dan's voted out; 9-10 Dan was
-// innocent, so there's a second round; 11-13 you're caught and guess the real
-// word; 14 you steal the win; 15 the three ways a game ends. You sit top
+// innocent, so there's a second round; 11 its clues; 12-14 you're caught and
+// guess the real word; 15 you steal the win; 16 the three ways a game ends. You sit top
 // right; Mia, Dan and Leo cluster bottom left. What's on one phone alone is
 // shown with just that player, and you're hidden while the others' words
 // show. Once out, Dan is faded.
@@ -337,25 +337,46 @@ const step10 = {
   },
 }
 
-// ─── Caught (screens 11-13) ───────────────────────────────────────────────
+// ─── Round 2 (screen 11) ──────────────────────────────────────────────────
 
+// New clues from everyone but Dan. Yours gives you away.
+const CLUES_2 = bubbles(["You dunk the bag in it.", 182], ["It's my morning fix.", 154], ["", 0], ["I order mine iced.", 148]).filter(b => b.says)
+const S11_AT = [600, 1550, 2500]   // Mia, Leo, then you
 const step11 = {
+  text: "Everyone who's still in gives a new clue.", ms: 4100,
+  scene: t => {
+    const face = t > 3000 ? "think" : "happy"
+    return (
+      <>
+        <Page round={2} title="Statements" />
+        <Talk t={t} says={CLUES_2} at={S11_AT} />
+        <One i={MIA} face={face} bob={bobAt(t, S11_AT[0])} /><One i={DAN} face="laugh" out={1} /><One i={LEO} face={face} bob={bobAt(t, S11_AT[1])} />
+        <You bob={bobAt(t, S11_AT[2])} />
+      </>
+    )
+  },
+}
+
+// ─── Caught (screens 12-14) ───────────────────────────────────────────────
+
+const step12 = {
   text: "This time, they vote you out!", ms: 3000,
   scene: t => (
     <>
       <Page round={2} title="Statements" shown={1 - prog(t, 100, 250)} />
+      <Talk t={DONE} says={CLUES_2} at={SAID} gone={prog(t, 100, 300)} />
       <Layer shown={prog(t, 350, 300)}><Page round={2} title="Discussion" /><Roster names={LEFT} out={["Dan"]} /></Layer>
       <Pulse {...ALONE} w={38} h={38} t={t} start={700} dur={2100} round={99} />
       <Raised t={t} start={1300} who={[MIA, LEO]} />
-      <One i={MIA} face={t > 600 ? "think" : "happy"} /><One i={DAN} face="laugh" out={1} /><One i={LEO} face={t > 600 ? "think" : "happy"} />
+      <One i={MIA} face="think" /><One i={DAN} face="laugh" out={1} /><One i={LEO} face="think" />
       <You face={t > 1300 ? "think" : "happy"} />
     </>
   ),
 }
 
-const S12_TYPE = 1500
-const S12_TAP = typedEnd(REAL, S12_TYPE, 65) + 900
-const S12P = plan(YOU_REST, [{ tap: spot(40), at: S12_TAP }])
+const S13_TYPE = 1500
+const S13_TAP = typedEnd(REAL, S13_TYPE, 65) + 900
+const S13P = plan(YOU_REST, [{ tap: spot(40), at: S13_TAP }])
 const GuessBox = ({ shown = 1 }) => (
   <Layer shown={shown}>
     <Page round={2} title="Does the guess count?" />
@@ -369,14 +390,14 @@ const GuessBox = ({ shown = 1 }) => (
     </Put>
   </Layer>
 )
-const step12 = {
-  text: "Caught, Mr. White gets one guess at everyone else's word.", ms: S12P.done + 500,
+const step13 = {
+  text: "Caught, Mr. White gets one guess at everyone else's word.", ms: S13P.done + 500,
   scene: t => {
-    const g = glove(t, { ...S12P, from: S12_TAP - 650 })
+    const g = glove(t, { ...S13P, from: S13_TAP - 650 })
     const gone = prog(t, 100, 300)
     const inn = prog(t, 450, 300)
-    const sent = prog(t, S12_TAP + 150, 250)
-    const text = typed(REAL, t, S12_TYPE, 65)
+    const sent = prog(t, S13_TAP + 150, 250)
+    const text = typed(REAL, t, S13_TYPE, 65)
     return (
       <>
         <Layer shown={1 - gone}><Page round={2} title="Discussion" /><Roster names={LEFT} out={["Dan"]} /></Layer>
@@ -384,11 +405,11 @@ const step12 = {
           <Page round={2} title="You were Mr. White!" />
           <Put y={76} style={{ fontSize: 14, lineHeight: 1.45 }}><Dim>Your word was </Dim><b style={{ fontWeight: 900 }}>{MINE}</b><Dim>. Everyone else had a different word.</Dim></Put>
           <Put y={132} style={{ height: 42, background: WL, display: "flex", alignItems: "center", padding: "0 14px", fontSize: 16, fontWeight: 700 }}>
-            {text || <span style={{ opacity: 0.65 }}>Their word…</span>}{t >= S12_TYPE && <Caret t={t} color={WHITE} h={17} />}
+            {text || <span style={{ opacity: 0.65 }}>Their word…</span>}{t >= S13_TYPE && <Caret t={t} color={WHITE} h={17} />}
           </Put>
           {footer("Submit guess", { shown: text ? 1 : 0.4, pressed: g.press })}
         </Layer>
-        <GuessBox shown={prog(t, S12_TAP + 400, 300)} />
+        <GuessBox shown={prog(t, S13_TAP + 400, 300)} />
         <Raised t={DONE} start={0} who={[MIA, LEO]} gone={gone} />
         <One i={MIA} face="think" shown={1 - gone} /><One i={DAN} face="laugh" out={1} shown={1 - gone} /><One i={LEO} face="think" shown={1 - gone} />
         <You g={g} face="think" />
@@ -397,16 +418,16 @@ const step12 = {
   },
 }
 
-// Screen 13: No and It counts. Dan's out, but still gets a say here.
+// Screen 14: No and It counts. Dan's out, but still gets a say here.
 const COUNTS_X = L + W * 0.75 + 1
-const S13 = [
+const S14 = [
   plan(restOf(CREW[LEO]), [{ tap: { x: COUNTS_X - 26, y: FOOT_Y + 6 }, at: 1400 }], undefined, 520),
   plan(restOf(CREW[DAN]), [{ tap: { x: COUNTS_X + 30, y: FOOT_Y + 2 }, at: 2100 }], undefined, 520),
 ]
-const step13 = {
-  text: "The others decide if the guess counts.", ms: doneBy(...S13) + 300,
+const step14 = {
+  text: "The others decide if the guess counts.", ms: doneBy(...S14) + 300,
   scene: t => {
-    const [a, b] = S13.map(p => glove(t, { ...p, from: p.taps[0] - 620 }))
+    const [a, b] = S14.map(p => glove(t, { ...p, from: p.taps[0] - 620 }))
     const shown = prog(t, 350, 300) * (1 - prog(t, 2300, 250))
     return (
       <>
@@ -422,7 +443,7 @@ const step13 = {
   },
 }
 
-// ─── The end (screens 14-15) ──────────────────────────────────────────────
+// ─── The end (screens 15-16) ──────────────────────────────────────────────
 
 const WORDS = [["You", MINE], ["Mia", REAL], ["Dan", REAL], ["Leo", REAL]]
 const GameOver = ({ t }) => (
@@ -440,7 +461,7 @@ const GameOver = ({ t }) => (
     })}
   </>
 )
-const step14 = {
+const step15 = {
   text: "If it does, Mr. White steals the win!", ms: 2400,
   scene: t => (
     <>
@@ -457,7 +478,7 @@ const ENDINGS = [
   ["Caught, and guesses right", "Mr. White wins"],
   ["Uncaught with only 2 players left", "Mr. White wins"],
 ]
-const step15 = {
+const step16 = {
   text: "So there are three ways the game can end.", ms: 3200,
   scene: t => (
     <>
@@ -480,5 +501,5 @@ const step15 = {
 
 export default {
   bg: BG, dark: DARK, btn: YELLOW, btnInk: BLACK,
-  steps: [step1, step2, step3, step4, step5, step6, step7, step8, step9, step10, step11, step12, step13, step14, step15],
+  steps: [step1, step2, step3, step4, step5, step6, step7, step8, step9, step10, step11, step12, step13, step14, step15, step16],
 }

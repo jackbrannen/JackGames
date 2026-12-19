@@ -4,7 +4,7 @@ Written 2026-12-19 for a Claude session (possibly on another account) picking up
 
 ## Where things stand
 
-Six games have a tutorial. The first five are approved by Jack and live at https://games.jackbrannen.com:
+Seven games have a tutorial. The first six are approved by Jack and live at https://games.jackbrannen.com:
 
 | Game | Screens | File |
 |---|---|---|
@@ -13,17 +13,17 @@ Six games have a tutorial. The first five are approved by Jack and live at https
 | First to Worst | 12 | `platform/games/firsttoworst/tutorial.jsx` |
 | Overboard | 13 | `platform/games/overboard/tutorial.jsx` |
 | Exquisite Corpse | 8 | `platform/games/exquisitecorpse/tutorial.jsx` |
-| Faker (not live) | 14 | `platform/games/faker/tutorial.jsx` |
+| Faker | 14 | `platform/games/faker/tutorial.jsx` |
+| Mr. White (not live) | 15 | `platform/games/mrwhite/tutorial.jsx` |
 
-**Not live yet:** Faker's tutorial (`342e02a`, then `1da8898`, on `faker-and-tutorials`), built 2026-12-19. After Jack's first review the game changed too: the faker no longer votes, they see "Wait for the other players to vote." and tap Okay. Ship both commits together. This isn't a tutorial-only deploy, so it needs the full test run. Waiting for his go-ahead. Exquisite Corpse's fold fix went live 2026-12-19 as `7306063`.
+**Not live yet:** Mr. White's tutorial (`313b83a` on `faker-and-tutorials`), built 2026-12-19. Its tests pass; it's waiting for Jack's review and go-ahead. It's a tutorial-only deploy (it also moves Faker's speech bubbles into the shared pieces, so run Faker's browser test too). Faker's tutorial, with the faker no longer voting, went live 2026-12-19 as `314ed49`.
 
 **Next:** Jack's pattern is "Great! Next game": pick the next game, write its script yourself, build it, check it, then show him. Go in hub order (`platform/app/components/gameList.jsx`, the Easy Peasy group first):
 
-1. **Faker:** built, waiting for Jack's review.
-2. **Mr. White**
-3. **Copycats**
-4. **Game of What**
-5. Then the Medium Schmedium group: Word Birds, Things in Rings, Sound Board, Drawful, What On Earth, Secret Phrase, Telestrations, Hearing Voices, Same Page.
+1. **Mr. White:** built, waiting for Jack's review.
+2. **Copycats**
+3. **Game of What**
+4. Then the Medium Schmedium group: Word Birds, Things in Rings, Sound Board, Drawful, What On Earth, Secret Phrase, Telestrations, Hearing Voices, Same Page.
 
 Each game's rules are in `platform/games/<id>/rules.md`, with plain-language rules for most games in `TUTORIAL_BRIEF.md`.
 
@@ -55,7 +55,7 @@ Then wait until both https://games.jackbrannen.com and https://jackgames.jackbra
 
 - Shared player and pieces: `platform/app/components/tutorial/`.
   - `Tutorial.jsx` is the player: the "1 of 8" count, X, text, stage, Replay, Back and Next. It plays each screen once, then Next pulses.
-  - `pieces.jsx` has `Face` (emoji: happy, think, shush, laugh), `Hand`, `Crew`, `Pulse`, `MockButton` and `Caret`, plus the fixed spots `ALONE` (top right), `CREW` (bottom left) and `AREA`.
+  - `pieces.jsx` has `Face` (emoji: happy, think, shush, laugh), `Hand`, `Crew`, `Pulse`, `MockButton`, `Caret`, `Bubble` (someone talking out loud) and `RaisedHand`, plus the fixed spots `ALONE` (top right), `CREW` (bottom left) and `AREA`.
   - `motion.js` has the timing helpers: `prog`, `glove`, `plan` for drags and taps, `carried`, `everyoneTaps`, `typed`.
 - A game's tutorial is `games/<id>/tutorial.jsx`, exporting `{ bg, dark, btn, btnInk, steps: [{ text, ms, scene(t) }] }`. Each scene is a pure function of `t` (ms) on a 340 × 400 stage. Hook it up with `tutorial` in `games/<id>/screens/index.jsx`, and add the game to `tests/tutorials.test.js` and `tests/e2e-tutorials.js`.
 - Copy the game's real look. Run `SHOTS=<dir> node tests/e2e-<game>.js` against the dev server for screenshots of the real screens, and read its `screens/*.jsx` for colors and layout.
@@ -88,7 +88,7 @@ Other lessons from his reviews:
 
 ## Open items
 
-1. Deploy Faker's tutorial and its no-vote change (`342e02a`, `1da8898`; full test run) when Jack says so.
+1. Deploy Mr. White's tutorial (`313b83a`) when Jack says so.
 2. Next tutorial: see "Next" above.
 3. Unanswered question from earlier: should So Clover's real solving board get white clue boxes to match its tutorial? It uses yellow text on green now.
 4. None of the tutorials has been tried on a real phone yet.

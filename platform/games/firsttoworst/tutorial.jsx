@@ -31,16 +31,17 @@ const EndLabel = ({ x, y, children }) => (
 )
 
 // One ranking row: number box, the word, the drag handle.
-function Row({ x, y, w, n, word, held = 0, handle = true, h = ROW_H, children, shadow = 0 }) {
+function Row({ x, y, w, n, word, held = 0, handle = 1, h = ROW_H, children, shadow = 0 }) {
   return (
     <div style={{ position: "absolute", left: x, top: y, width: w, height: h, display: "flex", gap: 4, zIndex: held ? 25 : 8 }}>
       {n != null && <div style={{ width: 30, flexShrink: 0, background: DARK, color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: 900 }}>{n}</div>}
       <div style={{ position: "relative", flex: 1, minWidth: 0, background: held ? BRIGHT : PANEL, color: "#FFFFFF", padding: "0 12px", display: "flex", flexDirection: "column", justifyContent: "center",
         boxShadow: held || shadow ? `0 6px 16px rgba(0,0,0,${0.35 * Math.max(held, shadow)})` : "none" }}>
-        <div style={{ fontSize: 15, fontWeight: 700, whiteSpace: "nowrap" }}>{word}</div>
+        <div style={{ fontSize: 15, fontWeight: 700, lineHeight: 1.15, whiteSpace: "nowrap" }}>{word}</div>
         {children}
       </div>
-      {handle && <div style={{ width: 34, flexShrink: 0, background: WL, color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, fontWeight: 900 }}>≡</div>}
+      {/* The handle's box stays when it fades, so the row never changes width. */}
+      <div style={{ width: 34, flexShrink: 0, background: WL, color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, fontWeight: 900, opacity: handle }}>≡</div>
     </div>
   )
 }
@@ -124,24 +125,25 @@ const step1 = {
 }
 
 const typingStep = (text, k) => ({
-  text, ms: typedEnd(MINE[k], 400, 140) + 900,
+  text, ms: typedEnd(MINE[k], 300, TYPE) + 700,
   scene: t => {
-    const texts = MINE.slice(0, k).concat([typed(MINE[k], t, 400, 140)])
+    const texts = MINE.slice(0, k).concat([typed(MINE[k], t, 300, TYPE)])
     return <Solo footer={footerBtn("Submit", false)}><Boxes t={t} texts={texts} caret={k} /></Solo>
   },
 })
+const TYPE = 65
 const step2 = typingStep("They can be good words.", 0)
 const step3 = typingStep("Or they can be bad words.", 1)
 const step4 = typingStep("Or they can be totally random.", 2)
 
 const S5_JAZZ = 300
-const S5_TAX = typedEnd(MINE[3], S5_JAZZ, 90) + 200
-const S5_TAP = typedEnd(MINE[4], S5_TAX, 90) + 700
+const S5_TAX = typedEnd(MINE[3], S5_JAZZ, TYPE) + 150
+const S5_TAP = typedEnd(MINE[4], S5_TAX, TYPE) + 600
 const S5P = plan(YOU_REST, [{ tap: { x: AREA.cx + 20, y: FOOT_Y + 4 }, at: S5_TAP }])
 const step5 = {
   text: "When you're done, submit.", ms: S5P.done,
   scene: t => {
-    const texts = [...MINE.slice(0, 3), typed(MINE[3], t, S5_JAZZ, 90), typed(MINE[4], t, S5_TAX, 90)]
+    const texts = [...MINE.slice(0, 3), typed(MINE[3], t, S5_JAZZ, TYPE), typed(MINE[4], t, S5_TAX, TYPE)]
     const caret = t < S5_TAX ? 3 : t < S5_TAP - 300 ? 4 : null
     const g = glove(t, { ...S5P, from: S5_TAP - 700 })
     return <Solo g={g} footer={footerBtn("Submit", t > S5_TAX + 400, g.press)}><Boxes t={t} texts={texts} caret={caret} /></Solo>
@@ -177,10 +179,9 @@ const step6 = {
   },
 }
 
-// Screen 7: Electricity to the top, then Rom-coms up to third. A row drags
-// from anywhere on it, so the hand holds it between its middle and its
-// bottom right corner, like every tutorial's hands.
-const handle = i => ({ x: L + W * 0.72, y: rowY(i) + ROW_H / 2 + 9 })
+// Screen 7: Electricity to the top, then Rom-coms up to third. The hand
+// holds a row by its drag handle, just below and right of the handle's middle.
+const handle = i => ({ x: L + W - 17 + 4, y: rowY(i) + ROW_H / 2 + 7 })
 const S7_MOVES = [
   { word: "Electricity", from: 3, to: 0, at: 700, dur: 1000 },
   { word: "Rom-coms", from: 4, to: 2, at: 2500, dur: 800 },
@@ -292,8 +293,10 @@ const step11 = {
 // shows how far off the group was, its points and who wrote it.
 const TRUTH = RANKED
 const BY = { Electricity: "Ava", Pizza: "Leo", "Rom-coms": "Sarah", Socks: "Mia", Traffic: "Dan" }
-const R_H = 50
-const R_STEP = R_H + 4
+// The same list as screens 9-11, in the same place: only the handles and
+// Ready fade out before the words slide.
+const R_H = ROW_H
+const R_STEP = STEP
 const RY = LIST_Y
 const LEAD = 1500
 const SLIDE = 900
@@ -315,7 +318,8 @@ function OffBy({ word, shown }) {
   const dim = { fontWeight: 600, opacity: 0.75 }
   const strong = c => ({ fontWeight: 900, color: c })
   return (
-    <div style={{ marginTop: 3, fontSize: 11, whiteSpace: "nowrap", visibility: shown ? "visible" : "hidden" }}>
+    // It takes no room until it opens, so the words sit as they did on screen 11.
+    <div style={{ height: 16 * shown, overflow: "hidden", opacity: shown, fontSize: 11, lineHeight: "16px", whiteSpace: "nowrap" }}>
       {off === 0 ? <span style={strong(GOOD)}>Spot on</span> : <><span style={dim}>Off by </span><span style={strong()}>{off}</span></>}
       <span style={dim}> • </span><span style={strong(off === 0 ? GOOD : undefined)}>{pts}</span><span style={dim}>{pts === 1 ? " point" : " points"}</span>
       <span style={dim}> • by </span><span style={strong()}>{BY[word]}</span>
@@ -336,12 +340,13 @@ const step12 = {
         {GUESS.map(word => {
           const y = lerp(GUESS.indexOf(word), TRUTH.indexOf(word), sliding ? p : 0)
           return (
-            <Row key={word} x={L + 34} y={RY + y * R_STEP} w={W - 34} h={R_H} word={word} handle={false} shadow={sliding && !landed ? 1 : 0}>
-              <OffBy word={word} shown={landed} />
+            <Row key={word} x={L + 34} y={RY + y * R_STEP} w={W - 34} h={R_H} word={word} handle={1 - prog(t, 100, 300)} shadow={sliding && !landed ? 1 : 0}>
+              <OffBy word={word} shown={prog(t, start + LEAD + SLIDE, 300)} />
             </Row>
           )
         })}
         <EndLabel x={L} y={RY + 5 * R_STEP + 2}>WORST</EndLabel>
+        <MockButton x={AREA.cx} y={FOOT_Y} w={W} h={38} bg={BTN} ink={BTN_INK} label="Ready" size={15} shown={1 - prog(t, 100, 300)} />
       </Group>
     )
   },

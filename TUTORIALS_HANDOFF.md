@@ -14,13 +14,13 @@ Seven games have a tutorial. The first six are approved by Jack and live at http
 | Overboard | 13 | `platform/games/overboard/tutorial.jsx` |
 | Exquisite Corpse | 8 | `platform/games/exquisitecorpse/tutorial.jsx` |
 | Faker | 14 | `platform/games/faker/tutorial.jsx` |
-| Mr. White (not live) | 15 | `platform/games/mrwhite/tutorial.jsx` |
+| Mr. White (not live) | 16 | `platform/games/mrwhite/tutorial.jsx` |
 
-**Not live yet:** Mr. White's tutorial (`313b83a` on `faker-and-tutorials`), built 2026-12-19. Its tests pass; it's waiting for Jack's review and go-ahead. It's a tutorial-only deploy (it also moves Faker's speech bubbles into the shared pieces, so run Faker's browser test too). Faker's tutorial, with the faker no longer voting, went live 2026-12-19 as `314ed49`.
+**Not live yet:** Mr. White's tutorial (`313b83a` and `e0dca5e` on `faker-and-tutorials`), built 2026-12-19. Jack reviewed it ("excellent") and his one edit, showing the second round's clues, is in. Its tests pass; it's waiting for his go-ahead to deploy. It's a tutorial-only deploy (it also moves Faker's speech bubbles into the shared pieces, so run Faker's browser test too). Faker's tutorial, with the faker no longer voting, went live 2026-12-19 as `314ed49`.
 
 **Next:** Jack's pattern is "Great! Next game": pick the next game, write its script yourself, build it, check it, then show him. Go in hub order (`platform/app/components/gameList.jsx`, the Easy Peasy group first):
 
-1. **Mr. White:** built, waiting for Jack's review.
+1. **Mr. White:** built and reviewed, waiting for Jack's go-ahead to deploy.
 2. **Copycats**
 3. **Game of What**
 4. Then the Medium Schmedium group: Word Birds, Things in Rings, Sound Board, Drawful, What On Earth, Secret Phrase, Telestrations, Hearing Voices, Same Page.
@@ -83,12 +83,13 @@ Other lessons from his reviews:
 - **Typing is fast:** about 50–65 ms a letter, with short pauses.
 - **Where the story allows, follow your own thing through.** In First to Worst the group guesses your own ranking, and in Exquisite Corpse it's your drawing that goes around.
 - **Write the script yourself:** one idea per screen, concrete and slightly funny examples, and the last screen says how the game ends. List the screens to Jack in your report.
+- **Don't skip over a step of play.** If the story has a second round, show what happens in it, even briefly (Mr. White's round 2 clues).
 - **Look before reporting:** check screenshots mid-animation and at the end of every screen, including the moments between screens. For anything that animates (a fold, a slide), check what's behind it, so nothing shows white or the wrong color.
 - **No left/right label gulfs.** Data and connecting words are styled differently (see Jack's global UI rules).
 
 ## Open items
 
-1. Deploy Mr. White's tutorial (`313b83a`) when Jack says so.
+1. Deploy Mr. White's tutorial (`313b83a`, `e0dca5e`) when Jack says so.
 2. Next tutorial: see "Next" above.
 3. Unanswered question from earlier: should So Clover's real solving board get white clue boxes to match its tutorial? It uses yellow text on green now.
 4. None of the tutorials has been tried on a real phone yet.

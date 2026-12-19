@@ -1,16 +1,16 @@
-// The How to play pop-up's contents: the game's animated walkthrough, when
-// it has one, then the written rules.
+// How to play: the game's animated walkthrough, full screen, when it has
+// one. A game without one still gets its written rules in a pop-up.
 import Tutorial from "./tutorial/Tutorial.jsx"
 import RulesList from "./RulesList.jsx"
-import { FONT_SIZE, FONT_WEIGHT } from "./styles.js"
+import { Modal, modalStyle } from "./Modal.jsx"
 
-export default function HowToPlay({ gameId, tutorial }) {
-  if (!tutorial) return <RulesList gameId={gameId} />
+// `footer` replaces the pop-up's Got it; `onFinish` and `finishLabel` are
+// the walkthrough's last button.
+export default function HowToPlay({ gameId, tutorial, theme, title = "How to play", onClose, footer, onFinish, finishLabel, zIndex }) {
+  if (tutorial) return <Tutorial tutorial={tutorial} onClose={onClose} onFinish={onFinish} finishLabel={finishLabel} />
   return (
-    <>
-      <Tutorial tutorial={tutorial} />
-      <div style={{ fontSize: FONT_SIZE.sectionHeader, fontWeight: FONT_WEIGHT.black, color: "var(--on-mid)", marginTop: 12 }}>All the rules</div>
+    <Modal theme={theme} onClose={onClose} title={title} zIndex={zIndex} footer={footer ?? <button onClick={onClose} style={modalStyle.cancel}>Got it</button>}>
       <RulesList gameId={gameId} />
-    </>
+    </Modal>
   )
 }

@@ -1,35 +1,36 @@
-// An animated How to Play: tap-through screens, one line of text each. A
-// screen never advances by itself; its animation plays when you arrive,
-// rests a moment, then plays again (tap the scene to replay it now).
+// An animated How to Play, filling the screen in the game's own color. Top
+// to bottom: a small "1 of 18" with an X in the corner, the screen's line of
+// text, its animation, Replay, then Back and Next. A screen never advances by
+// itself, and its animation plays once; Replay plays it again.
 //
-// tutorial: { bg, steps: [{ text, ms, still, scene(t) }] }
-//   ms     how long the animation runs
-//   still  true for a screen with nothing to replay: it plays once and stays
-//   scene  draws the stage at t ms, in 340 × 360 stage coordinates
+// tutorial: { bg, dark, btn, btnInk, steps: [{ text, ms, scene(t) }] }
+//   ms     how long the animation runs; its last frame is what stays up
+//   scene  draws the stage at t ms, in 340 × 400 stage coordinates
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { FONT_SIZE, FONT_WEIGHT, OPACITY } from "../styles.js"
 
 export const W = 340
-export const H = 360
-const REST_MS = 1800
+export const H = 400
 
-export default function Tutorial({ tutorial }) {
-  const { steps, bg } = tutorial
+// `onFinish` and `finishLabel` are the last screen's button (the hub's Play).
+export default function Tutorial({ tutorial, onClose, onFinish = onClose, finishLabel = "Done" }) {
+  const { steps, bg, dark, btn, btnInk } = tutorial
   const [i, setI] = useState(0)
   const [run, setRun] = useState(0)
   const [t, setT] = useState(0)
-  const boxRef = useRef(null)
-  const [scale, setScale] = useState(1)
+  const areaRef = useRef(null)
+  const [scale, setScale] = useState(0)
   // Test hook: window.__tutorial = { step, t } holds one frame still
   // (the browser tests and screenshots use it).
   const hold = typeof window !== "undefined" ? window.__tutorial : null
   const shownI = hold ? Math.min(hold.step, steps.length - 1) : i
   const step = steps[shownI]
+  const last = shownI === steps.length - 1
 
+  // As big as the space left over allows, so nothing ever needs scrolling.
   useLayoutEffect(() => {
-    const el = boxRef.current
-    if (!el) return
-    const fit = () => setScale(el.clientWidth / W)
+    const el = areaRef.current
+    const fit = () => setScale(Math.min(el.clientWidth / W, el.clientHeight / H))
     fit()
     const ro = new ResizeObserver(fit)
     ro.observe(el)
@@ -37,45 +38,59 @@ export default function Tutorial({ tutorial }) {
   }, [])
 
   useEffect(() => {
-    let start = performance.now()
+    const start = performance.now()
     let raf
     const tick = now => {
       if (window.__tutorial) { setT(window.__tutorial.t + Math.random() * 1e-6); raf = requestAnimationFrame(tick); return }
-      let el = now - start
-      if (el > step.ms + REST_MS && !step.still) { start = now; el = 0 }
-      if (step.still && el >= step.ms) { setT(step.ms); return }
-      setT(el)
-      raf = requestAnimationFrame(tick)
+      const el = Math.max(0, now - start)
+      setT(Math.min(el, step.ms))
+      if (el < step.ms) raf = requestAnimationFrame(tick)
     }
     setT(0)
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
   }, [i, run])
 
-  const last = shownI === steps.length - 1
-  const nav = { flex: "1 1 0", padding: 12, fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.black }
+  useEffect(() => {
+    const onKey = e => { if (e.key === "Escape") onClose() }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [onClose])
+
+  const go = n => { setT(0); setI(n) }
+  const nav = { flex: "1 1 0", padding: 16, fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.black }
   return (
-    <div data-testid="tutorial" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-      <div ref={boxRef} onClick={() => setRun(r => r + 1)} data-testid="tutorial-stage"
-        style={{ position: "relative", width: "100%", height: H * scale, background: bg, overflow: "hidden", cursor: "pointer" }}>
-        <div style={{ position: "absolute", left: 0, top: 0, width: W, height: H, transform: `scale(${scale})`, transformOrigin: "0 0", pointerEvents: "none" }}>
-          {step.scene(hold ? hold.t : t)}
+    <div data-testid="tutorial" role="dialog" aria-label="How to play"
+      style={{ position: "fixed", inset: 0, zIndex: 210, background: bg, color: "#FFFFFF", overflow: "hidden", touchAction: "none" }}>
+      <div style={{ height: "100%", maxWidth: 480, margin: "0 auto", padding: "0 16px 16px", boxSizing: "border-box", display: "flex", flexDirection: "column" }}>
+        <div style={{ position: "relative", flexShrink: 0, height: 48, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <span data-testid="tutorial-count" style={{ fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.heavy, opacity: OPACITY.moderate }}>{shownI + 1} of {steps.length}</span>
+          <button onClick={onClose} aria-label="Close" data-testid="tutorial-close"
+            style={{ position: "absolute", right: -12, top: 0, width: 48, height: 48, background: "transparent", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden><path d="M3 3 17 17M17 3 3 17" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" /></svg>
+          </button>
         </div>
-      </div>
-      {/* Every screen's line sits in the same cell, only this one showing,
-          so the cell is as tall as the longest and the buttons never jump. */}
-      <div style={{ display: "grid", fontSize: FONT_SIZE.bodyLg, fontWeight: FONT_WEIGHT.bold, lineHeight: 1.4, color: "var(--on-mid)" }}>
-        {steps.map((s, k) => (
-          <div key={k} data-testid={k === shownI ? "tutorial-text" : undefined} aria-hidden={k !== shownI || undefined}
-            style={{ gridArea: "1 / 1", visibility: k === shownI ? "visible" : "hidden" }}>{s.text}</div>
-        ))}
-      </div>
-      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <button onClick={() => setI(i - 1)} disabled={i === 0} style={{ ...nav, background: "var(--dark)", color: "var(--on-dark)" }}>Back</button>
-        <div style={{ flex: "0 0 auto", minWidth: 56, textAlign: "center", fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.heavy, color: "var(--on-mid)", opacity: OPACITY.moderate }}>
-          {shownI + 1} of {steps.length}
+        {/* Every screen's line sits in the same cell, only this one showing,
+            so the animation and buttons never move between screens. */}
+        <div style={{ flexShrink: 0, display: "grid", alignItems: "end", textAlign: "center", fontSize: FONT_SIZE.heading, fontWeight: FONT_WEIGHT.heavy, lineHeight: 1.3 }}>
+          {steps.map((s, k) => (
+            <div key={k} data-testid={k === shownI ? "tutorial-text" : undefined} aria-hidden={k !== shownI || undefined}
+              style={{ gridArea: "1 / 1", visibility: k === shownI ? "visible" : "hidden", textWrap: "balance" }}>{s.text}</div>
+          ))}
         </div>
-        <button data-testid="tutorial-next" onClick={() => setI(last ? 0 : i + 1)} style={{ ...nav, background: "var(--accent)", color: "var(--on-accent)" }}>{last ? "Start over" : "Next"}</button>
+        <div ref={areaRef} style={{ flex: "1 1 0", minHeight: 0, marginTop: 8, display: "flex", alignItems: "flex-start", justifyContent: "center" }}>
+          <div data-testid="tutorial-stage" data-playing={t < step.ms} style={{ position: "relative", flexShrink: 0, width: W * scale, height: H * scale }}>
+            <div style={{ position: "absolute", left: 0, top: 0, width: W, height: H, transform: `scale(${scale})`, transformOrigin: "0 0", pointerEvents: "none" }}>
+              {step.scene(hold ? hold.t : t)}
+            </div>
+          </div>
+        </div>
+        <button data-testid="tutorial-replay" onClick={() => { setT(0); setRun(r => r + 1) }}
+          style={{ flexShrink: 0, alignSelf: "center", background: "transparent", color: "#FFFFFF", opacity: OPACITY.moderate, fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.bold, padding: "8px 20px", margin: "2px 0 6px" }}>Replay</button>
+        <div style={{ flexShrink: 0, display: "flex", gap: 8 }}>
+          <button data-testid="tutorial-back" onClick={() => go(i - 1)} disabled={i === 0} style={{ ...nav, background: dark, color: "#FFFFFF" }}>Back</button>
+          <button data-testid="tutorial-next" onClick={() => (last ? onFinish() : go(i + 1))} style={{ ...nav, background: btn, color: btnInk }}>{last ? finishLabel : "Next"}</button>
+        </div>
       </div>
     </div>
   )

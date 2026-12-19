@@ -158,14 +158,18 @@ function Canvas({ k, upTo = k, progress, fold = null, away = 0, slide = 0 }) {
   const passing = away > 0 || slide > 0
   const f = FOLD[k]
   return (
-    <div style={{ position: "absolute", left: CAN.x, top: CAN.y, width: CAN.w, height: CAN.h, background: WHITE, overflow: "hidden", zIndex: 7 }}>
+    // While it's passed on the canvas itself is see-through, so the page
+    // shows behind the fold; only the paper is white.
+    <div style={{ position: "absolute", left: CAN.x, top: CAN.y, width: CAN.w, height: CAN.h, background: passing ? "transparent" : WHITE, overflow: "hidden", zIndex: 7 }}>
       {!passing ? svg(0) : (
         <>
           <div style={{ position: "absolute", left: 0, top: 0, width: CAN.w, height: f, overflow: "hidden", transformOrigin: "50% 100%",
             transform: `scaleY(${1 - away})`, background: WHITE }}>{svg(0)}
             {/* It darkens as it folds under, like paper turning away. */}
             <div style={{ position: "absolute", inset: 0, background: DARK, opacity: 0.5 * away }} /></div>
-          <div style={{ position: "absolute", left: 0, top: f - f * slide, width: CAN.w, height: CAN.h - f, overflow: "hidden" }}>{svg(-f)}</div>
+          <div style={{ position: "absolute", left: 0, top: f - f * slide, width: CAN.w, height: CAN.h - f, overflow: "hidden", background: WHITE }}>{svg(-f)}</div>
+          {/* The next player's fresh paper unrolls under the strip as it rises. */}
+          <div style={{ position: "absolute", left: 0, top: CAN.h - f * slide - 1, width: CAN.w, height: slide > 0 ? f * slide + 1 : 0, background: WHITE }} />
         </>
       )}
       {fold != null && !passing && (

@@ -39,9 +39,16 @@ const failed = await finish(env, async () => {
     const fakerName = phones[fakerIdx].username
     for (const [i, p] of phones.entries()) {
       await button(p, "Got it").click()
-      const target = i === fakerIdx ? phones[(i + 1) % 4].username : fakerName
+      if (i === fakerIdx) {
+        await p.page.getByText("Wait for the other players to vote.", { exact: true }).waitFor()
+        check("the faker has nobody to vote for", (await p.page.getByTestId("option").count()) === 0)
+        if (r === 0) await shot(p, "fak-05-faker-waits")
+        await button(p, "Okay").click()
+        continue
+      }
+      const target = fakerName
       await button(p, target).click()
-      if (r === 0 && i === 0) await shot(p, "fak-05-arguing")
+      if (r === 0 && i === (fakerIdx + 1) % 4) await shot(p, "fak-05-arguing")
       await button(p, `Vote for ${target}`).click()
     }
     await waitAll(phones, () => window.__jgRoom.view.game?.phase === "reveal")
@@ -79,7 +86,7 @@ const failed = await finish(env, async () => {
   await waitAll(phones, () => window.__jgRoom.view.game?.phase === "arguing")
   for (const p of phones) await button(p, "Got it").click()
   const suspects = await Promise.all(phones.map(p => p.page.getByRole("button", { name: /^Vote for / }).count()))
-  check("a Dummy Game picks a suspect on every phone", suspects.every(n => n === 1))
+  check("a Dummy Game picks a suspect on every phone but the faker's", suspects.filter(n => n === 1).length === 3 && (await Promise.all(phones.map(p => button(p, "Okay").count()))).filter(n => n === 1).length === 1)
   await shot(phones[0], "fak-09-dummy-suspect")
 })
 process.exit(failed ? 1 : 0)

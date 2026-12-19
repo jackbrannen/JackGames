@@ -1,6 +1,7 @@
 // Faker's screens: write a hot take; vote Agree or Disagree on each one;
 // learn privately what you're arguing (and whether you're the faker);
-// argue out loud and vote on who the faker is; then the reveal.
+// argue out loud and vote on who the faker is (the faker taps Okay instead);
+// then the reveal.
 import { useEffect, useState } from "react"
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
 import useDummyFill, { dummyPick } from "../../../app/room/useDummyFill.js"
@@ -117,9 +118,21 @@ export function Arguing() {
     return (
       <Page footer={<IdleFooter />}>
         <Take text={r.text} />
-        <Mine stance={stance} faker={r.faker} />
+        <Mine stance={stance} />
         <Note>You voted for <Strong color={theme.nameInk}>{nameOf(r.myAccuse)}</Strong>.</Note>
         <WaitingAll />
+      </Page>
+    )
+  }
+  // The faker has nobody to vote for: they wait, and tap Okay.
+  if (r.faker) {
+    return (
+      <Page footer={r.okay ? <IdleFooter /> : <FooterButton onClick={() => act("okay")}>Okay</FooterButton>}>
+        <Take text={r.text} />
+        <Mine stance={stance} faker />
+        {r.okay
+          ? <WaitingAll />
+          : <><Note>Argue your side out loud, in the room.</Note><Title>Wait for the other players to vote.</Title></>}
       </Page>
     )
   }
@@ -128,7 +141,7 @@ export function Arguing() {
   return (
     <Page footer={footer}>
       <Take text={r.text} />
-      <Mine stance={stance} faker={r.faker} />
+      <Mine stance={stance} />
       <Note>Argue your side out loud, in the room. When you've heard enough, vote.</Note>
       <Title>Who's the faker?</Title>
       <PickList>
@@ -197,7 +210,7 @@ export function Reveal() {
             <RevealCard key={id} reveal={reveal} i={2 + i}>
               {row(mark, <>
                 <Strong>{nameOf(id)}</Strong><Dim> voted </Dim><Strong>{SIDE[r.sides[id]]}</Strong>
-                {r.accuse[id] && <><Dim>{isFaker ? " · faking, picked " : " · picked "}</Dim><Strong>{nameOf(r.accuse[id])}</Strong></>}
+                {isFaker ? <Dim> · faking</Dim> : r.accuse[id] && <><Dim> · picked </Dim><Strong>{nameOf(r.accuse[id])}</Strong></>}
               </>)}
             </RevealCard>
           )

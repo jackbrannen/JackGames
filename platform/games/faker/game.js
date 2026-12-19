@@ -1,7 +1,8 @@
 // Faker: everyone writes a hot take at once. Each round takes the next one
 // (no names), everyone votes Agree or Disagree, then the game secretly picks
 // one faker, who has to argue the side they didn't vote for. Everyone
-// argues out loud and votes on who the faker is. Individual scores.
+// argues out loud, and everyone but the faker votes on who it is (the faker
+// taps Okay instead). Individual scores.
 //
 // Replaced Nominations on 2026-12-19, keeping its colors. Like every game:
 // nobody joins mid-game (they watch), and someone who leaves is skipped from
@@ -27,7 +28,7 @@ function nextRound(g, ctx) {
   while (g.queue.length && !g.takes[g.queue[0]]) g.queue.shift()
   if (!g.queue.length) { g.phase = "over"; ctx.end(); return }
   const author = g.queue.shift()
-  g.rounds.push({ author, text: g.takes[author], sides: {}, faker: null, accuse: {}, points: {}, done: false })
+  g.rounds.push({ author, text: g.takes[author], sides: {}, faker: null, accuse: {}, okay: false, points: {}, done: false })
   g.ri = g.rounds.length - 1
   g.phase = "voting"
 }
@@ -44,11 +45,16 @@ function maybeAssign(g, ctx) {
 // Who argues what: your own vote, except the faker argues the other side.
 export const stanceOf = (r, id) => (id === r.faker ? other(r.sides[id]) : r.sides[id])
 
-// Every faker vote is in: score it and reveal.
+// Done arguing: a vote for who the faker is, or, for the faker (who doesn't
+// vote), Okay. The waiting list counts both the same, so it never gives the
+// faker away.
+const settled = (r, id) => (id === r.faker ? !!r.okay : !!r.accuse[id])
+
+// Every faker vote is in, and the faker's Okay: score it and reveal.
 function maybeReveal(g, ctx) {
   const r = round(g)
   const ids = active(ctx)
-  if (!ids.every(id => r.accuse[id])) return
+  if (!ids.every(id => settled(r, id))) return
   let fooled = 0
   for (const id of ids) {
     if (id === r.faker) continue
@@ -107,7 +113,7 @@ export default {
     },
     arguing: {
       waitingAmong: (g, ctx) => active(ctx),
-      waitingOn: (g, ctx) => active(ctx).filter(id => !round(g).accuse[id]),
+      waitingOn: (g, ctx) => active(ctx).filter(id => !settled(round(g), id)),
       needs: g => [round(g).faker],
     },
     reveal: {
@@ -141,10 +147,21 @@ export default {
       phase: ["arguing"],
       run(g, ctx, { target }) {
         const r = round(g)
+        if (ctx.player === r.faker) throw ctx.error("The faker doesn't vote.")
         if (target === ctx.player) throw ctx.error("Pick someone other than yourself.")
         if (!active(ctx).includes(target)) throw ctx.error("They're not in this game.")
         if (r.accuse[ctx.player]) throw ctx.error("Your vote is in.")
         r.accuse[ctx.player] = target
+        maybeReveal(g, ctx)
+      },
+    },
+    // The faker's button in place of a vote.
+    okay: {
+      phase: ["arguing"],
+      run(g, ctx) {
+        const r = round(g)
+        if (ctx.player !== r.faker) throw ctx.error("Vote for who you think the faker is.")
+        r.okay = true
         maybeReveal(g, ctx)
       },
     },
@@ -161,17 +178,18 @@ export default {
 
   // Your own take while writing; in a round, the take without its author,
   // your own side and stance (only the faker learns they're the faker), and
-  // who has voted. Everything comes out at the reveal.
+  // who has picked a side. Everything comes out at the reveal.
   view(g, me) {
     const v = { phase: g.phase, scores: g.scores, ri: g.ri, total: g.rounds.length + g.queue.filter(id => g.takes[id]).length, written: Object.keys(g.takes) }
     if (g.phase === "writing") v.myTake = me ? g.takes[me] ?? null : null
     const r = round(g)
     if (r && g.phase !== "writing") {
-      v.round = { text: r.text, sided: Object.keys(r.sides), accused: Object.keys(r.accuse), mySide: me ? r.sides[me] ?? null : null }
+      v.round = { text: r.text, sided: Object.keys(r.sides), mySide: me ? r.sides[me] ?? null : null }
       if (g.phase === "arguing" && me && r.sides[me]) {
         v.round.myStance = stanceOf(r, me)
         v.round.faker = me === r.faker
         v.round.myAccuse = r.accuse[me] ?? null
+        if (me === r.faker) v.round.okay = !!r.okay
       }
       if (g.phase === "reveal") v.round = { ...v.round, ...r }
     }

@@ -11,10 +11,10 @@ There's one round per hot take, each taken in turn. Everyone sees the take witho
 Once everyone has voted, the game secretly picks one faker. It can be anyone, the author too. Everyone else is told to argue the side they voted for. The faker is told to argue the other side, against what they actually voted. Everyone knows there's a faker, but not who.
 
 ## Argue it out
-Argue your side out loud, in the room: no turns and no timer. When you've heard enough, vote on who's the faker. You can't vote for yourself.
+Argue your side out loud, in the room: no turns and no timer. When you've heard enough, vote on who's the faker. You can't vote for yourself. The faker doesn't vote: they tap Okay and wait for the other players.
 
 ## Reveal
-Once every vote is in, everyone sees who the faker was, who wrote the take, and everyone's real answer.
+Once every vote is in and the faker has tapped Okay, everyone sees who the faker was, who wrote the take, and everyone's real answer.
 
 ## Scoring
 A point for each player who spotted the faker. The faker scores a point for each player they fooled.

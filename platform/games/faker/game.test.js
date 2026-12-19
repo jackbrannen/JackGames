@@ -13,6 +13,8 @@ function start(n = 5) {
 }
 const writeAll = players => players.forEach((c, i) => expect(c.act("submitTake", { text: `Take ${i}` }).ok).toBe(true))
 const sideAll = (players, side = () => "agree") => players.forEach((c, i) => expect(c.act("side", { side: side(i) }).ok).toBe(true))
+// Spots the faker, or, as the faker, taps Okay.
+const spot = (c, r) => (c.me === r.faker ? c.act("okay") : c.act("accuse", { target: r.faker }))
 
 describe("writing", () => {
   it("needs 4 players", () => {
@@ -52,8 +54,8 @@ describe("a round", () => {
     const r = round(players)
     const others = players.filter(c => c.me !== r.faker)
     const innocent = others[0].me
-    expect(byId(players, r.faker).act("accuse", { target: r.faker }).error).toBe("Pick someone other than yourself.")
-    byId(players, r.faker).act("accuse", { target: innocent })
+    expect(others[0].act("accuse", { target: others[0].me }).error).toBe("Pick someone other than yourself.")
+    byId(players, r.faker).act("okay")
     others.forEach((c, i) => c.act("accuse", { target: i < 2 ? r.faker : (c.me === innocent ? others[1].me : innocent) }))
     expect(g(players[0]).phase).toBe("reveal")
     const s = g(players[0]).scores
@@ -65,6 +67,26 @@ describe("a round", () => {
     expect(g(players[0]).round.author).toBeTruthy()
   })
 
+  it("gives the faker Okay instead of a vote, and nobody else can tell", () => {
+    const { players } = start(4)
+    writeAll(players)
+    sideAll(players)
+    const r = round(players)
+    const faker = byId(players, r.faker)
+    const others = players.filter(c => c !== faker)
+    expect(faker.act("accuse", { target: others[0].me }).error).toBe("The faker doesn't vote.")
+    expect(others[0].act("okay").error).toBe("Vote for who you think the faker is.")
+    const pending = () => others[0].view.waiting.filter(w => !w.done).map(w => w.id)
+    expect(pending()).toContain(faker.me)
+    others.forEach(c => c.act("accuse", { target: r.faker }))
+    expect(g(faker).phase).toBe("arguing")
+    expect(pending()).toEqual([faker.me])
+    expect(JSON.stringify(g(others[0]))).not.toContain(`"okay"`)
+    faker.act("okay")
+    expect(g(faker).phase).toBe("reveal")
+    expect(Object.keys(round(players).accuse)).not.toContain(faker.me)
+  })
+
   it("plays one round per take, each take once, then ends with a recap", () => {
     const { players } = start(4)
     writeAll(players)
@@ -73,7 +95,7 @@ describe("a round", () => {
       seen.add(round(players).author)
       sideAll(players)
       const r = round(players)
-      for (const c of players) c.act("accuse", { target: c.me === r.faker ? players.find(o => o.me !== c.me).me : r.faker })
+      for (const c of players) spot(c, r)
       for (const c of players.slice(0, 2)) c.act("ready")
     }
     expect(seen.size).toBe(4)
@@ -88,7 +110,7 @@ describe("a round", () => {
     writeAll(players)
     sideAll(players)
     const r = round(players)
-    for (const c of players) c.act("accuse", { target: c.me === r.faker ? players.find(o => o.me !== c.me).me : r.faker })
+    for (const c of players) spot(c, r)
     expect(players[1].act("requestConfirm", { kind: "action", action: "endEarly" }).ok).toBe(true)
     expect(players[2].view.proposal?.action).toBe("endEarly")
     players[2].act("answerConfirm", { yes: true })
@@ -138,7 +160,7 @@ describe("fuzz and duplicates", () => {
       const { sim, players } = start(4 + Math.floor(rng() * 4))
       for (let step = 0; step < 600 && players[0].view.phase === "playing"; step++) {
         const c = pick(players)
-        const action = pick(["submitTake", "side", "accuse", "ready", "pause", "resume"])
+        const action = pick(["submitTake", "side", "accuse", "okay", "ready", "pause", "resume"])
         c.act(action, { submitTake: { text: pick(["Hot", ""]) }, side: { side: pick(["agree", "disagree", "x"]) }, accuse: { target: pick(players).me } }[action] ?? {})
         if (rng() < 0.1) sim.advance(1000)
         expect(sim.errors).toEqual([])
@@ -155,7 +177,7 @@ describe("fuzz and duplicates", () => {
       players.forEach((c, i) => twice(c, "submitTake", { text: `Take ${i}` }))
       players.forEach(c => twice(c, "side", { side: "agree" }))
       const r = round(players)
-      for (const c of players) twice(c, "accuse", { target: c.me === r.faker ? players.find(o => o.me !== c.me).me : r.faker })
+      for (const c of players) c.me === r.faker ? twice(c, "okay") : twice(c, "accuse", { target: r.faker })
       const s = JSON.parse(JSON.stringify(players[0].core.s))
       delete s.seq
       return s

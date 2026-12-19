@@ -7,8 +7,8 @@ import { SCREENS } from "../app/gameScreens.js"
 const withTutorials = Object.entries(SCREENS).filter(([, s]) => s.tutorial)
 
 describe("tutorials", () => {
-  it("exist for So Clover, Typecast, First to Worst, Overboard and Exquisite Corpse", () => {
-    expect(withTutorials.map(([id]) => id).sort()).toEqual(expect.arrayContaining(["exquisitecorpse", "firsttoworst", "overboard", "soclover", "typecast"]))
+  it("exist for So Clover, Typecast, First to Worst, Overboard, Exquisite Corpse and Faker", () => {
+    expect(withTutorials.map(([id]) => id).sort()).toEqual(expect.arrayContaining(["exquisitecorpse", "faker", "firsttoworst", "overboard", "soclover", "typecast"]))
   })
   for (const [id, s] of withTutorials) {
     it(`${id}: every screen draws`, () => {

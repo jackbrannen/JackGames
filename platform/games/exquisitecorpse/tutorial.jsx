@@ -6,7 +6,7 @@
 // the others cluster bottom left. Each artist draws in their own ink, and
 // their hand is their player color. Only one person draws on your drawing
 // at a time, so until the reveal only that round's artist is shown, each in
-// their own spot.
+// their own spot, and you're not shown: you can't see what they draw.
 // The look copies the real drawing screen: a white canvas with the dashed
 // fold line and its "≡ Fold" tab, the Draw / Erase / Fill tools and the
 // color swatches, over Done drawing; and the real reveal, each layer added
@@ -207,12 +207,12 @@ const footer = (label, { shown = 1, pressed = 0 } = {}) => (
 const TEAM = [{ player: PLAYER.coral, label: "Mia" }, { player: PLAYER.blue, label: "Dan" }, { player: PLAYER.violet, label: "Leo" }]
 const REST = CREW.map(restOf)
 const YOU_REST = restOf(ALONE)
-function Scene({ t, children, hands = [], you, youFace = "happy", crew = [0, 0, 0], face = "think" }) {
+function Scene({ t, children, hands = [], you, youFace = "happy", youShown = 1, crew = [0, 0, 0], face = "think" }) {
   return (
     <>
       {children}
       <Crew t={t} players={TEAM} face={face} shown={crew} hands={hands} />
-      <Face {...ALONE} player={PLAYER.you} face={youFace} label="You" />
+      <Face {...ALONE} player={PLAYER.you} face={youFace} label="You" shown={youShown} />
       {you && <Hand player={PLAYER.you} {...you} />}
     </>
   )
@@ -290,7 +290,7 @@ const step4 = {
     const p = passing(t, S4_AT)
     const done = t >= S4_AT + PASS
     return (
-      <Scene t={t} crew={[prog(t, S4_AT + PASS, 300, easeBack), 0, 0]} face="happy">
+      <Scene t={t} crew={[prog(t, S4_AT + PASS, 300, easeBack), 0, 0]} face="happy" youShown={1 - prog(t, S4_AT + PASS - 250, 300)}>
         {done ? <Canvas k={1} upTo={0} /> : <Canvas k={0} {...p} />}
         <Tools k={done ? 1 : 0} />
         {footer("Draw something first", { shown: done ? 0.4 : 1 - 0.6 * prog(t, S4_AT, 300) })}
@@ -306,7 +306,7 @@ const step5 = {
     const g = glove(t, { ...S5P, from: 150 })
     const any = t > S5P.times[0][0]
     return (
-      <Scene t={t} crew={[1, 0, 0]} hands={[g]}>
+      <Scene t={t} crew={[1, 0, 0]} hands={[g]} youShown={0}>
         <Canvas k={1} progress={(k, i) => (k === 0 ? 1 : strokeP(S5P, i, t))} />
         <Tools k={1} />
         {footer(any ? "Done drawing" : "Draw something first", { shown: any ? 1 : 0.4 })}
@@ -352,7 +352,7 @@ const step6 = {
       prog(t, pass2 + PASS - 300, 300, easeBack),
     ]
     return (
-      <Scene t={t} crew={crew} hands={[mia, dan, leo]}>
+      <Scene t={t} crew={crew} hands={[mia, dan, leo]} youShown={0}>
         {canvas}
         <Tools k={k} />
         {footer("Done drawing")}
@@ -405,7 +405,7 @@ const step7 = {
     const label = n === 0 ? "Reveal the first layer" : n < 4 ? "Reveal the next layer" : "Next drawing"
     const all = t >= S7_TAPS[3] + 400
     return (
-      <Scene t={t} you={g} crew={[prog(t, 150, 300, easeBack), prog(t, 310, 300, easeBack), 1]} face={all ? "laugh" : "think"} youFace={all ? "laugh" : "happy"}>
+      <Scene t={t} you={g} crew={[prog(t, 150, 300, easeBack), prog(t, 310, 300, easeBack), 1]} youShown={prog(t, 150, 300, easeBack)} face={all ? "laugh" : "think"} youFace={all ? "laugh" : "happy"}>
         <Stitched shownOf={k => prog(t, S7_TAPS[k] + 60, 300, easeOut)} />
         {footer(label, { pressed: g.press })}
       </Scene>

@@ -9,7 +9,7 @@ import { splitCode } from "../../worker/codes.js"
 import { ConfirmModal, Modal, modalStyle } from "./Modal.jsx"
 import Footer, { FooterText } from "./Footer.jsx"
 import FooterButton from "./FooterButton.jsx"
-import RulesList from "./RulesList.jsx"
+import HowToPlay from "./HowToPlay.jsx"
 import SettingsModal, { settingEntries } from "./SettingsForm.jsx"
 import { teamColor, switchTeamLabel } from "./teams.js"
 import { alpha, MUTED } from "../theme.js"
@@ -266,7 +266,7 @@ export default function Lobby() {
 
       {panel === "rules" && (
         <Modal theme={theme} onClose={() => setPanel(null)} title="How to play" zIndex={200} footer={<button onClick={() => setPanel(null)} style={modalStyle.cancel}>Got it</button>}>
-          <RulesList gameId={def.id} />
+          <HowToPlay gameId={def.id} tutorial={screens.tutorial} />
         </Modal>
       )}
       {panel === "settings" && <SettingsModal onClose={() => setPanel(null)} />}

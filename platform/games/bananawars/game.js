@@ -1,5 +1,5 @@
 // Banana Wars: two teams, one endless supply of letter tiles, one board.
-// Everyone plays at once. Each team starts with the same number of tiles
+// Everyone plays at once. Each team starts with 30 tiles per player
 // (a setting) and races to get its count to zero by finishing words on the shared board.
 //
 // A team's count is the tiles in its hands, the ones it hasn't drawn yet,
@@ -12,8 +12,8 @@ import { isWord } from "./dictionary.js"
 
 export const TEAMS = ["boys", "girls"]
 export const TEAM_NAME = { boys: "Boys", girls: "Girls" }
-export const PER_TEAM = [30, 45, 60, 75, 90, 120, 150, 200]
-const DEFAULT_TILES = 60
+export const PER_PLAYER = [10, 15, 20, 25, 30, 40, 50, 60]
+const DEFAULT_TILES = 30
 export const HAND = 7
 export const TRADE_FOR = 3
 export const REACH = 60   // how far from the center a tile can go
@@ -175,11 +175,11 @@ export default {
   teams: "boysGirls",
   teamMin: 1,
   settings: {
-    tiles: { type: "choice", label: "Tiles per team", options: PER_TEAM, default: DEFAULT_TILES },
+    perPlayer: { type: "choice", label: "Tiles per player", options: PER_PLAYER, default: DEFAULT_TILES },
   },
 
   lobbyInfo(players, settings) {
-    return `${settings.tiles ?? DEFAULT_TILES} tiles per team`
+    return `${settings.perPlayer ?? DEFAULT_TILES} tiles per player`
   },
 
   setup(ctx) {
@@ -189,15 +189,8 @@ export default {
       count: {}, bad: { boys: [], girls: [] }, winner: null,
     }
     for (const p of ctx.players) if (!p.left) { g.team[p.id] = p.team; g.hands[p.id] = [] }
-    for (const t of TEAMS) g.draw[t] = ctx.settings.tiles ?? DEFAULT_TILES
-    // One tile each at a time, so a big team short of tiles still shares them evenly.
-    for (let n = 0; n < HAND; n++) {
-      for (const [id, hand] of Object.entries(g.hands)) {
-        if (g.draw[g.team[id]] < 1) continue
-        g.draw[g.team[id]]--
-        hand.push(newTile(g, ctx.rng, lettersOf(g, hand)))
-      }
-    }
+    for (const t of TEAMS) g.draw[t] = (ctx.settings.perPlayer ?? DEFAULT_TILES) * Object.values(g.team).filter(x => x === t).length
+    for (const id of Object.keys(g.hands)) refill(g, ctx, id)
     recount(g)
     return g
   },

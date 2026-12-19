@@ -5,10 +5,8 @@ import { derive, joined, liftProblem, onBoard, rangeOf } from "./board.js"
 import { countOf, drawWeights, HAND } from "./game.js"
 import { derive } from "./board.js"
 
-// 30 tiles per player on the bigger side, unless a test says otherwise.
-function room(b = 1, g = 1, tiles = 30 * Math.max(b, g)) {
+function room(b = 1, g = 1) {
   const { sim, players } = seatedRoom(b, g, { gameId: "bananawars" })
-  expect(players[0].act("setSetting", { key: "tiles", value: tiles }).ok).toBe(true)
   expect(players[0].act("start").ok).toBe(true)
   const core = players[0].core
   return { sim, players, core, get g() { return core.s.game } }
@@ -55,24 +53,19 @@ describe("dictionary", () => {
 })
 
 describe("hands and count", () => {
-  it("deals 7 each, and gives both teams the Tiles per team setting however many play", () => {
-    const r = room(2, 1, 90)
-    expect(r.g.count).toEqual({ boys: 90, girls: 90 })
+  it("deals 7 each and counts 30 a player", () => {
+    const r = room(2, 1)
+    expect(r.g.count).toEqual({ boys: 60, girls: 30 })
     for (const c of r.players) expect(r.g.hands[c.me]).toHaveLength(HAND)
   })
 
-  it("starts with 60 tiles a team when nobody changes it", () => {
+  it("follows the Tiles per player setting", () => {
     const { players } = seatedRoom(2, 1, { gameId: "bananawars" })
-    expect(players[0].act("setSetting", { key: "tiles", value: 61 }).ok).toBe(false)
+    expect(players[0].act("setSetting", { key: "perPlayer", value: 11 }).ok).toBe(false)
+    expect(players[0].act("setSetting", { key: "perPlayer", value: 10 }).ok).toBe(true)
     expect(players[0].act("start").ok).toBe(true)
-    expect(players[0].core.s.game.count).toEqual({ boys: 60, girls: 60 })
-  })
-
-  it("shares the tiles out evenly when a team is too big for full hands", () => {
-    const r = room(7, 1, 30)
-    const sizes = r.players.slice(0, 7).map(c => r.g.hands[c.me].length)
-    expect(sizes).toEqual([5, 5, 4, 4, 4, 4, 4])
-    expect(r.g.count).toEqual({ boys: 30, girls: 30 })
+    expect(players[0].core.s.game.count).toEqual({ boys: 20, girls: 10 })
+    for (const c of players) expect(players[0].core.s.game.hands[c.me]).toHaveLength(HAND)
   })
 
   it("doesn't refill a hand until it's empty, and the count holds until Done", () => {

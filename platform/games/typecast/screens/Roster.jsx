@@ -4,6 +4,7 @@ import { useState } from "react"
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
 import FooterButton from "../../../app/components/FooterButton.jsx"
 import TextEntry from "../../../app/components/TextEntry.jsx"
+import useDummyFill from "../../../app/room/useDummyFill.js"
 import { ConfirmModal } from "../../../app/components/Modal.jsx"
 import { Title, Section, Note } from "../../../app/components/kit.jsx"
 import { FONT_SIZE, FONT_WEIGHT, OPACITY } from "../../../app/components/styles.js"
@@ -11,6 +12,9 @@ import { MAX_NAMES } from "../game.js"
 import { Page, INK, WARM, CREAM } from "./parts.jsx"
 
 const row = { padding: "12px 14px", fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.bold, display: "flex", alignItems: "center", gap: 8 }
+
+// Dummy Game: someone to add, like the absent friends and characters the note suggests.
+const DUMMY_NAMES = ["Grandma Rose", "Uncle Dave", "Sherlock Holmes", "Mary Poppins", "Coach Taylor", "Aunt Linda", "Gandalf", "Mr. Rogers", "Cousin Ben", "Wonder Woman"]
 
 export default function Roster() {
   const { view, act, theme, toast } = useRoomCtx()
@@ -20,6 +24,11 @@ export default function Roster() {
   const players = view.players.filter(p => !p.left)
   const total = players.length + g.names.length
   const room = total < MAX_NAMES
+  useDummyFill(room ? g.names.length : null, () => {
+    const taken = new Set(g.names.map(n => n.name))
+    const free = DUMMY_NAMES.filter(n => !taken.has(n))
+    if (free.length) setName(free[Math.floor(Math.random() * free.length)])
+  })
 
   async function add() {
     if (!name.trim()) return

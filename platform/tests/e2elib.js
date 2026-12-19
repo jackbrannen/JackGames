@@ -64,8 +64,8 @@ export const waitFor = (p, fn, arg, timeout = 10_000) => p.page.waitForFunction(
 export const waitAll = (phones, fn, arg) => Promise.all(phones.map(p => waitFor(p, fn, arg)))
 export const gamePhase = (p, phase) => waitFor(p, ph => window.__jgRoom?.view?.game?.phase === ph, phase)
 
-export async function createRoom(gameId) {
-  const res = await fetch(`${BASE}/api/create`, { method: "POST", body: JSON.stringify({ gameId }) })
+export async function createRoom(gameId, isDummy = false) {
+  const res = await fetch(`${BASE}/api/create`, { method: "POST", body: JSON.stringify({ gameId, isDummy }) })
   return (await res.json()).code
 }
 

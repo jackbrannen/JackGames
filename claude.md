@@ -20,6 +20,7 @@ The old Next.js + Supabase games (one folder per game, plus the JackGames hub) w
 2. **Verify locally yourself** (`npm test`, `npm run e2e`, `npm run dev`, Game Tester) before reporting a change done. Never ask Jack to run the dev server.
 3. **Deploy only with Jack's go-ahead in the same message.** Committing and pushing are separate from deploying; `npx wrangler deploy` from `platform/` ships it.
 4. Before removing or renaming anything, grep for every reference and fix them all first.
+5. **Game Tester always has the newest games.** Whenever a game is added, renamed or removed in code (built, not only once it's live), update `tools/GameTester/Sources/Games.swift` and rebuild it (`zsh tools/GameTester/build.sh`) in the same piece of work, from the newest branch. Jack tests unreleased games in it (Local source), so never wait for a deploy.
 
 ## Domains
 

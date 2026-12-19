@@ -3,7 +3,7 @@ import wordbirds from "../games/wordbirds/screens/index.jsx"
 import samepage from "../games/samepage/screens/index.jsx"
 import gameofwhat from "../games/gameofwhat/screens/index.jsx"
 import mrwhite from "../games/mrwhite/screens/index.jsx"
-import nominations from "../games/nominations/screens/index.jsx"
+import faker from "../games/faker/screens/index.jsx"
 import overboard from "../games/overboard/screens/index.jsx"
 import typecast from "../games/typecast/screens/index.jsx"
 import secretphrase from "../games/secretphrase/screens/index.jsx"
@@ -28,7 +28,7 @@ export const SCREENS = {
   samepage,
   gameofwhat,
   mrwhite,
-  nominations,
+  faker,
   overboard,
   typecast,
   secretphrase,

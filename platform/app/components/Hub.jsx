@@ -29,7 +29,7 @@ const GROUPS = [
 const CATALOG = {
   typecast: ["Easy Peasy", ["Word games", "Cooperative", "Original"]],
   soclover: ["Easy Peasy", ["Word games", "Cooperative"]],
-  nominations: ["Easy Peasy", ["Voting/Judging", "Hidden roles", "Acting", "Original"]],
+  faker: ["Easy Peasy", ["Voting/Judging", "Hidden roles", "Acting", "Original"]],
   firsttoworst: ["Easy Peasy", ["Word games", "Voting/Judging", "Cooperative"]],
   overboard: ["Easy Peasy", ["Cooperative", "Original"]],
   exquisitecorpse: ["Easy Peasy", ["Drawing", "Cooperative"]],
@@ -76,7 +76,7 @@ const ELSEWHERE = [
 ]
 
 // Games pinned to the end of their group, after the color-sorted ones.
-const PIN_LAST = ["nominations"]
+const PIN_LAST = ["faker"]
 const orderKey = g => (PIN_LAST.includes(g.id) ? 3000 + PIN_LAST.indexOf(g.id) : rainbowKey(g.theme.bg))
 
 const groupOf = g => CATALOG[g.id]?.[0] ?? "Medium Schmedium"

@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest"
 import { Sim, seatedRoom, profile } from "./harness.js"
 import { DUMMY_DELETE_MS, EMPTY_DELETE_MS } from "../worker/room/core.js"
-import { oldGameRedirect } from "../worker/redirect.js"
+import { oldGameRedirect, RENAMED } from "../worker/redirect.js"
 
 const game = c => c.view.game
 
@@ -395,8 +395,9 @@ describe("old game addresses", () => {
   const go = u => oldGameRedirect(new URL(u))
   it("send each old subdomain, any path, to its game", () => {
     for (const sub of OLD_SUBDOMAINS) {
-      expect(go(`https://${sub}.jackbrannen.com/`)).toBe(`https://games.jackbrannen.com/${sub}`)
-      expect(go(`https://${sub}.jackbrannen.com/ROBINMEADOW/play?x=1`)).toBe(`https://games.jackbrannen.com/${sub}`)
+      const id = RENAMED[sub] ?? sub
+      expect(go(`https://${sub}.jackbrannen.com/`)).toBe(`https://games.jackbrannen.com/${id}`)
+      expect(go(`https://${sub}.jackbrannen.com/ROBINMEADOW/play?x=1`)).toBe(`https://games.jackbrannen.com/${id}`)
     }
   })
   it("leave the platform's own addresses alone", () => {

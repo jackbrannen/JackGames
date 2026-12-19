@@ -1,6 +1,6 @@
 // The animated How to Play screens, on three screen sizes: everything fits
 // without scrolling, in order (count, text, animation, Replay, Next), an
-// animation plays once until Replay, and Back, the X and the hub's last
+// animation plays once until Replay, Next lights up when it ends, and Back, the X and the hub's last
 // button all work. The games run side by side, each on its own phone. Then
 // the same tutorial from a So Clover lobby and from its in-game menu.
 import { BASE, launch, shot, button, createRoom, joinAll, startGame } from "./e2elib.js"
@@ -35,7 +35,12 @@ async function walk(phone, game, name) {
     check(`${at}: the animation never moves between its ${total} screens`, spots.size === 1)
     if (w === 390) {
       check(`${name}: no written rules`, !(await page.getByText("All the rules").count()) && !(await button(phone, "Got it").count()))
+      const look = () => id("tutorial-next").evaluate(el => Promise.all(el.getAnimations().map(a => a.finished.catch(() => {}))).then(() => getComputedStyle(el).backgroundColor))
+      await playing(true)
+      const quiet = await id("tutorial-back").evaluate(el => getComputedStyle(el).backgroundColor)
+      check(`${name}: Next is quiet and Replay hidden while it plays`, (await look()) === quiet && !(await id("tutorial-replay").isVisible()))
       await playing(false)
+      check(`${name}: Next lights up and Replay appears when it ends`, (await look()) !== quiet && await id("tutorial-replay").isVisible())
       const end = await stage()
       await page.waitForTimeout(2000)   // long enough for a loop to have started over
       check(`${name}: it plays once and stays on its last frame`, (await stage()) === end)

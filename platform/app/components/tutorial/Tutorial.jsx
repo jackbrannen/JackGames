@@ -1,7 +1,8 @@
 // An animated How to Play, filling the screen in the game's own color. Top
 // to bottom: a small "1 of 18" with an X in the corner, the screen's line of
 // text, its animation, Replay, then Back and Next. A screen never advances by
-// itself, and its animation plays once; Replay plays it again.
+// itself, and its animation plays once. When it's done, Next (quiet until
+// then, but always working) lights up with one soft pulse and Replay appears.
 //
 // tutorial: { bg, dark, btn, btnInk, steps: [{ text, ms, scene(t) }] }
 //   ms     how long the animation runs; its last frame is what stays up
@@ -26,6 +27,8 @@ export default function Tutorial({ tutorial, onClose, onFinish = onClose, finish
   const shownI = hold ? Math.min(hold.step, steps.length - 1) : i
   const step = steps[shownI]
   const last = shownI === steps.length - 1
+  const done = t >= step.ms
+  const nextRef = useRef(null)
 
   // As big as the space left over allows, so nothing ever needs scrolling.
   useLayoutEffect(() => {
@@ -50,6 +53,11 @@ export default function Tutorial({ tutorial, onClose, onFinish = onClose, finish
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
   }, [i, run])
+
+  useEffect(() => {
+    if (!done || matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    nextRef.current.animate([{ transform: "scale(1)" }, { transform: "scale(1.05)" }, { transform: "scale(1)" }], { duration: 450, easing: "ease-in-out" })
+  }, [done])
 
   useEffect(() => {
     const onKey = e => { if (e.key === "Escape") onClose() }
@@ -79,17 +87,17 @@ export default function Tutorial({ tutorial, onClose, onFinish = onClose, finish
           ))}
         </div>
         <div ref={areaRef} style={{ flex: "1 1 0", minHeight: 0, marginTop: 8, display: "flex", alignItems: "flex-start", justifyContent: "center" }}>
-          <div data-testid="tutorial-stage" data-playing={t < step.ms} style={{ position: "relative", flexShrink: 0, width: W * scale, height: H * scale }}>
+          <div data-testid="tutorial-stage" data-playing={!done} style={{ position: "relative", flexShrink: 0, width: W * scale, height: H * scale }}>
             <div style={{ position: "absolute", left: 0, top: 0, width: W, height: H, transform: `scale(${scale})`, transformOrigin: "0 0", pointerEvents: "none" }}>
               {step.scene(hold ? hold.t : t)}
             </div>
           </div>
         </div>
         <button data-testid="tutorial-replay" onClick={() => { setT(0); setRun(r => r + 1) }}
-          style={{ flexShrink: 0, alignSelf: "center", background: "transparent", color: "#FFFFFF", opacity: OPACITY.moderate, fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.bold, padding: "8px 20px", margin: "2px 0 6px" }}>Replay</button>
+          style={{ flexShrink: 0, alignSelf: "center", background: "transparent", color: "#FFFFFF", opacity: done ? OPACITY.moderate : 0, visibility: done ? "visible" : "hidden", transition: done ? "opacity 250ms" : "none", fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.bold, padding: "8px 20px", margin: "2px 0 6px" }}>Replay</button>
         <div style={{ flexShrink: 0, display: "flex", gap: 8 }}>
           <button data-testid="tutorial-back" onClick={() => go(i - 1)} disabled={i === 0} style={{ ...nav, background: dark, color: "#FFFFFF" }}>Back</button>
-          <button data-testid="tutorial-next" onClick={() => (last ? onFinish() : go(i + 1))} style={{ ...nav, background: btn, color: btnInk }}>{last ? finishLabel : "Next"}</button>
+          <button ref={nextRef} data-testid="tutorial-next" onClick={() => (last ? onFinish() : go(i + 1))} style={{ ...nav, background: done ? btn : dark, color: done ? btnInk : "#FFFFFF", transition: "background-color 250ms, color 250ms" }}>{last ? finishLabel : "Next"}</button>
         </div>
       </div>
     </div>

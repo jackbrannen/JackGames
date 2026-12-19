@@ -19,7 +19,7 @@ You're helping Jack write step-by-step tutorial scripts for his party games, in 
 
 1. A tutorial is a sequence of **steps**, typically 5–9. The player taps **Next** to advance; nothing advances on its own.
 2. Each step has a **scene** (a small animation, about 300×230 points on a phone) and a **caption** (1–2 short sentences right above it).
-3. The scene's animation plays once when you arrive at the step. A small Replay under it plays it again.
+3. The scene's animation plays once when you arrive at the step. When it ends, Next lights up with one soft pulse and a small Replay appears.
 4. Scenes are built from simple mock pieces of the real game: phone frames showing a screen, round player avatars with initials (A, B, C…), speech bubbles, cards, score chips, team-colored labels, and simple props (a bowl, a board). Not illustrations or real people.
 5. It fills the screen wherever How to play opens (the hub, the lobby, the in-game menu) and replaces the written rules.
 

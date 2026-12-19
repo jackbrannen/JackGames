@@ -66,38 +66,45 @@ export function runs(tiles, at = grid(tiles), pass = () => true) {
 
 export const spell = (tiles, run) => run.map(id => tiles[id].l).join("")
 
-// The finished tiles that hold a locked tile to the center: taking one away
-// would cut that locked tile off. Found in one walk from the center (a tile
-// is a cut point for a branch when nothing in the branch reaches around it).
-// Returns Map id -> the team it's holding. A tile holding both teams' words
-// shows the team whose word went down most recently.
+// The finished tiles that hold each unfinished word to the center: every one
+// on the word's shortest route there (one clear branch, even where a longer
+// way round exists). A tile on two words' routes shows the team whose word
+// went down most recently. Returns Map id -> the team it's holding.
 function holders(tiles, at) {
   const out = new Map()
   const root = at.get("0,0")
   if (!root) return out
-  const seen = new Map()
-  let n = 0
-  // Returns [how far back this branch reaches, the team with the newest
-  // locked tile in it, when that tile went down].
-  const walk = (id, from) => {
-    const mine = n++
-    seen.set(id, mine)
-    let low = mine
-    const t = tiles[id]
-    let [team, when] = t.s === "locked" ? [t.o, t.at ?? 0] : [null, -1]
-    let holding = null, holdingWhen = -1
-    for (const next of neighbors(at, t)) {
-      if (next === from) continue
-      if (seen.has(next)) { low = Math.min(low, seen.get(next)); continue }
-      const [reach, theirs, theirWhen] = walk(next, id)
-      low = Math.min(low, reach)
-      if (theirs && reach >= mine && theirWhen > holdingWhen) { holding = theirs; holdingWhen = theirWhen }
-      if (theirs && theirWhen > when) { team = theirs; when = theirWhen }
+  // One walk out from the center: how far each tile is, and the step back.
+  const dist = new Map([[root, 0]]), back = new Map()
+  for (const queue = [root]; queue.length;) {
+    const id = queue.shift()
+    for (const next of neighbors(at, tiles[id])) {
+      if (dist.has(next)) continue
+      dist.set(next, dist.get(id) + 1)
+      back.set(next, id)
+      queue.push(next)
     }
-    if (holding) out.set(id, holding)
-    return [low, team, when]
   }
-  walk(root, null)
+  // Each word (a team's locked tiles joined together) is held by the route
+  // from its nearest tile.
+  const seen = new Set(), claimed = new Map()
+  for (const [id, t] of onBoard(tiles)) {
+    if (t.s !== "locked" || seen.has(id) || !dist.has(id)) continue
+    const word = [id], when = []
+    seen.add(id)
+    for (let i = 0; i < word.length; i++) {
+      when.push(tiles[word[i]].at ?? 0)
+      for (const n of neighbors(at, tiles[word[i]])) {
+        if (!seen.has(n) && tiles[n].s === "locked" && tiles[n].o === t.o) { seen.add(n); word.push(n) }
+      }
+    }
+    const near = word.filter(w => dist.has(w)).sort((a, b) => dist.get(a) - dist.get(b))[0]
+    const newest = Math.max(...when)
+    for (let step = back.get(near); step != null; step = back.get(step)) {
+      if (tiles[step].s === "locked") continue
+      if ((claimed.get(step) ?? -1) < newest) { claimed.set(step, newest); out.set(step, t.o) }
+    }
+  }
   // A letter with locked tiles on both sides of it in a line: the word is
   // being built through it.
   for (const [id, t] of onBoard(tiles)) {
@@ -138,13 +145,17 @@ export function derive(tiles, { cause = null, before = null, isWord }) {
     for (const id of run) whole.set(`${across}${id}`, run)
   }
   const broken = new Set()
-  for (const seg of runs(tiles, at, (t, id) => !t.o && main.has(id))) {
+  const finishedRuns = runs(tiles, at, (t, id) => !t.o && main.has(id))
+  // A letter that's still part of a finished word the other way isn't loose.
+  const standing = new Set(finishedRuns.filter(r => isWord(spell(tiles, r))).flat())
+  for (const seg of finishedRuns) {
     if (isWord(spell(tiles, seg))) continue
     const across = tiles[seg[0]].y === tiles[seg[1]].y
     const line = whole.get(`${across}${seg[0]}`)
     if (line.length > seg.length && isWord(spell(tiles, line))) continue
+    const loose = seg.filter(id => !standing.has(id))
     const owner = seg.map(id => tiles[id].f).find(Boolean) ?? cause
-    for (const id of seg) { tiles[id].f ??= owner; broken.add(id) }
+    for (const id of loose) { tiles[id].f ??= owner; broken.add(id) }
   }
 
   for (const [id, t] of board) {
@@ -186,6 +197,8 @@ export function liftProblem(tiles, ids, { team, me, gone = () => false }) {
     if (t?.x == null) continue
     // Anyone on the team can move a teammate's letters, finished or not.
     if (t.s === "locked" && t.o !== team) return "That word is locked until they finish it."
+    // A finished tile on a word's way back to the center stays put.
+    if (t.pt && !t.o) return HOLDING
     for (const [dx, dy] of [[1, 0], [0, 1]]) {
       const [a, b] = [at.get(key(t.x - dx, t.y - dy)), at.get(key(t.x + dx, t.y + dy))]
       if (!a || !b || (moving.has(a) && moving.has(b)) || t.s === "locked") continue

@@ -2,11 +2,13 @@ import { describe, it, expect, afterAll } from "vitest"
 import { seatedRoom } from "../../tests/harness.js"
 import { isWord } from "./dictionary.js"
 import { derive, joined, liftProblem, onBoard, rangeOf } from "./board.js"
-import { countOf, HAND, PER_PLAYER } from "./game.js"
+import { countOf, drawWeights, HAND } from "./game.js"
 import { derive } from "./board.js"
 
-function room(b = 1, g = 1) {
+// 30 tiles per player on the bigger side, unless a test says otherwise.
+function room(b = 1, g = 1, tiles = 30 * Math.max(b, g)) {
   const { sim, players } = seatedRoom(b, g, { gameId: "bananawars" })
+  expect(players[0].act("setSetting", { key: "tiles", value: tiles }).ok).toBe(true)
   expect(players[0].act("start").ok).toBe(true)
   const core = players[0].core
   return { sim, players, core, get g() { return core.s.game } }
@@ -53,10 +55,24 @@ describe("dictionary", () => {
 })
 
 describe("hands and count", () => {
-  it("deals 7 each and counts 30 a player", () => {
-    const r = room(2, 1)
-    expect(r.g.count).toEqual({ boys: 2 * PER_PLAYER, girls: PER_PLAYER })
+  it("deals 7 each, and gives both teams the Tiles per team setting however many play", () => {
+    const r = room(2, 1, 90)
+    expect(r.g.count).toEqual({ boys: 90, girls: 90 })
     for (const c of r.players) expect(r.g.hands[c.me]).toHaveLength(HAND)
+  })
+
+  it("starts with 60 tiles a team when nobody changes it", () => {
+    const { players } = seatedRoom(2, 1, { gameId: "bananawars" })
+    expect(players[0].act("setSetting", { key: "tiles", value: 61 }).ok).toBe(false)
+    expect(players[0].act("start").ok).toBe(true)
+    expect(players[0].core.s.game.count).toEqual({ boys: 60, girls: 60 })
+  })
+
+  it("shares the tiles out evenly when a team is too big for full hands", () => {
+    const r = room(7, 1, 30)
+    const sizes = r.players.slice(0, 7).map(c => r.g.hands[c.me].length)
+    expect(sizes).toEqual([5, 5, 4, 4, 4, 4, 4])
+    expect(r.g.count).toEqual({ boys: 30, girls: 30 })
   })
 
   it("doesn't refill a hand until it's empty, and the count holds until Done", () => {
@@ -195,14 +211,15 @@ describe("protection", () => {
     expect(back(r, g, [0, 2]).ok).toBe(true)
   })
 
-  it("protects neither of two equal ways back", () => {
+  it("protects one of two equal ways back", () => {
     const r = room()
     const [b] = r.players
     // A ring: CAT across, CAB and TAB down, closed by BOB.
     finished(r, ["CAT", 0, 0], ["CAB", 0, 0, true], ["TAB", 2, 0, true], ["BOB", 0, 2])
     play(r, b, "S", 3, 2)
-    expect(at(r, 1, 0).s).toBe("free")
-    expect(at(r, 1, 2).s).toBe("free")
+    expect([at(r, 1, 0).s, at(r, 1, 2).s].sort()).toEqual(["free", "prot"])
+    const held = at(r, 1, 0).s === "prot" ? [1, 0] : [1, 2]
+    expect(back(r, b, held).error).toBeTruthy()
     expect(at(r, 2, 2).s).toBe("prot")
     expect(at(r, 0, 0).s).toBe("prot")
   })
@@ -225,6 +242,15 @@ describe("protection", () => {
 })
 
 describe("islands and broken words", () => {
+  it("doesn't count a letter that's still in a finished word the other way as broken", () => {
+    const r = room()
+    const [b] = r.players
+    finished(r, ["POND", 0, 0, true], ["DRY", 0, 3])
+    expect(back(r, b, [2, 3]).ok).toBe(true)           // DR is left: the D is still in POND
+    expect(at(r, 0, 3).s).not.toBe("frag")
+    expect(at(r, 1, 3)).toMatchObject({ s: "frag", f: "boys" })
+  })
+
   it("makes the team that cuts tiles off responsible", () => {
     const r = room()
     const [b, g] = r.players
@@ -292,13 +318,14 @@ describe("islands and broken words", () => {
     const [b, g] = r.players
     finished(r, ["CARTS", 0, 0], ["CAB", 0, 0, true], ["TOE", 3, 0, true], ["BORE", 0, 2])
     expect(back(r, b, [2, 0]).ok).toBe(true)           // CA TS
-    expect(at(r, 3, 0)).toMatchObject({ s: "frag", f: "boys" })
+    expect(at(r, 4, 0)).toMatchObject({ s: "frag", f: "boys" })   // the S: the T is still in TOE
+    expect(at(r, 3, 0).s).not.toBe("frag")
     expect(b.act("done").error).toContain("broke")
     play(r, g, "A", 5, 0)                              // TSA: still broken, now the girls'
-    expect(at(r, 3, 0).f).toBe("girls")
+    expect(at(r, 4, 0).f).toBe("girls")
     expect(back(r, g, [5, 0]).ok).toBe(true)
     play(r, g, "R", 2, 0)
-    expect(at(r, 3, 0).f).toBeUndefined()
+    expect(at(r, 4, 0).f).toBeUndefined()
     expect(g.act("done").data.freed).toHaveLength(1)
   })
 })
@@ -425,5 +452,50 @@ describe("protected paths", () => {
   it("keeps the older team's color where the newer word doesn't pass", () => {
     const t = lay(2, 1)
     expect([t.x.pt, t.y.pt]).toEqual(["girls", "boys"])
+  })
+})
+
+describe("helpful draws", () => {
+  const share = (w, ls) => [...ls].reduce((s, l) => s + w[l], 0) / Object.values(w).reduce((s, n) => s + n, 0)
+  it("leans toward vowels when the hand has few", () => {
+    expect(share(drawWeights([..."rstnkl"]), "aeiou")).toBeGreaterThan(share(drawWeights([]), "aeiou") * 1.5)
+  })
+  it("leans toward consonants when the hand is mostly vowels", () => {
+    expect(share(drawWeights([..."aeioe"]), "aeiou")).toBeLessThan(share(drawWeights([]), "aeiou") * 0.6)
+  })
+  it("rarely repeats a letter you already have", () => {
+    expect(drawWeights([..."ee"]).e).toBeLessThan(drawWeights([]).e * 0.2)
+  })
+  it("brings a U for a Q", () => {
+    expect(drawWeights([..."qrst"]).u).toBeGreaterThan(drawWeights([..."rst"]).u * 5)
+  })
+  it("doesn't pile on awkward letters", () => {
+    expect(drawWeights([..."zae"]).x).toBeLessThan(drawWeights([..."tae"]).x * 0.4)
+  })
+  it("deals a fresh hand with a sensible mix", () => {
+    let vowels = 0, n = 0
+    for (let seed = 1; seed <= 40; seed++) {
+      const { players } = seatedRoom(2, 2, { gameId: "bananawars", seed })
+      players[0].act("start")
+      const g = players[0].core.s.game
+      for (const id of Object.values(g.hands).flat()) { n++; if ("aeiou".includes(g.tiles[id].l)) vowels++ }
+    }
+    expect(n).toBeGreaterThan(0)
+    expect(vowels / n).toBeGreaterThan(0.3)
+    expect(vowels / n).toBeLessThan(0.55)
+  })
+})
+
+describe("end screen recap", () => {
+  it("keeps each submitted word with its team, and each player's letters and swaps", () => {
+    const r = room()
+    const [b, g] = r.players
+    play(r, b, "CAT", 0, 0)
+    expect(b.act("done").ok).toBe(true)
+    expect(r.g.words).toEqual([{ w: "cat", team: "boys" }])
+    expect(r.g.stats[b.id ?? b.me]).toMatchObject({ letters: 3, swaps: 0 })
+    const id = r.g.hands[g.id ?? g.me][0]
+    expect(g.act("trade", { move: { id } }).ok).toBe(true)
+    expect(r.g.stats[g.id ?? g.me]).toMatchObject({ letters: 0, swaps: 1 })
   })
 })

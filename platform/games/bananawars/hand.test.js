@@ -59,6 +59,29 @@ describe("hand", () => {
     expect(rowsFor(7, 336, T)).toBe(3)
   })
 
+  it("pushes letters joined together as one", () => {
+    const box = boxFor(336, 7)
+    const y = box.T + 6
+    let pos = reconcile({}, ids(7), box)
+    pos = dropInHand(pos, { t0: { x: 120, y } }, box)
+    pos = dropInHand(pos, { t1: { x: 120 + box.T + 1, y } }, box)
+    pos = dropInHand(pos, { t2: { x: 118, y } }, box)            // lands on the T0 end
+    expect(pos.t1.x - pos.t0.x).toBeCloseTo(box.T + 1, 0)         // still together
+    expect(pos.t0.x).toBeGreaterThan(pos.t2.x)
+    clean(pos, box)
+  })
+
+  it("bumps what's pushed off the end of a row to the next row", () => {
+    const box = boxFor(336, 8)
+    let pos = reconcile({}, ids(8), box)                         // a full first row, and t7 below
+    const row0 = ids(8).filter(id => pos[id].y < 1)
+    expect(row0).toHaveLength(7)
+    pos = dropInHand(pos, { t7: { x: 2, y: 0 } }, box)
+    expect(pos.t7.y).toBeLessThan(1)
+    expect(row0.filter(id => pos[id].y > 1)).toHaveLength(1)    // one bumped down
+    clean(pos, box)
+  })
+
   it("makes room for a tile dropped between two", () => {
     const box = boxFor(336, 7)
     const y = box.T + 6

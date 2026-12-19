@@ -107,6 +107,61 @@ export function pullFor(pos, drops, box) {
   return pull
 }
 
+// Groups of letters snapped together, as { id: [ids in its group] }.
+function groupsOf(pos, T) {
+  const out = {}
+  for (const id of Object.keys(pos)) if (!out[id]) { const g = handRange(pos, id, T); for (const m of g) out[m] = g }
+  return out
+}
+
+// Moves the letters in `rest` out of the way of the `moved` ones (which stay
+// put). Changes `out`; false when the hand is too full to fit them.
+function makeRoom(out, rest, moved, box) {
+  const { width, height, T } = box
+  const group = groupsOf(rest, T)
+  const rank = Object.fromEntries(moved.map(id => [id, 0]))   // who pushed whom: lower stays
+  const dirOf = {}
+  const row = T + LOOSE
+  for (let n = 0; n < 400; n++) {
+    let clash = null
+    const ids = Object.keys(out)
+    for (const a of ids) {
+      if (rank[a] == null) continue
+      for (const b of ids) {
+        if (a === b || (rank[b] != null && rank[b] <= rank[a]) || group[a]?.includes(b) || !hit(out[a], out[b], T)) continue
+        clash = [a, b]
+        break
+      }
+      if (clash) break
+    }
+    if (!clash) return true
+    const [a, b] = clash
+    let dir = dirOf[a] ?? (out[b].x >= out[a].x ? 1 : -1)
+    // A drop into the middle of joined letters splits them there: only the
+    // part on the far side moves. Otherwise the group moves as one.
+    const side = id => (dir > 0 ? out[id].x >= out[a].x - 0.5 : out[id].x <= out[a].x + 0.5)
+    let g = (group[b] ?? [b]).filter(side)
+    if (!g.includes(b)) g = group[b] ?? [b]
+    // Letters that were only in the way keep a loose gap, so they don't snap
+    // onto what pushed them. A word you drop a letter into closes up around it.
+    const split = () => g.length < (group[b] ?? [b]).length
+    const shiftBy = d => { const gap = split() ? FLUSH : LOOSE; return d > 0 ? out[a].x + T + gap - out[b].x : out[a].x - T - gap - out[b].x }
+    let dx = shiftBy(dir)
+    if (Math.min(...g.map(id => out[id].x)) + dx < -0.5) { dir = 1; g = group[b] ?? [b]; dx = shiftBy(1) }
+    const xs = g.map(id => out[id].x)
+    let dy = 0
+    if (Math.max(...xs) + dx > width - T + 0.5) {
+      // Off the end of the row: to the start of the next one.
+      dx = -Math.min(...xs)
+      dy = row
+      dir = 1
+    }
+    if (Math.max(...g.map(id => out[id].y)) + dy > height - T + 0.5) return false
+    for (const id of g) { out[id] = { x: out[id].x + dx, y: out[id].y + dy }; rank[id] = rank[a] + 1; dirOf[id] = dir }
+  }
+  return false
+}
+
 // Drops tiles into the hand: `drops` is { id: { x, y } }, moved together.
 // `onPull(ids)` hears which tiles snapped together (the neighbor first).
 export function dropInHand(pos, drops, box, onPull) {
@@ -120,26 +175,11 @@ export function dropInHand(pos, drops, box, onPull) {
   const xs = moved.map(id => drops[id].x), ys = moved.map(id => drops[id].y)
   shift(Math.max(0, -Math.min(...xs)) || Math.min(0, width - T - Math.max(...xs)), Math.max(0, -Math.min(...ys)) || Math.min(0, height - T - Math.max(...ys)))
 
-  // Tiles it lands on slide aside, and push along whatever they bump into.
+  // Letters it lands on slide aside, pushing along whatever they bump into.
+  // Letters snapped together always move as one. Whatever is pushed past the
+  // end of its row goes to the start of the next row and makes room there.
   const out = { ...rest, ...drops }
-  const todo = moved.map(id => [id, 0])
-  let crowded = false
-  for (let n = 0; todo.length && n < 200; n++) {
-    const [id, way] = todo.shift()
-    for (const other of Object.keys(rest)) {
-      if (other === id || !hit(out[id], out[other], T)) continue
-      const dir = way || (out[other].x >= out[id].x ? 1 : -1)
-      const x = out[id].x + dir * (T + FLUSH)
-      if (x < -0.5 || x > width - T + 0.5) {
-        const spot = freeSpot(out, other, box)
-        if (spot) out[other] = spot
-        else crowded = true
-      } else {
-        out[other] = { x, y: out[other].y }
-        todo.push([other, dir])
-      }
-    }
-  }
+  const crowded = !makeRoom(out, rest, moved, box)
   const result = crowded ? tidy(out, box) : separate(out, box, moved)
   if (pull && onPull && !crowded) onPull([pull.other, ...moved])
   return result

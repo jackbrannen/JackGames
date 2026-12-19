@@ -62,7 +62,7 @@ const failed = await finish(env, async () => {
   await waitAll(phones, () => window.__jgRoom.view.game?.phase === "play")
   for (const p of phones) await p.page.getByTestId("hand-tile").nth(6).waitFor()
   const start = (await view(ana)).game
-  check("each team starts with 60 tiles, 7 in a hand", start.count.boys === 60 && start.count.girls === 60 && (await handOf(ana)).length === 7)
+  check("each team starts with 30 tiles a player, 7 in a hand", start.count.boys === 60 && start.count.girls === 60 && (await handOf(ana)).length === 7)
   await shot(ana, "bw-02-start")
 
   // A hand with no vowels can't start; trade until it can.
@@ -223,14 +223,14 @@ const failed = await finish(env, async () => {
   const code2 = await createRoom("bananawars")
   await joinAll([ana, bo], "bananawars", code2)
   await button(ana, "⚙ Settings").click()
-  await button(ana, "30").click()
+  await button(ana, "20").click()
   await shot(ana, "bw-13-settings")
   await button(ana, "Save").click()
-  await bo.page.getByText("30 tiles per team").waitFor()
+  await bo.page.getByText("20 tiles per player").waitFor()
   await startGame(ana)
   await waitAll([ana, bo], () => window.__jgRoom.view.game?.phase === "play")
   const short = (await view(bo)).game.count
-  check("the Tiles per team setting sets both teams' tiles", short.boys === 30 && short.girls === 30)
+  check("the Tiles per player setting sets each team's tiles", short.boys === 20 && short.girls === 20)
   const act = (action, args) => ana.page.evaluate(([a, b]) => window.__jgRoom.act(a, b), [action, args])
   let at = [0, 0], last = null, across = true
   for (let turn = 0; turn < 150 && (await view(ana)).phase === "playing"; turn++) {

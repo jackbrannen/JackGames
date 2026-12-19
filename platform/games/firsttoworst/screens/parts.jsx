@@ -3,12 +3,19 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
 import { useLiveSender } from "../../../app/room/liveSender.js"
 import { ScoreChip, HolderTag } from "../../../app/components/kit.jsx"
-import { FONT_SIZE, FONT_WEIGHT, OPACITY } from "../../../app/components/styles.js"
+import { FONT_SIZE, FONT_WEIGHT, OPACITY, RED } from "../../../app/components/styles.js"
+import { Dim, Strong } from "../../../app/components/Recap.jsx"
+import { wordPoints } from "../game.js"
 
 // `hold` keeps this round's result out of the score while it's revealed.
 function Score({ hold }) {
   const { view, theme } = useRoomCtx()
   const g = view.game
+  if (g.mode !== "wyr") {
+    const max = g.max - (hold?.max ?? 0)
+    if (!max) return null
+    return <ScoreChip color={theme.good} ink="#000000">{g.points - (hold?.points ?? 0)} / {max} points</ScoreChip>
+  }
   return (
     <>
       <ScoreChip color={theme.good} ink="#000000">Right {g.right - (hold?.right ?? 0)}</ScoreChip>
@@ -218,4 +225,22 @@ export function useDummyFill(setWords, when) {
     setDone(true)
     Promise.all([0, 1, 2, 3, 4].map(() => act("idea").then(r => r.idea))).then(setWords).catch(() => {})
   }, [view.isDummy, view.me, when])
+}
+
+// How close the group got one word, under it on the reveal and the recap:
+// "Off by 2 • 2 points • by Cy" (Spot on when the group had it right).
+// `truth` and `guess` are word ids.
+export function OffBy({ truth, guess, word, by, hidden }) {
+  const { theme, nameOf } = useRoomCtx()
+  const pts = wordPoints(truth, guess, word)
+  const off = Math.abs(truth.indexOf(word) - guess.indexOf(word))
+  const dot = <Dim> • </Dim>
+  return (
+    <div data-testid="off-by" data-points={pts} style={{ marginTop: 4, fontSize: FONT_SIZE.min, lineHeight: 1.4, visibility: hidden ? "hidden" : "visible" }}>
+      {off === 0 ? <Strong color={theme.good}>Spot on</Strong> : <><Dim>Off by </Dim><Strong>{off}</Strong></>}
+      {dot}
+      <Strong color={pts ? (off === 0 ? theme.good : undefined) : RED}>{pts}</Strong><Dim>{pts === 1 ? " point" : " points"}</Dim>
+      {by && <>{dot}<Dim>by </Dim><Strong>{nameOf(by)}</Strong></>}
+    </div>
+  )
 }

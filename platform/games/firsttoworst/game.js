@@ -2,9 +2,10 @@
 // round the table so everyone holds 5 written by others. Each player
 // privately ranks the 5 they hold, first to worst. Then, round by round, the
 // group works on one shared list to reconstruct one player's ranking while
-// that player stays quiet. Every word in the right spot is Right, every
-// other one Wrong. In Would You Rather mode the 5 are would-you-rathers and
-// the group only guesses the favourite.
+// that player stays quiet. Each word scores 4 points in the right spot, 3 if
+// one off, down to 0 if four off: 20 a round. In Would You Rather mode the 5
+// are would-you-rathers, the group only guesses the favourite, and a correct
+// favourite is Right, a miss Wrong.
 //
 // Ported from the live ftw_* SQL (ftw_submit_words, ftw_lock_ranking,
 // ftw_update_guess_order, ftw_submit_ready, ftw_vote_advance,
@@ -16,6 +17,10 @@
 
 export const INTRO_MS = 2000
 export const HAND = 5
+export const SPOT_POINTS = 4
+
+// Classic: 4 points a word in its spot, 1 fewer for each spot it's off by.
+export const wordPoints = (truth, guess, w) => Math.max(0, SPOT_POINTS - Math.abs(truth.indexOf(w) - guess.indexOf(w)))
 
 function shuffle(rng, arr) {
   const a = arr.slice()
@@ -79,13 +84,18 @@ function maybeReveal(g, ctx) {
   if (!who.length || !who.every(id => g.ready.includes(id))) return
   const s = subject(g)
   const truth = g.rankings[s]
-  let right
-  if (g.mode === "wyr") right = g.pick === truth[0] ? 1 : 0
-  else right = truth.filter((w, i) => g.guess[i] === w).length
-  const wrong = (g.mode === "wyr" ? 1 : truth.length) - right
-  g.right += right
-  g.wrong += wrong
-  g.history.push({ subject: s, truth, guess: g.mode === "wyr" ? [g.pick] : g.guess.slice(), right, wrong })
+  if (g.mode === "wyr") {
+    const right = g.pick === truth[0] ? 1 : 0
+    g.right += right
+    g.wrong += 1 - right
+    g.history.push({ subject: s, truth, guess: [g.pick], right, wrong: 1 - right })
+  } else {
+    const points = truth.reduce((sum, w) => sum + wordPoints(truth, g.guess, w), 0)
+    const max = truth.length * SPOT_POINTS
+    g.points += points
+    g.max += max
+    g.history.push({ subject: s, truth, guess: g.guess.slice(), points, max })
+  }
   g.phase = "reveal"
 }
 
@@ -134,7 +144,7 @@ export default {
       order, plan: planFor(order), words: {}, written: {}, nextWord: 1,
       hands: {}, rankings: {}, rounds: [], ri: 0,
       guess: [], pick: null, ready: [], lastMove: null,
-      right: 0, wrong: 0, history: [], over: false,
+      right: 0, wrong: 0, points: 0, max: 0, history: [], over: false,
     }
   },
 
@@ -245,7 +255,7 @@ export default {
   view(g, me) {
     const v = {
       phase: g.phase, mode: g.mode, theme: g.theme, dist: g.dist,
-      right: g.right, wrong: g.wrong, ri: g.ri, total: g.rounds.length,
+      right: g.right, wrong: g.wrong, points: g.points, max: g.max, ri: g.ri, total: g.rounds.length,
       written: Object.keys(g.written), ranked: Object.keys(g.rankings),
     }
     if (g.phase === "writing" && me) {
@@ -302,6 +312,15 @@ export default {
   },
 
   endGame(g) {
+    if (g.mode !== "wyr") {
+      const { points, max } = g
+      const share = max ? points / max : 0
+      const line = share <= 0.25 ? "The words had you stumped."
+        : share <= 0.5 ? "Not bad. There's more to learn about each other."
+        : share <= 0.75 ? "Solid. You know each other pretty well."
+        : "You know each other really well."
+      return { coop: { title: `${points} / ${max} points`, lines: [line] } }
+    }
     const { right, wrong } = g
     const line = right === wrong
       ? `Exactly even: ${right} right, ${wrong} wrong.`

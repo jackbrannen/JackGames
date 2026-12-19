@@ -81,10 +81,38 @@ const failed = await finish(env, async () => {
     await button(x, "Ready").click()
     await button(y, "Ready").click()
     await waitAll(phones, () => window.__jgRoom.view.game?.phase === "reveal")
+    const label0 = r === 2 ? "See final score" : "Next round"
+    if (r === 0 && process.env.VIDEO) console.log(`REVEAL ${x.username} ${(Date.now() - x.startedAt) / 1000}`)
     if (r === 0) {
       const g = (await view(ana)).game
-      check("the reveal counts Right and Wrong", g.right + g.wrong === 5)
+      check("the reveal scores the round out of 20", g.max === 20 && g.points >= 0 && g.points <= 20)
+      const rowsNow = () => x.page.getByTestId("rank-row").evaluateAll(els => els.sort((a, b) => a.dataset.spot - b.dataset.spot).map(e => e.dataset.word))
+      const last = (await view(x)).game.last
+      const truth = last.truth.map(t => t.id)
+      check("the reveal starts in the group's order", (await rowsNow()).join() === last.guess.join())
+      await shot(x, "ftw-06a-reveal-start")
+      await x.page.waitForTimeout(2900)
+      await shot(x, "ftw-06b-reveal-sliding")
+      await button(x, label0).waitFor()
+      await x.page.getByTestId("peek").waitFor()
+      await x.page.waitForTimeout(700)
+      check("the words end in the real order", (await rowsNow()).join() === truth.join())
+      check("each word says how far off it was", (await x.page.getByTestId("off-by").first().innerText()).match(/^(Spot on|Off by \d) • \d points? • by /) != null)
       await shot(x, "ftw-06-reveal")
+      await x.page.getByTestId("peek").scrollIntoViewIfNeeded()
+      const peek = await x.page.getByTestId("peek").boundingBox()
+      // A finger held on the button (Chromium's touch events), or the mouse in WebKit.
+      const cdp = process.env.BROWSER === "webkit" ? null : await x.context.newCDPSession(x.page)
+      const point = { x: peek.x + 20, y: peek.y + 10 }
+      if (cdp) await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point] })
+      else { await x.page.mouse.move(point.x, point.y); await x.page.mouse.down() }
+      await x.page.waitForTimeout(700)
+      check("holding shows the group's order", (await rowsNow()).join() === last.guess.join())
+      await shot(x, "ftw-06c-reveal-peek")
+      if (cdp) await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
+      else await x.page.mouse.up()
+      await x.page.waitForTimeout(700)
+      check("letting go shows the real order again", (await rowsNow()).join() === truth.join())
     }
     const label = r === 2 ? "See final score" : "Next round"
     await button(phones[0], label).click()
@@ -95,6 +123,6 @@ const failed = await finish(env, async () => {
   await ana.page.waitForTimeout(400)
   await shot(ana, "ftw-07-game-over")
   const end = await view(ana)
-  check("the end screen shows the group's Right and Wrong", /^Right \d+ · Wrong \d+$/.test(end.result.coop.title) && end.result.coop.title.split(/\D+/).filter(Boolean).reduce((a, b) => a + Number(b), 0) === 15)
+  check("the end screen shows the group's points out of 60", /^\d+ \/ 60 points$/.test(end.result.coop.title))
 })
 process.exit(failed ? 1 : 0)

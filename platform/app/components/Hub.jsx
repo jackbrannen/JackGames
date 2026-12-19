@@ -10,7 +10,8 @@ import { navigate } from "../lib/nav.js"
 import { loadProfile, saveProfile } from "../lib/profile.js"
 import { FONT_SIZE, FONT_WEIGHT, OPACITY, COLUMN } from "./styles.js"
 import { Modal, modalStyle } from "./Modal.jsx"
-import RulesList from "./RulesList.jsx"
+import HowToPlay from "./HowToPlay.jsx"
+import { SCREENS } from "../gameScreens.js"
 import GameLog from "./GameLog.jsx"
 
 const YELLOW = "#FBDF54"
@@ -204,7 +205,7 @@ export default function Hub() {
               <button onClick={() => setInfo(null)} style={modalStyle.cancel}>Close</button>
             </div>
           }>
-          <RulesList gameId={info.id} />
+          <HowToPlay gameId={info.id} tutorial={SCREENS[info.id]?.tutorial} />
         </Modal>
       )}
       {profileOpen && <ProfileModal onClose={() => setProfileOpen(false)} onSaved={setProfile} />}

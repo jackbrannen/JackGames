@@ -6,7 +6,7 @@ import { useRoomCtx } from "../room/RoomContext.js"
 import { Modal, ConfirmModal, ModalButtons, modalStyle } from "./Modal.jsx"
 import { usePoke } from "./usePoke.js"
 import { stillWaitingOnMe } from "./WaitingList.jsx"
-import RulesList from "./RulesList.jsx"
+import HowToPlay from "./HowToPlay.jsx"
 import { teamsOf } from "../../worker/room/lobbyRules.js"
 import SettingsModal, { settingEntries } from "./SettingsForm.jsx"
 import { teamColor } from "./teams.js"
@@ -98,7 +98,7 @@ export default function Menu() {
       {panel === "message" && <MessagePanel onClose={close} />}
       {panel === "rules" && (
         <Modal theme={theme} onClose={close} title="How to play" footer={<button onClick={close} style={modalStyle.cancel}>Got it</button>}>
-          <RulesList gameId={def.id} />
+          <HowToPlay gameId={def.id} tutorial={screens.tutorial} />
         </Modal>
       )}
       {panel === "settings" && <SettingsModal midGame onClose={close} />}

@@ -25,7 +25,7 @@ export const restOf = p => (p.y > 200 ? { x: p.x + 14, y: p.y - 8 } : { x: p.x -
 
 export const at = (x, y, w, h) => ({ position: "absolute", left: x - w / 2, top: y - h / 2, width: w, height: h })
 
-const FACES = { happy: "🙂", think: "🤔", shush: "🤫" }
+const FACES = { happy: "🙂", think: "🤔", shush: "🤫", laugh: "😆" }
 
 export function Face({ x, y, player, face = "happy", label, size = 42, shown = 1, bob = 0 }) {
   if (shown <= 0) return null

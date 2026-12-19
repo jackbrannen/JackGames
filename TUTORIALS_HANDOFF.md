@@ -4,7 +4,7 @@ Written 2026-12-19 for a Claude session (possibly on another account) picking up
 
 ## Where things stand
 
-Eight games have a tutorial. The first seven are approved by Jack and live at https://games.jackbrannen.com:
+Eight games have a tutorial, all approved by Jack and live at https://games.jackbrannen.com:
 
 | Game | Screens | File |
 |---|---|---|
@@ -15,15 +15,14 @@ Eight games have a tutorial. The first seven are approved by Jack and live at ht
 | Exquisite Corpse | 8 | `platform/games/exquisitecorpse/tutorial.jsx` |
 | Faker | 14 | `platform/games/faker/tutorial.jsx` |
 | Mr. White | 16 | `platform/games/mrwhite/tutorial.jsx` |
-| Copycats (not live) | 14 | `platform/games/copycats/tutorial.jsx` |
+| Copycats | 14 | `platform/games/copycats/tutorial.jsx` |
 
-**Not live yet:** Copycats' tutorial (`0f6ca73` on `faker-and-tutorials`), built 2026-12-19. Its tests pass; it's waiting for Jack's review and go-ahead. It's a tutorial-only deploy. It leaves out: matching the real answer also scores 2, anonymous mode and the writing timer. Mr. White's went live 2026-12-19 as `58f4af6`.
+**Not live yet:** nothing. Copycats' went live 2026-12-19 as `797cadd` (`0f6ca73` and `3ebb012` on `faker-and-tutorials`). It leaves out: matching the real answer also scores 2, anonymous mode and the writing timer. Mr. White's went live the same day as `58f4af6`.
 
 **Next:** Jack's pattern is "Great! Next game": pick the next game, write its script yourself, build it, check it, then show him. Go in hub order (`platform/app/components/gameList.jsx`, the Easy Peasy group first):
 
-1. **Copycats:** built, waiting for Jack's review.
-2. **Game of What**
-3. Then the Medium Schmedium group: Word Birds, Things in Rings, Sound Board, Drawful, What On Earth, Secret Phrase, Telestrations, Hearing Voices, Same Page.
+1. **Game of What**
+2. Then the Medium Schmedium group: Word Birds, Things in Rings, Sound Board, Drawful, What On Earth, Secret Phrase, Telestrations, Hearing Voices, Same Page.
 
 Each game's rules are in `platform/games/<id>/rules.md`, with plain-language rules for most games in `TUTORIAL_BRIEF.md`.
 
@@ -84,12 +83,13 @@ Other lessons from his reviews:
 - **Where the story allows, follow your own thing through.** In First to Worst the group guesses your own ranking, and in Exquisite Corpse it's your drawing that goes around.
 - **Write the script yourself:** one idea per screen, concrete and slightly funny examples, and the last screen says how the game ends. List the screens to Jack in your report.
 - **Don't skip over a step of play.** If the story has a second round, show what happens in it, even briefly (Mr. White's round 2 clues).
+- **When everyone does something, show everyone doing it,** not just you. What you can't read shows as dots (Copycats' screen 4).
 - **Look before reporting:** check screenshots mid-animation and at the end of every screen, including the moments between screens. For anything that animates (a fold, a slide), check what's behind it, so nothing shows white or the wrong color.
 - **No left/right label gulfs.** Data and connecting words are styled differently (see Jack's global UI rules).
 
 ## Open items
 
-1. Deploy Copycats' tutorial (`0f6ca73`) when Jack says so.
+1. Write and build Game of What's tutorial.
 2. Next tutorial: see "Next" above.
 3. Unanswered question from earlier: should So Clover's real solving board get white clue boxes to match its tutorial? It uses yellow text on green now.
 4. None of the tutorials has been tried on a real phone yet.

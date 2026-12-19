@@ -5,7 +5,7 @@ Boys against Girls, with at least 2 on each side. You need at least 4 players.
 Everyone writes 5 words or phrases someone could make sound effects for. They go into one pool for the whole game, and 9 of them go on the board, each worth 1 point to start.
 
 ## Your turn
-Sides take turns, and on your side's turn one player is It. It secretly picks 1 to 3 words on the board and taps Lock in. After a 3-2-1 countdown, It has 4 seconds to make sounds for them: no talking, no miming, just noises.
+Sides take turns, and on your side's turn one player is It. It secretly picks 1 to 3 words on the board and taps Lock in. After a quick 3-2-1 countdown (a second and a half), It has 4, 7 or 10 seconds, as the Time to make sounds setting says, to make sounds for them: no talking, no miming, just noises.
 
 ## Guess
 Everyone else on It's side picks up to 3 words together: a tap selects a word for the whole side, and anyone taps Submit guess.

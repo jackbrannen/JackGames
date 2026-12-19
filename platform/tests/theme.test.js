@@ -56,7 +56,7 @@ describe("theme contract", () => {
   // Shared components take text colors from the theme, never a guess.
   it("shared components don't hard-code text colors", () => {
     const dir = new URL("../app/components/", import.meta.url)
-    const skip = new Set(["Hub.jsx", "GameLog.jsx", "Picker.jsx", "ClueCard.jsx", "DrawingCanvas.jsx", "styles.js"])
+    const skip = new Set(["Hub.jsx", "gameList.jsx", "GameLog.jsx", "Picker.jsx", "ClueCard.jsx", "DrawingCanvas.jsx", "styles.js"])
     const hits = readdirSync(dir).filter(f => /\.jsx?$/.test(f) && !skip.has(f)).flatMap(f =>
       readFileSync(new URL(f, dir), "utf8").split("\n")
         .map((line, i) => (/color: ?"(#000|#000000|#FFF|#FFFFFF|white|black)"|color: ?"rgba\((0|255),/i.test(line) ? `${f}:${i + 1}` : null))

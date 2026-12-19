@@ -30,13 +30,15 @@ export async function launch(people) {
 }
 
 export async function phone(browser, person, check) {
-  const context = await browser.newContext({ viewport: { width: WIDTH, height: HEIGHT }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
+  const context = await browser.newContext({ viewport: { width: WIDTH, height: HEIGHT }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
+    // VIDEO=<dir> records each phone (Playwright saves it when the context closes).
+    ...(process.env.VIDEO ? { recordVideo: { dir: `${process.env.VIDEO}/${person.username}`, size: { width: WIDTH, height: HEIGHT } } } : {}) })
   await context.addInitScript(p => {
     if (!localStorage.getItem("jackgames:profile")) localStorage.setItem("jackgames:profile", JSON.stringify(p))
   }, { username: person.username, firstName: person.firstName ?? person.username, lastName: person.lastName ?? "Test" })
   const page = await context.newPage()
   page.on("pageerror", e => check(`no page errors on ${person.username}'s phone`, false, e.message))
-  return { ...person, context, page }
+  return { ...person, context, page, startedAt: Date.now() }
 }
 
 export const view = p => p.page.evaluate(() => window.__jgRoom?.view ?? null)

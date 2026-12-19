@@ -1,7 +1,8 @@
 // Sound Board: Boys against Girls. Everyone writes 5 words, which become
 // the pool. 9 of them sit on the board, each worth 1 to 9 points. On your
-// turn you secretly pick 1 to 3 board words, then after a 3-2-1 countdown
-// you get 4 seconds to make sounds for them (no talking, no miming). Your
+// turn you secretly pick 1 to 3 board words, then after a quick 3-2-1
+// countdown (1.5 s) you get 4, 7 or 10 seconds (a setting) to make sounds
+// for them (no talking, no miming). Your
 // side picks up to 3 words together and submits once: +value for each word
 // you meant that they found, -value for each one they missed and for each
 // wrong pick. Found words leave the board and new ones take their place;
@@ -22,11 +23,15 @@ export const TOPUP = 3
 export const SLOTS = 9
 export const MAX_PICKS = 3
 export const MAX_VALUE = 9
-const COUNTDOWN_S = 3
-const SOUNDS_S = 4
+export const COUNTDOWN_MS = 1500
+export const SOUND_TIMES = [4, 7, 10]
 export const SIDES = ["boys", "girls"]
 export const SIDE_NAME = { boys: "Boys", girls: "Girls" }
 const other = t => (t === "boys" ? "girls" : "boys")
+
+// A word the side missed stays on the board, so until the game is over no
+// phone learns which one it was: only its value, for the round's total.
+const hideMissed = (last, over) => (last && !over ? { ...last, missed: last.missed.map(w => ({ value: w.value })) } : last)
 
 const cleanWord = w => String(w ?? "").trim().replace(/\s+/g, " ").slice(0, 40)
 const active = ctx => ctx.players.filter(p => !p.left)
@@ -115,11 +120,12 @@ export default {
   teamMin: 2,
   settings: {
     firstTeam: { type: "choice", label: "First turn", options: ["girls", "boys"], default: "girls", format: t => SIDE_NAME[t] },
+    soundTime: { type: "choice", label: "Time to make sounds", options: SOUND_TIMES, default: 4, format: v => `${v} seconds` },
     winScore: { type: "choice", label: "Points to win", options: [10, 12, 14, 16, 18, 20, 25, 30, 40, 50], default: 16 },
   },
 
   lobbyInfo(players, settings) {
-    return `${SIDE_NAME[settings.firstTeam]} go first · first to ${settings.winScore} points`
+    return `${SIDE_NAME[settings.firstTeam]} go first · ${settings.soundTime ?? 4} seconds of sounds · first to ${settings.winScore} points`
   },
 
   setup({ players, settings }) {
@@ -129,7 +135,7 @@ export default {
       phase: "submit", words: {}, nextWord: 1, pool: [], board: Array(SLOTS).fill(null),
       written: {}, topped: {}, order, idx: { boys: 0, girls: 0 }, turn: settings.firstTeam, it: null,
       picks: [], guess: [], guessBy: {}, scores: { boys: 0, girls: 0 }, last: null, past: [], winner: null, turnN: 0,
-      win: settings.winScore,
+      win: settings.winScore, soundS: settings.soundTime ?? 4,
     }
   },
 
@@ -145,7 +151,7 @@ export default {
     countdown: {
       onTimer(g, ctx) {
         g.phase = "sounds"
-        ctx.timer.start("sounds", SOUNDS_S)
+        ctx.timer.start("sounds", g.soundS)
       },
     },
     sounds: {
@@ -193,7 +199,7 @@ export default {
         if (pick.some(id => !g.board.includes(id))) throw ctx.error("Pick words on the board.")
         g.picks = pick
         g.phase = "countdown"
-        ctx.timer.start("countdown", COUNTDOWN_S)
+        ctx.timer.startMs("countdown", COUNTDOWN_MS)
       },
     },
     // The side's one shared guess: a tap adds or removes a word for everyone.
@@ -270,8 +276,8 @@ export default {
   view(g, me) {
     const board = g.board.map(id => (id ? { id, text: g.words[id].text, value: g.words[id].value, by: g.guessBy[id] ?? null } : null))
     const v = {
-      phase: g.phase, board, turn: g.turn, it: g.it, guess: g.guess, scores: g.scores, win: g.win,
-      last: g.last, winner: g.winner, turnN: g.turnN, poolLeft: g.pool.length,
+      phase: g.phase, board, turn: g.turn, it: g.it, guess: g.guess, scores: g.scores, win: g.win, soundS: g.soundS ?? 4,
+      last: hideMissed(g.last, g.winner), winner: g.winner, turnN: g.turnN, poolLeft: g.pool.length,
       written: Object.keys(g.written), topped: Object.keys(g.topped),
     }
     if (me && me === g.it) v.picks = g.picks

@@ -72,9 +72,26 @@ describe("a turn", () => {
     expect(g(it).picks).toEqual(board.slice(0, 2))
     for (const c of room.players.filter(c => c !== it)) expect(g(c).picks).toBeUndefined()
     expect(g(it).phase).toBe("countdown")
-    room.sim.advance(3_000)
+    room.sim.advance(1_400)
+    expect(g(it).phase).toBe("countdown")
+    room.sim.advance(100)
     expect(g(it).phase).toBe("sounds")
-    room.sim.advance(4_000)
+    room.sim.advance(3_900)
+    expect(g(it).phase).toBe("sounds")
+    room.sim.advance(100)
+    expect(g(it).phase).toBe("guessing")
+  })
+
+  it("the Time to make sounds setting gives 4, 7 or 10 seconds", () => {
+    const room = written(2, 2, { soundTime: 10 })
+    const it = byId(room, g(room.players[0]).it)
+    expect(g(it).soundS).toBe(10)
+    it.act("lockIn", { ids: [g(it).board[0].id] })
+    room.sim.advance(1_500)
+    expect(g(it).phase).toBe("sounds")
+    room.sim.advance(9_900)
+    expect(g(it).phase).toBe("sounds")
+    room.sim.advance(100)
     expect(g(it).phase).toBe("guessing")
   })
 
@@ -112,6 +129,12 @@ describe("a turn", () => {
     const v = g(room.players[0])
     expect(v.phase).toBe("results")
     expect(v.last.total).toBe(1 - 1 - 1)
+    // The missed word is still on the board: no phone learns which it was.
+    const missedText = state(room).words[board[1]].text
+    for (const c of room.players) {
+      expect(g(c).last.missed).toEqual([{ value: 1 }])
+      expect(JSON.stringify(g(c).last)).not.toContain(missedText)
+    }
     expect(v.scores[team]).toBe(-1)
     expect(v.board.map(w => w.id)).not.toContain(board[0])
     expect(v.board.find(w => w.id === board[1]).value).toBe(2)

@@ -5,6 +5,7 @@
 // Profile to change your name.
 import { useState } from "react"
 import { GAMES } from "../../games/index.js"
+import { TYPES, typesOf, Tags, groupedGames, GroupHeading, GameCard } from "./gameList.jsx"
 import { navigate } from "../lib/nav.js"
 import { loadProfile, saveProfile } from "../lib/profile.js"
 import { FONT_SIZE, FONT_WEIGHT, OPACITY, COLUMN } from "./styles.js"
@@ -17,57 +18,6 @@ const YELLOW = "#FBDF54"
 const PANEL = "#1A1B26"
 const CHIP = "#21232E"
 
-const TYPES = ["Word games", "Cooperative", "Drawing", "Voting/Judging", "Teams", "Hidden roles", "Acting", "Original"]
-
-const GROUPS = [
-  { name: "Easy Peasy", description: "Quick and low-energy" },
-  { name: "Medium Schmedium", description: "Some brainpower required" },
-  { name: "Big Boys", description: "Better lock in" },
-]
-
-// Which group each game sits in and its types, in the old hub's order.
-const CATALOG = {
-  typecast: ["Easy Peasy", ["Word games", "Cooperative", "Original"]],
-  soclover: ["Easy Peasy", ["Word games", "Cooperative"]],
-  faker: ["Easy Peasy", ["Voting/Judging", "Hidden roles", "Acting", "Original"]],
-  firsttoworst: ["Easy Peasy", ["Word games", "Voting/Judging", "Cooperative"]],
-  overboard: ["Easy Peasy", ["Cooperative", "Original"]],
-  exquisitecorpse: ["Easy Peasy", ["Drawing", "Cooperative"]],
-  mrwhite: ["Easy Peasy", ["Hidden roles", "Acting"]],
-  copycats: ["Easy Peasy", ["Voting/Judging", "Original"]],
-  gameofwhat: ["Easy Peasy", ["Word games", "Voting/Judging"]],
-  wordbirds: ["Medium Schmedium", ["Word games"]],
-  thingsinrings: ["Medium Schmedium", ["Word games"]],
-  soundboard: ["Medium Schmedium", ["Teams", "Word games", "Acting", "Original"]],
-  drawful: ["Medium Schmedium", ["Drawing", "Voting/Judging"]],
-  whatonearth: ["Medium Schmedium", ["Word games", "Cooperative"]],
-  secretphrase: ["Medium Schmedium", ["Teams", "Acting", "Original"]],
-  telestrations: ["Medium Schmedium", ["Drawing"]],
-  hearingvoices: ["Medium Schmedium", ["Teams", "Acting", "Original"]],
-  samepage: ["Medium Schmedium", ["Word games", "Cooperative", "Original"]],
-  bananawars: ["Medium Schmedium", ["Teams", "Word games"]],
-  reversecharades: ["Big Boys", ["Teams", "Word games", "Acting"]],
-  codenames: ["Big Boys", ["Teams", "Word games"]],
-  avalon: ["Big Boys", ["Hidden roles", "Teams"]],
-  decrypto: ["Big Boys", ["Teams", "Word games"]],
-  fishbowl: ["Big Boys", ["Teams", "Acting"]],
-}
-
-
-// Within each group, games run in rainbow order of their background color
-// (reds through pinks), then the near-neutral ones (tans, grays, near-blacks)
-// from light to dark. Worked out from the colors, so a recolored game moves.
-function rainbowKey(hex) {
-  const n = parseInt(hex.slice(1), 16)
-  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => v / 255)
-  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min
-  const sat = max === 0 ? 0 : d / max
-  if (sat < 0.3 || max < 0.3) return 1000 + (1 - (max + min) / 2) * 100
-  let h = d === 0 ? 0 : max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4
-  h *= 60
-  if (h < 0) h += 360
-  return h >= 345 ? h - 360 : h
-}
 // Games that aren't ours, linked out, as on the old hub.
 const ELSEWHERE = [
   { name: "Secret Hitler", tagline: "No login required.", players: "5–10 players", min: 5, max: 10, types: ["Hidden roles"], url: "https://secret-hitler.online", bg: "#C73B32" },
@@ -76,28 +26,10 @@ const ELSEWHERE = [
   { name: "Among Us", tagline: "iPhone game", players: "4–15 players", min: 4, max: 15, types: [], url: "https://apps.apple.com/us/app/among-us/id1351168404", bg: "#1B1B2E" },
 ]
 
-// Games pinned to the end of their group, after the color-sorted ones.
-const PIN_LAST = ["faker"]
-const orderKey = g => (PIN_LAST.includes(g.id) ? 3000 + PIN_LAST.indexOf(g.id) : rainbowKey(g.theme.bg))
-
-const groupOf = g => CATALOG[g.id]?.[0] ?? "Medium Schmedium"
-const typesOf = g => CATALOG[g.id]?.[1] ?? []
-const playersLabel = g => (g.players.max ? `${g.players.min}–${g.players.max} players` : `${g.players.min}+ players`)
-
 function fits(min, max, gameTypes, count, types) {
   if (count !== null && (min > count || (max && max < count))) return false
   if (types.size && !gameTypes.some(t => types.has(t))) return false
   return true
-}
-
-function Tags({ list }) {
-  return (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: 5, marginBottom: 7 }}>
-      {list.map(t => (
-        <span key={t} style={{ fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.bold, background: "rgba(0,0,0,0.15)", padding: "3px 7px" }}><span style={{ opacity: OPACITY.muted }}>{t}</span></span>
-      ))}
-    </div>
-  )
 }
 
 function ProfileIcon({ color }) {
@@ -165,7 +97,7 @@ export default function Hub() {
 
   const active = count !== null || types.size > 0
   const activeCount = (count !== null ? 1 : 0) + types.size
-  const shown = Object.values(GAMES).filter(g => fits(g.players.min, g.players.max, typesOf(g), count, types)).sort((a, b) => orderKey(a) - orderKey(b))
+  const shown = Object.values(GAMES).filter(g => fits(g.players.min, g.players.max, typesOf(g), count, types))
   const elsewhere = ELSEWHERE.filter(g => fits(g.min, g.max, g.types, count, types))
   const toggle = t => setTypes(prev => { const n = new Set(prev); n.has(t) ? n.delete(t) : n.add(t); return n })
 
@@ -229,32 +161,20 @@ export default function Hub() {
           <div style={{ padding: "32px 0", color: "rgba(255,255,255,0.65)", fontSize: FONT_SIZE.note, fontWeight: FONT_WEIGHT.semibold }}>No games match these filters.</div>
         )}
 
-        {GROUPS.map((group, i) => {
-          const games = shown.filter(g => groupOf(g) === group.name)
-          if (!games.length) return null
-          return (
-            <div key={group.name} data-testid="hub-group" style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: i === 0 ? 8 : 28 }}>
-              <div style={{ marginBottom: 2 }}>
-                <div style={{ fontSize: 44, fontWeight: FONT_WEIGHT.black, lineHeight: 1.05 }}>{group.name}</div>
-                <div style={{ fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.semibold, color: "rgba(255,255,255,0.65)", marginTop: 4 }}>{group.description}</div>
-              </div>
-              {games.map(g => (
-                <div key={g.id} style={{ position: "relative" }}>
-                  <button data-testid="hub-game" onClick={() => navigate(`/${g.id}`)}
-                    style={{ display: "block", width: "100%", background: g.theme.bg, color: g.theme.ink, padding: "16px 52px 16px 20px", textAlign: "left" }}>
-                    <div style={{ fontSize: 20, fontWeight: FONT_WEIGHT.black, lineHeight: 1.2, marginBottom: 6 }}>{g.name}</div>
-                    <Tags list={[playersLabel(g), ...typesOf(g)]} />
-                    <div style={{ fontSize: FONT_SIZE.note, fontWeight: FONT_WEIGHT.semibold, opacity: OPACITY.normal }}>{g.tagline}</div>
-                  </button>
+        {groupedGames(shown).map((group, i) => (
+          <div key={group.name} data-testid="hub-group" style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: i === 0 ? 8 : 28 }}>
+            <GroupHeading group={group} />
+            {group.games.map(g => (
+              <GameCard key={g.id} game={g} onClick={() => navigate(`/${g.id}`)}
+                side={
                   <button onClick={() => setInfo(g)} aria-label={`How to play ${g.name}`}
                     style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: 44, background: "rgba(0,0,0,0.2)", color: g.theme.ink, fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.black, opacity: OPACITY.normal }}>
                     ?
                   </button>
-                </div>
-              ))}
-            </div>
-          )
-        })}
+                } />
+            ))}
+          </div>
+        ))}
 
         {elsewhere.length > 0 && (
           <div data-testid="elsewhere" style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 28 }}>

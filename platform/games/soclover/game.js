@@ -334,7 +334,7 @@ export default {
         title: `${total} ${total === 1 ? "point" : "points"}`,
         lines: [`Out of ${solved * 5} possible.`],
       },
-      boards: g.order.map(id => ({ owner: id, points: g.boards[id].points, blank: isBlank(g.boards[id]), clues: g.boards[id].clues ?? [], correct: g.boards[id].correct ?? null })),
+      boards: g.order.map(id => ({ owner: id, points: g.boards[id].points, blank: isBlank(g.boards[id]), clues: g.boards[id].clues ?? [], key: g.boards[id].key ?? null, correct: g.boards[id].correct ?? null })),
     }
   },
 }

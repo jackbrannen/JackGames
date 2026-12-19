@@ -227,9 +227,9 @@ const GY = 40
 const growY = i => GY + i * STEP
 // The guessers: you and two others. The ranker sits out, shushing.
 const TEAM = [
-  { color: PLAYER.coral, x: 22, y: 150, rest: { x: 40, y: 190 } },
+  { color: PLAYER.coral, x: 22, y: 110, rest: { x: 40, y: 150 } },
   { color: PLAYER.blue, x: 318, y: 150, rest: { x: 290, y: 190 } },
-  { color: PLAYER.you, x: 170, y: 334, rest: { x: 206, y: 318 }, label: "You" },
+  { color: PLAYER.you, x: 22, y: 220, rest: { x: 44, y: 270 }, label: "You" },
 ]
 function Group({ t, face = "think", shown = [1, 1, 1, 1], gloves = [], bob = false, children }) {
   return (
@@ -282,7 +282,7 @@ const step10 = {
     const active = S10_MOVES.find(m => t >= m.at && t < m.at + m.dur)
     const tags = active ? { [active.word]: TEAM[active.who].color } : {}
     return (
-      <Group t={t} gloves={S10P.map((p, i) => (p.holds.length ? glove(t, { ...p, from: 150 }) : glove(t, { path: [[0, TEAM[i].rest]], from: 150 })))}>
+      <Group t={t} gloves={S10P.map((p, i) => (p.holds.length ? glove(t, { ...p, from: 150, to: p.holds.at(-1)[1] + 350 }) : glove(t, { path: [[0, TEAM[i].rest]], from: 150 })))}>
         <SharedList rows={listAt(t, SHARED, S10_MOVES)} tags={tags} />
       </Group>
     )

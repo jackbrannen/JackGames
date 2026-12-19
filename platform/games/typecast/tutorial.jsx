@@ -26,14 +26,15 @@ const GAP = 6
 const PAD = 6
 const PANEL_H = 72
 
-// Where each word sits in a tray holding `list`, flowing left to right.
-function flow(list, left, width) {
+// Where each word sits in a tray at `top` holding `list`, flowing left to
+// right.
+function flow(list, left, top, width) {
   const pos = {}
   let x = left + PAD, y = PAD, rows = list.length ? 1 : 0
   for (const w of list) {
     const cw = chipW(w)
     if (x + cw > left + width - PAD + 0.5) { x = left + PAD; y += CHIP_H + GAP; rows++ }
-    pos[w] = { x: x + cw / 2, y: y + CHIP_H / 2 }
+    pos[w] = { x: x + cw / 2, y: top + y + CHIP_H / 2 }
     x += cw + GAP
   }
   const h = Math.max(40, PAD * 2 + rows * CHIP_H + Math.max(0, rows - 1) * GAP)
@@ -42,7 +43,7 @@ function flow(list, left, width) {
 
 // The board's layout for a tray holding `list`.
 function layout(L, width, top, list) {
-  const tray = flow(list, L, width)
+  const tray = flow(list, L, top, width)
   const colW = (width - 8) / 2
   const pTop = top + tray.h + 12
   const panel = i => ({ x: L + (i % 2) * (colW + 8), y: pTop + Math.floor(i / 2) * (PANEL_H + 8), w: colW, h: PANEL_H })
@@ -288,7 +289,7 @@ const step8 = {
     const done = m => t >= dragTimes(m)[1] + 220
     const placed = NAMES.map((_, i) => S8_MOVES.find(m => S8_SLOT[m.word] === i && done(m))?.word ?? null)
     return (
-      <Group t={t} gloves={S8P.map(p => glove(t, { ...p, from: 150 }))}>
+      <Group t={t} gloves={S8P.map(p => glove(t, { ...p, from: 150, to: p.holds.at(-1)[1] + 350 }))}>
         <Board b={b} />
         {trayChips(b, inTray.filter(w => !S8_MOVES.some(m => m.word === w && t >= m.at)))}
         {S8_MOVES.map(m => {

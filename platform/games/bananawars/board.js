@@ -197,7 +197,11 @@ export function liftProblem(tiles, ids, { team, me, gone = () => false }) {
   const c = at.get("0,0")
   const after = c ? flood(tiles, at, [c]) : new Set()
   const cut = [...before].filter(id => !moving.has(id) && !after.has(id))
-  if (cut.some(id => tiles[id].s === "locked")) return HOLDING
+  // Moving your own team's unfinished letters may cut off the rest of your
+  // unfinished word: it becomes your island. Finished tiles holding a word
+  // never budge, and the other team's word can't be cut loose.
+  const editing = ids.every(id => tiles[id]?.x == null || tiles[id].o === team)
+  if (cut.some(id => tiles[id].s === "locked" && (!editing || tiles[id].o !== team))) return HOLDING
   if (!c && cut.length) return "The center tile stays put while anything is built off it."
   return null
 }

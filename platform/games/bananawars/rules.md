@@ -8,7 +8,7 @@ There are no turns. Both teams build words on the same board, and you see every 
 You start with 7 tiles. You get 7 new ones only once you've played every tile in your hand (fewer when your team is running out). Your teammates' hands are just under the board, above yours.
 
 ## Build a word
-Drag a tile onto the board, or tap it and then tap a spot. The first tile goes on the center mark, and everything has to connect back to it. The tile on the center keeps a thick frame, so you can always find it. Until a word is finished, anyone on your team can move its letters or take back any of them, whoever placed them. Teammates can add to each other's words.
+Drag a tile onto the board, or tap it and then tap a spot. The first tile goes on the center mark, and everything has to connect back to it. The tile on the center keeps a thick frame, so you can always find it. Until a word is finished, anyone on your team can move its letters or take back any of them, whoever placed them. That includes a letter in the middle: whatever it leaves cut off from the center becomes your island. Teammates can add to each other's words.
 
 ## Move several tiles
 Tap a tile to select it. Tap it again to select everything it's joined to, then drag them all at once. It works in your hand too: hold a letter next to another and the edges that will touch light up, then let go and they snap together, side by side or one above the other. Letters already joined in a row only join side by side, and letters in a column only join above or below.

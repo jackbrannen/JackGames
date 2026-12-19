@@ -20,7 +20,7 @@ export function face(t, theme) {
 }
 export const loose = t => t.s === "island" || t.s === "frag"
 
-export default memo(function Tile({ id, x, y, l, bg, ink, jiggle, selected, bad, held, shaking, still }) {
+export default memo(function Tile({ id, x, y, l, bg, ink, jiggle, selected, bad, held, shaking, still, flash }) {
   const { theme } = useRoomCtx()
   return (
     <g data-testid="tile" data-tile={id} data-l={l} data-x={x} data-y={y}
@@ -31,6 +31,7 @@ export default memo(function Tile({ id, x, y, l, bg, ink, jiggle, selected, bad,
           stroke={bad ? RED : theme.ink} strokeOpacity={bad ? 1 : 0.25} strokeWidth={bad ? 3.5 : 1} />
         {selected && <rect data-testid="selected" x={-HALF - 0.5} y={-HALF - 0.5} width={HALF * 2 + 1} height={HALF * 2 + 1} rx={6.5} fill="none" stroke={theme.ink} strokeWidth={4} />}
         <text textAnchor="middle" dominantBaseline="central" y={1} style={{ fill: ink, fontSize: FONT_SIZE.title, fontWeight: FONT_WEIGHT.black }}>{l.toUpperCase()}</text>
+        {flash > 0 && <rect key={flash} data-testid="flash" x={-HALF} y={-HALF} width={HALF * 2} height={HALF * 2} rx={6} fill="#FFFFFF" className="bw-flash" pointerEvents="none" />}
       </g>
     </g>
   )

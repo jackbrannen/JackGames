@@ -1,6 +1,7 @@
 // Where your tiles sit in your hand. Positions are yours alone (never sent):
 // { id: { x, y } } in px from the tray's top left. Tiles go wherever you drop
-// them, with a faint pull into line when they land near a neighbor.
+// them, with a faint pull into line when they land near a neighbor: beside
+// it, above it or below it.
 
 export const FLUSH = 1    // the gap between two letters pulled together
 const LOOSE = 6           // the gap between newly dealt letters
@@ -9,8 +10,8 @@ const NEAR = 2.5
 
 export const tileSize = width => Math.max(30, Math.min(46, Math.floor((width - 6 * LOOSE) / 7)))
 export const perRow = (width, T) => Math.max(1, Math.floor((width + LOOSE) / (T + LOOSE)))
-// Always a spare row to arrange words in; a big hand gets more.
-export const rowsFor = (n, width, T) => Math.max(2, Math.min(4, Math.ceil((n + 1) / perRow(width, T))))
+// Three rows, so there's room to arrange words; a big hand gets a fourth.
+export const rowsFor = (n, width, T) => Math.max(3, Math.min(4, Math.ceil((n + 1) / perRow(width, T))))
 
 const hit = (a, b, T) => Math.abs(a.x - b.x) < T && Math.abs(a.y - b.y) < T
 
@@ -65,24 +66,56 @@ export function reconcile(prev, ids, box) {
   return full ? tidy(settled, box) : settled
 }
 
+// Where dropped tiles would snap: the nearest spot right beside, above or
+// below a tile already in the hand, if one is close. { other, id, dx, dy,
+// side } where `side` is which side of `other` the tile `id` lands on.
+const SIDES = { left: [-1, 0], right: [1, 0], top: [0, -1], bottom: [0, 1] }
+export const FACING = { left: "right", right: "left", top: "bottom", bottom: "top" }
+// A letter joined side by side only takes letters beside it, and one joined
+// in a column only takes letters above or below it.
+function joinedWay(pos, id, T) {
+  const a = pos[id]
+  let across = false, down = false
+  for (const [other, b] of Object.entries(pos)) {
+    if (other === id) continue
+    if (Math.abs(a.y - b.y) <= NEAR && Math.abs(Math.abs(a.x - b.x) - T - FLUSH) <= NEAR) across = true
+    if (Math.abs(a.x - b.x) <= NEAR && Math.abs(Math.abs(a.y - b.y) - T - FLUSH) <= NEAR) down = true
+  }
+  return { across, down }
+}
+
+export function pullFor(pos, drops, box) {
+  const { height, T } = box
+  let pull = null
+  // Letters moved together keep their own direction too.
+  const held = Object.keys(drops).reduce((w, id) => { const j = joinedWay(drops, id, T); return { across: w.across || j.across, down: w.down || j.down } }, { across: false, down: false })
+  for (const [other, p] of Object.entries(pos)) {
+    if (drops[other]) continue
+    const way = joinedWay(pos, other, T)
+    for (const [side, [sx, sy]] of Object.entries(SIDES)) {
+      if (sy ? way.across || held.across : way.down || held.down) continue
+      const [tx, ty] = [p.x + sx * (T + FLUSH), p.y + sy * (T + FLUSH)]
+      if (ty < -0.5 || ty > height - T + 0.5) continue
+      for (const id of Object.keys(drops)) {
+        const [dx, dy] = [tx - drops[id].x, ty - drops[id].y]
+        // Beside wins over above or below when both are close: words run across.
+        const d = Math.hypot(dx, dy) * (sy ? 1.5 : 1)
+        if (d < T * PULL && (!pull || d < pull.d)) pull = { d, dx, dy, other, id, side }
+      }
+    }
+  }
+  return pull
+}
+
 // Drops tiles into the hand: `drops` is { id: { x, y } }, moved together.
-export function dropInHand(pos, drops, box) {
+// `onPull(ids)` hears which tiles snapped together (the neighbor first).
+export function dropInHand(pos, drops, box, onPull) {
   const { width, height, T } = box
   const moved = Object.keys(drops)
   const rest = Object.fromEntries(Object.entries(pos).filter(([id]) => !drops[id]))
   const shift = (dx, dy) => { for (const id of moved) drops[id] = { x: drops[id].x + dx, y: drops[id].y + dy } }
   drops = { ...drops }
-  // The nearest spot right beside a neighbor, if one is close.
-  let pull = null
-  for (const p of Object.values(rest)) {
-    for (const side of [-1, 1]) {
-      for (const id of moved) {
-        const [dx, dy] = [p.x + side * (T + FLUSH) - drops[id].x, p.y - drops[id].y]
-        const d = Math.hypot(dx, dy)
-        if (d < T * PULL && (!pull || d < pull.d)) pull = { d, dx, dy }
-      }
-    }
-  }
+  const pull = pullFor(rest, drops, box)
   if (pull) shift(pull.dx, pull.dy)
   const xs = moved.map(id => drops[id].x), ys = moved.map(id => drops[id].y)
   shift(Math.max(0, -Math.min(...xs)) || Math.min(0, width - T - Math.max(...xs)), Math.max(0, -Math.min(...ys)) || Math.min(0, height - T - Math.max(...ys)))
@@ -107,20 +140,24 @@ export function dropInHand(pos, drops, box) {
       }
     }
   }
-  return crowded ? tidy(out, box) : separate(out, box, moved)
+  const result = crowded ? tidy(out, box) : separate(out, box, moved)
+  if (pull && onPull && !crowded) onPull([pull.other, ...moved])
+  return result
 }
 
-// The letters pulled into line with this one.
+// The letters pulled together with this one, across and down.
 export function handRange(pos, id, T) {
   const seen = new Set([id])
   const todo = [id]
   while (todo.length) {
     const a = pos[todo.pop()]
     for (const [other, b] of Object.entries(pos)) {
-      if (seen.has(other) || Math.abs(a.y - b.y) > NEAR || Math.abs(Math.abs(a.x - b.x) - T - FLUSH) > NEAR) continue
+      const across = Math.abs(a.y - b.y) <= NEAR && Math.abs(Math.abs(a.x - b.x) - T - FLUSH) <= NEAR
+      const down = Math.abs(a.x - b.x) <= NEAR && Math.abs(Math.abs(a.y - b.y) - T - FLUSH) <= NEAR
+      if (seen.has(other) || !(across || down)) continue
       seen.add(other)
       todo.push(other)
     }
   }
-  return [...seen].sort((a, b) => pos[a].x - pos[b].x)
+  return [...seen].sort((a, b) => pos[a].y - pos[b].y || pos[a].x - pos[b].x)
 }

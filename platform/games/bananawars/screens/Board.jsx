@@ -10,13 +10,14 @@ import { REACH } from "../game.js"
 const EDGE = (REACH + 0.5) * CELL
 
 const NONE = new Set()
-export const Tiles = memo(function Tiles({ board, selected = NONE, bad = NONE, held = NONE, shaking = NONE, still = NONE }) {
+export const Tiles = memo(function Tiles({ board, selected = NONE, bad = NONE, held = NONE, shaking = NONE, still = NONE, flashing = NONE, flashKey = 0 }) {
   const { theme } = useRoomCtx()
   // Always in the same order, so a tile that moves slides instead of being redrawn.
   return Object.keys(board).sort().map(id => {
     const t = board[id]
     return <Tile key={id} id={id} x={t.x} y={t.y} l={t.l} {...face(t, theme)} jiggle={loose(t)}
-      selected={selected.has(id)} bad={bad.has(id)} held={held.has(id)} shaking={shaking.has(id)} still={still.has(id)} />
+      selected={selected.has(id)} bad={bad.has(id)} held={held.has(id)} shaking={shaking.has(id)} still={still.has(id)}
+      flash={flashing.has(id) ? flashKey : 0} />
   })
 })
 
@@ -39,6 +40,14 @@ export const Grid = memo(function Grid({ mark }) {
     </>
   )
 })
+
+// A thick frame around whatever tile sits on the center, so everyone can
+// still see where the center is once it's covered. Drawn over the tiles.
+export function CenterFrame({ board }) {
+  const { theme } = useRoomCtx()
+  if (!Object.values(board).some(t => t.x === 0 && t.y === 0)) return null
+  return <rect data-testid="center-frame" x={-CELL / 2 + 0.25} y={-CELL / 2 + 0.25} width={CELL - 0.5} height={CELL - 0.5} rx={8} fill="none" stroke={theme.ink} strokeWidth={4} pointerEvents="none" />
+}
 
 // Where the tiles being dragged would land.
 export function Landing({ spots, board, moving }) {

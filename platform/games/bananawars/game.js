@@ -35,9 +35,11 @@ function newTile(g, rng) {
 const teamOf = (ctx, id) => ctx.players.find(p => p.id === id)?.team
 const inHand = (g, me) => g.hands[me] ?? []
 
-// Hands fill back up to 7 for as long as the team has tiles left to draw.
+// An empty hand is dealt 7 new tiles (fewer once the team has fewer left to
+// draw). A hand with any tiles left gets nothing until it's played out.
 function refill(g, ctx, id) {
   const team = teamOf(ctx, id)
+  if (g.hands[id].length) return
   while (g.hands[id].length < HAND && g.draw[team] > 0) {
     g.draw[team]--
     g.hands[id].push(newTile(g, ctx.rng))
@@ -175,11 +177,12 @@ export default {
         // The first tile of the game goes on the center mark.
         const [ox, oy] = onBoard(g.tiles).length ? [0, 0] : [moves[0].x, moves[0].y]
         const at = grid(g.tiles)
+        g.seq = (g.seq ?? 0) + 1   // when it went down: the newest word claims a shared path
         for (const m of moves) {
           const [x, y] = [m.x - ox, m.y - oy]
           if (at.has(`${x},${y}`)) throw ctx.error("Someone else got that spot first.")
           at.set(`${x},${y}`, m.id)
-          Object.assign(g.tiles[m.id], { x, y, o: team, by: ctx.player })
+          Object.assign(g.tiles[m.id], { x, y, o: team, by: ctx.player, at: g.seq })
         }
         const placed = new Set(ids)
         for (const run of runs(g.tiles, at)) {
@@ -235,7 +238,7 @@ export default {
       run(g, ctx) {
         const team = g.team[ctx.player]
         const board = onBoard(g.tiles)
-        if (board.some(([, t]) => t.o === team && t.s === "island")) throw ctx.error("Connect or take back your island first.")
+        if (board.some(([, t]) => t.o === team && t.s === "island")) throw ctx.error("Fix your island first.")
         if (board.some(([, t]) => t.f === team)) throw ctx.error("Fix the word your team broke first.")
         const mine = board.filter(([, t]) => t.o === team).map(([id]) => id)
         if (!mine.length && countOf(g, team) > 0) throw ctx.error("Your team has no words to finish.")
@@ -253,7 +256,7 @@ export default {
         }
         const stuck = new Set([...bad].map(root))
         const freed = mine.filter(id => lined.has(id) && !stuck.has(root(id)))
-        for (const id of freed) { const t = g.tiles[id]; delete t.o; delete t.by; delete t.open }
+        for (const id of freed) { const t = g.tiles[id]; delete t.o; delete t.by; delete t.open; delete t.at }
         derive(g.tiles, { cause: team, before: joined(g.tiles), isWord })
         g.bad[team] = [...new Set([...wrong.flat(), ...mine.filter(id => !lined.has(id))])]
         recount(g)

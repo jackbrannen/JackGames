@@ -3,6 +3,7 @@ import { seatedRoom } from "../../tests/harness.js"
 import { isWord } from "./dictionary.js"
 import { derive, joined, liftProblem, onBoard, rangeOf } from "./board.js"
 import { countOf, HAND, PER_PLAYER } from "./game.js"
+import { derive } from "./board.js"
 
 function room(b = 1, g = 1) {
   const { sim, players } = seatedRoom(b, g, { gameId: "bananawars" })
@@ -58,21 +59,29 @@ describe("hands and count", () => {
     for (const c of r.players) expect(r.g.hands[c.me]).toHaveLength(HAND)
   })
 
-  it("refills after a tile is placed, and the count holds until Done", () => {
+  it("doesn't refill a hand until it's empty, and the count holds until Done", () => {
     const r = room()
     const [b] = r.players
     play(r, b, "CAT", 5, 5)
-    expect(r.g.hands[b.me]).toHaveLength(HAND)
+    expect(r.g.hands[b.me]).toHaveLength(HAND - 3)
     expect(r.g.count.boys).toBe(30)
     expect(at(r, 0, 0).l).toBe("c")   // snapped to the center
   })
 
-  it("stops refilling once the team has drawn everything", () => {
+  it("deals 7 new tiles once a hand is played out", () => {
     const r = room()
     const [b] = r.players
-    r.g.draw.boys = 1
-    play(r, b, "CA", 0, 0)
-    expect(r.g.hands[b.me]).toHaveLength(6)
+    play(r, b, "PLAYING", 0, 0)
+    expect(r.g.hands[b.me]).toHaveLength(HAND)
+    expect(r.g.count.boys).toBe(30)
+  })
+
+  it("deals only what the team has left to draw", () => {
+    const r = room()
+    const [b] = r.players
+    r.g.draw.boys = 2
+    play(r, b, "PLAYING", 0, 0)
+    expect(r.g.hands[b.me]).toHaveLength(2)
   })
 
   it("trades a hand tile for three, up two", () => {
@@ -136,13 +145,13 @@ describe("building", () => {
     expect(b.act("done").data).toMatchObject({ freed: [], alone: true })
   })
 
-  it("lets only the player who placed a tile take it back, until they leave", () => {
+  it("lets a teammate move or take back an unfinished word's letters, but not the other team", () => {
     const r = room(2, 1)
-    const [b1, b2] = r.players
+    const [b1, b2, g1] = r.players
     play(r, b1, "CAT", 0, 0)
-    expect(back(r, b2, [2, 0]).error).toContain("Only the player")
-    b1.act("leave")
-    expect(back(r, b2, [2, 0]).ok).toBe(true)
+    expect(back(r, g1, [2, 0]).error).toContain("locked")
+    expect(move(r, b2, [2, 0], [1, 1]).ok).toBe(true)
+    expect(back(r, b2, [1, 1]).ok).toBe(true)
   })
 
   it("lets a teammate add to a word, but not the other team", () => {
@@ -378,4 +387,26 @@ describe("fuzz", () => {
       expect(sim.errors).toEqual([])
     })
   }
+})
+
+describe("protected paths", () => {
+  // Center C, then X and Y to its right. A girls' word hangs off X; a boys'
+  // word hangs off Y, so X holds both and Y holds only the boys'.
+  const lay = (girlsAt, boysAt) => {
+    const tiles = {
+      c: { l: "c", x: 0, y: 0 }, x: { l: "a", x: 1, y: 0 }, y: { l: "t", x: 2, y: 0 },
+      g: { l: "s", x: 1, y: 1, o: "girls", by: "p1", at: girlsAt },
+      k: { l: "k", x: 2, y: -1, o: "boys", by: "p2", at: boysAt },
+    }
+    derive(tiles, { isWord: () => true })
+    return tiles
+  }
+  it("shows the shared path in the color of the newest word", () => {
+    const t = lay(1, 2)
+    expect([t.x.pt, t.y.pt]).toEqual(["boys", "boys"])
+  })
+  it("keeps the older team's color where the newer word doesn't pass", () => {
+    const t = lay(2, 1)
+    expect([t.x.pt, t.y.pt]).toEqual(["girls", "boys"])
+  })
 })

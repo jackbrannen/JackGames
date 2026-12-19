@@ -69,28 +69,33 @@ export const spell = (tiles, run) => run.map(id => tiles[id].l).join("")
 // The finished tiles that hold a locked tile to the center: taking one away
 // would cut that locked tile off. Found in one walk from the center (a tile
 // is a cut point for a branch when nothing in the branch reaches around it).
-// Returns Map id -> the team it's holding.
+// Returns Map id -> the team it's holding. A tile holding both teams' words
+// shows the team whose word went down most recently.
 function holders(tiles, at) {
   const out = new Map()
   const root = at.get("0,0")
   if (!root) return out
   const seen = new Map()
   let n = 0
-  // Returns [how far back this branch reaches, a team with a locked tile in it].
+  // Returns [how far back this branch reaches, the team with the newest
+  // locked tile in it, when that tile went down].
   const walk = (id, from) => {
     const mine = n++
     seen.set(id, mine)
     let low = mine
-    let team = tiles[id].s === "locked" ? tiles[id].o : null
-    for (const next of neighbors(at, tiles[id])) {
+    const t = tiles[id]
+    let [team, when] = t.s === "locked" ? [t.o, t.at ?? 0] : [null, -1]
+    let holding = null, holdingWhen = -1
+    for (const next of neighbors(at, t)) {
       if (next === from) continue
       if (seen.has(next)) { low = Math.min(low, seen.get(next)); continue }
-      const [reach, theirs] = walk(next, id)
+      const [reach, theirs, theirWhen] = walk(next, id)
       low = Math.min(low, reach)
-      if (theirs && reach >= mine) out.set(id, theirs)
-      team ??= theirs
+      if (theirs && reach >= mine && theirWhen > holdingWhen) { holding = theirs; holdingWhen = theirWhen }
+      if (theirs && theirWhen > when) { team = theirs; when = theirWhen }
     }
-    return [low, team]
+    if (holding) out.set(id, holding)
+    return [low, team, when]
   }
   walk(root, null)
   // A letter with locked tiles on both sides of it in a line: the word is
@@ -179,10 +184,8 @@ export function liftProblem(tiles, ids, { team, me, gone = () => false }) {
   for (const id of ids) {
     const t = tiles[id]
     if (t?.x == null) continue
-    if (t.s === "locked") {
-      if (t.o !== team) return "That word is locked until they finish it."
-      if (t.by && t.by !== me && !gone(t.by)) return "Only the player who placed that tile can take it back."
-    }
+    // Anyone on the team can move a teammate's letters, finished or not.
+    if (t.s === "locked" && t.o !== team) return "That word is locked until they finish it."
     for (const [dx, dy] of [[1, 0], [0, 1]]) {
       const [a, b] = [at.get(key(t.x - dx, t.y - dy)), at.get(key(t.x + dx, t.y + dy))]
       if (!a || !b || (moving.has(a) && moving.has(b)) || t.s === "locked") continue
@@ -205,6 +208,6 @@ export function rangeOf(tiles, id, { team, me, gone = () => false }) {
   const t = tiles[id]
   const at = grid(tiles)
   if (!t.o) return [...new Set([id, ...runs(tiles, at, n => !n.o).filter(r => r.includes(id)).flat()])]
-  const mine = n => n.o === t.o && n.s === t.s && (n.s !== "locked" || (n.o === team && (!n.by || n.by === me || gone(n.by))))
+  const mine = n => n.o === t.o && n.s === t.s && (n.s !== "locked" || n.o === team)
   return [...flood(tiles, at, [id], mine)]
 }

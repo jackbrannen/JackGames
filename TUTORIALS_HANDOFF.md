@@ -13,9 +13,9 @@ Six games have a tutorial. The first five are approved by Jack and live at https
 | First to Worst | 12 | `platform/games/firsttoworst/tutorial.jsx` |
 | Overboard | 13 | `platform/games/overboard/tutorial.jsx` |
 | Exquisite Corpse | 8 | `platform/games/exquisitecorpse/tutorial.jsx` |
-| Faker (not live) | 13 | `platform/games/faker/tutorial.jsx` |
+| Faker (not live) | 14 | `platform/games/faker/tutorial.jsx` |
 
-**Not live yet:** Faker's tutorial (`342e02a` on `faker-and-tutorials`), built 2026-12-19 after Jack said Faker was ready for one. Its tests pass; it's waiting for his review and his go-ahead to deploy. Exquisite Corpse's fold fix went live 2026-12-19 as `7306063`.
+**Not live yet:** Faker's tutorial (`342e02a`, then `1da8898`, on `faker-and-tutorials`), built 2026-12-19. After Jack's first review the game changed too: the faker no longer votes, they see "Wait for the other players to vote." and tap Okay. Ship both commits together. This isn't a tutorial-only deploy, so it needs the full test run. Waiting for his go-ahead. Exquisite Corpse's fold fix went live 2026-12-19 as `7306063`.
 
 **Next:** Jack's pattern is "Great! Next game": pick the next game, write its script yourself, build it, check it, then show him. Go in hub order (`platform/app/components/gameList.jsx`, the Easy Peasy group first):
 
@@ -88,7 +88,7 @@ Other lessons from his reviews:
 
 ## Open items
 
-1. Deploy Faker's tutorial (`342e02a`) when Jack says so.
+1. Deploy Faker's tutorial and its no-vote change (`342e02a`, `1da8898`; full test run) when Jack says so.
 2. Next tutorial: see "Next" above.
 3. Unanswered question from earlier: should So Clover's real solving board get white clue boxes to match its tutorial? It uses yellow text on green now.
 4. None of the tutorials has been tried on a real phone yet.

@@ -1,6 +1,6 @@
 // Copycats' How to Play: 14 tap-through screens. 1 you write a question for
-// Mia; 2 who asks whom, a round each; 3-5 Mia answers truthfully, you write a
-// fake, and Mia watches the fakes come in; 6-7 you vote and like; 8-9 the
+// Mia; 2 who asks whom, a round each; 3-5 Mia answers truthfully, everyone
+// else writes a fake at once, and Mia watches the fakes come in; 6-7 you vote and like; 8-9 the
 // fakes turn over, then the real answer; 10 the next round; 11-13 you and Leo
 // write the same fake about Dan; 14 the final scores. You sit top right; Mia,
 // Dan and Leo cluster bottom left. What's on one phone alone is shown with
@@ -9,7 +9,7 @@
 // lighter writing boxes, pick rows with likes beside them, and the results'
 // points with who wrote and chose each answer.
 import { Hand, Face, MockButton, Caret, PLAYER, ALONE, CREW, AREA, restOf } from "../../app/components/tutorial/pieces.jsx"
-import { prog, glove, plan, typed, typedEnd, easeBack, linear, clamp01 } from "../../app/components/tutorial/motion.js"
+import { prog, glove, plan, everyoneTaps, doneBy, typed, typedEnd, easeBack, linear, clamp01 } from "../../app/components/tutorial/motion.js"
 import { ThumbsUpIcon } from "../../app/components/Selections.jsx"
 
 const BG = "#5C2D8C"
@@ -180,19 +180,40 @@ const step3 = {
   },
 }
 
-const S4 = answering(FAKE, YOU_REST)
+// Screen 4: you, Dan and Leo all write at once. Theirs show as dots, since you
+// can't read them, and all three hands submit.
+const THEIRS = [{ i: DAN, n: 11, start: 1150, per: 85 }, { i: LEO, n: 14, start: 1000, per: 80 }]
+const S4_START = 900
+const S4_TAP = 2900
+const S4 = everyoneTaps([YOU_REST, restOf(CREW[DAN]), restOf(CREW[LEO])], { x: AREA.cx, y: FOOT_Y }, S4_TAP)
+const S4_SENT = Math.max(...S4.map(p => p.taps[0])) + 150
 const step4 = {
-  text: "Everyone else writes a fake answer that sounds like them.", ms: S4.p.done + 300,
+  text: "Everyone else secretly writes a fake that sounds like Mia.", ms: doneBy(...S4) + 400,
   scene: t => {
-    const g = handOf(S4, t)
+    const [a, b, c] = S4.map(p => glove(t, { ...p, from: p.taps[0] - 620 }))
     const out = 1 - prog(t, 100, 250)
+    const inn = prog(t, 250, 250)
+    const text = typed(FAKE, t, S4_START, TYPE)
     return (
       <>
         <First />
         <Answered text={TRUTH} shown={out} />
-        <Answering t={t} a={S4} g={g} note="Write something that sounds like Mia." hint="Fake Mia's answer…" />
-        <One i={MIA} shown={out} />
-        <You g={g} shown={prog(t, 250, 250)} />
+        <Layer shown={prog(t, 400, 300) * (1 - prog(t, S4_SENT, 200))}>
+          <Small y={92}><Dim>Write something that sounds like Mia.</Dim></Small>
+          <Input y={118} t={t} text={text} hint="Fake Mia's answer…" live={t >= S4_START && t < S4_TAP} />
+          {THEIRS.map((w, row) => (
+            <Put key={w.i} y={172 + row * 46} style={{ height: 40, background: MID, display: "flex", alignItems: "center", gap: 12, padding: "0 14px", fontSize: 14, whiteSpace: "nowrap" }}>
+              <Strong>{CAST[w.i].label}</Strong>
+              <span style={{ fontSize: 17, letterSpacing: "1px", opacity: 0.75 }}>{typed("•".repeat(w.n), t, w.start, w.per)}{t >= w.start && t < S4_TAP && <Caret t={t} color={WHITE} h={16} />}</span>
+            </Put>
+          ))}
+          {footer("Submit answer", { shown: text ? 1 : 0.4, pressed: Math.max(a.press, b.press, c.press) })}
+        </Layer>
+        <Answered text={FAKE} shown={prog(t, S4_SENT + 200, 250)} />
+        <One i={MIA} shown={out} /><One i={DAN} face="think" shown={inn} /><One i={LEO} face="think" shown={inn} />
+        <You g={a} shown={inn} />
+        <Hand player={CAST[DAN].player} {...b} />
+        <Hand player={CAST[LEO].player} {...c} />
       </>
     )
   },
@@ -210,7 +231,7 @@ const Incoming = ({ t = DONE, shown }) => (
   </Layer>
 )
 const step5 = {
-  text: "They watch the fakes come in, but have to stay quiet.", ms: 3200,
+  text: "Mia watches the fakes come in, but has to stay quiet.", ms: 3200,
   scene: t => {
     const out = 1 - prog(t, 100, 250)
     return (
@@ -218,7 +239,7 @@ const step5 = {
         <First />
         <Answered text={FAKE} shown={out} />
         <Incoming t={t} shown={prog(t, 400, 300)} />
-        <One i={MIA} face="shush" shown={prog(t, 250, 250)} />
+        <One i={MIA} face="shush" shown={prog(t, 250, 250)} /><One i={DAN} face="think" shown={out} /><One i={LEO} face="think" shown={out} />
         <You shown={out} />
       </>
     )

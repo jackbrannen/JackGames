@@ -27,6 +27,7 @@ let platformGames: [LiveGame] = [
     LiveGame(name: "Word Birds", id: "wordbirds"),
     LiveGame(name: "Avalon", id: "avalon"), LiveGame(name: "Decrypto", id: "decrypto"),
     LiveGame(name: "Fishbowl", id: "fishbowl"), LiveGame(name: "Hearing Voices", id: "hearingvoices"),
+    LiveGame(name: "Banana Wars", id: "bananawars"),
     LiveGame(name: "Reverse Charades", id: "reversecharades"), LiveGame(name: "Sound Board", id: "soundboard"),
 ]
 

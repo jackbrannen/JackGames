@@ -1,0 +1,29 @@
+# Everyday words ENABLE (about 2000) is too old to have, and clipped slang people say as words.
+# One per line or several; plurals in -s are added by build.mjs.
+qi za ok okay selfie blogger vlog vlogger vlogged vlogging podcast podcaster podcasted podcasting emoji email emailed emailing emailer app wifi emo hashtag hashtagged google googled googling
+vape vaped vaping vaper crowdfund crowdfunded crowdfunding crowdsource crowdsourced paywall paywalled smartphone smartwatch webcam ebook panko sriracha umami bestie fam sus pwn pwned pwning
+friend friended friending unfriend unfriended unfriending unfollow unfollowed unfollowing follow retweet retweeted retweeting subtweet webinar webpage webcomic malware spyware adware ransomware firmware phishing phished phish captcha pixelate pixelated sudoku
+pilates barista chai edamame bling wiki wikis login logout signup signin username usernames inbox inboxed backend frontend fullstack codebase chatbot bot botnet cyber cyberbully cyberspace
+texting texted sexting sexted sext streamer livestream livestreamed livestreaming upvote upvoted upvoting downvote downvoted downvoting upload uploaded uploading download gif meme memed memeing memelord
+bitcoin crypto blockchain altcoin dogecoin stablecoin tokenomics fintech startup unicorn
+doomscroll doomscrolled doomscrolling clickbait catfish catfished catfishing ghosted ghosting gaslit gaslight gaslighting mansplain mansplained mansplaining humblebrag photobomb photobombed photobombing facepalm facepalmed
+hangry glamping glamp staycation bromance chillax frenemy ginormous mockumentary biopic romcom sitcom spork brunch brunched brunching banh boba bao kombucha acai matcha mocktail smoothie frappe macchiato cortado gelato poke ramen udon soba gyoza sashimi nigiri wagyu tempeh seitan kimchi bibimbap bulgogi gochujang tahini hummus falafel shawarma halloumi quinoa arugula sriracha chipotle queso pico nacho quesadilla churro empanada arepa tikka masala paneer naan roti dosa samosa injera jollof poutine
+anime manga cosplay cosplayed cosplaying cosplayer otaku kawaii senpai karaoke fandom fanfic shipper spoiler binge binged bingeworthy showrunner webtoon
+parkour zumba crossfit kettlebell burpee fitbit fitspo athleisure leggings jeggings hoodie onesie snuggie croc croptop skort romper mullet manbun dreadlock balayage ombre
+hoverboard segway drone scooter rideshare carpool tesla hybrid ebike
+sus sussy sussed mid bussin rizz rizzed rizzler riz skibidi gyat gyatt sigma simp simped simping stan stanned stanning yeet yeeted yeeting yeeter bougie boujee bae thot drip dripped flex flexed flexing salty shook snatched slay slayed slaying tea goat goated based cringe cringed cringey cringy vibe vibed vibing vibey lowkey highkey deadass finna gonna gotta wanna kinda sorta dunno gimme lemme whatcha betcha gotcha outta lotta y'all yall ain aint cuz cos tho thru nite lite
+bruh bro brah broski dude dudette homie homeslice bestie hun hubby wifey boo babe sis fam cuzzo unc auntie gramps meemaw mamaw papaw peepaw
+meh nah yup yep nope welp oof yikes yay woah whoa woot aww eww ew ick yuck yum yummo nom nommed nomming omnom blah duh doh derp derpy herp ugh argh aargh gah pfft psst shh sshh brr grr hmm mhm uh um uhoh oopsie oops whoops whoopsie
+nerf nerfed nerfing buff buffed buffing noob newb newbie pwnage frag fragged fragging respawn respawned respawning speedrun speedrunner loot looted gacha minecraft fortnite gamer gamertag griefer griefed griefing leet grok grokked grokking hax haxor haxxor
+adulting adulted awesomesauce amazeballs badass badassery bootylicious craptastic fantabulous hella hecka janky jank sketch sketchy dope lit swole buff jacked ripped yoked shredded hench
+woke wokeness cancelled canceled hygge lagom kaizen ikigai ubuntu mukbang hallyu
+bluetooth ethernet router modem touchscreen trackpad touchpad joystick dongle chromebook tablet stylus laptop netbook desktop screenshot screenshotted screenshotting screencap screensaver autocorrect autocorrected autofill emoticon autoplay
+lockdown superspreader quarantine quarantined quarantini contactless covid antivax antivaxxer vaxxed vaxx vax unvaxxed asymptomatic telehealth teletherapy telework coworking
+snowboarder wakeboard wakeboarder paddleboard paddleboarder paddleboarding bouldering slackline slacklining pickleball cornhole spikeball foosball
+pescatarian flexitarian vegan veganism locavore foodie paleo keto gluten glutenfree superfood
+cisgender genderqueer nonbinary transphobia transphobic transphobe queerness pansexual asexual demisexual polyamory polyamorous
+supercut mashup remix remixed remixing dubstep trap grunge shoegaze synthwave vaporwave lofi emcee deejay turnt twerk twerked twerking twerker dab dabbed dabbing floss flossed
+muggle hobbit ewok jedi quidditch padawan droid hogwarts wookiee
+listicle explainer longread newsfeed timeline infographic clickable swipeable scrollable skippable likeable followable
+minion sharpie kleenex jacuzzi frisbee velcro crayola lego legos popsicle
+labradoodle goldendoodle cockapoo puggle doggo pupper puppers floof floofy boop booped booping birb snek danger noodle chonk chonky chonker chonkers borb smol smolbean heckin bork borked borking mlem blep catio

@@ -70,6 +70,7 @@ for (const def of Object.values(GAMES)) {
         fishbowl: { addClue: "add clue", removeClue: "remove", setClueReady: "i'm ready", startTurn: "start turn", passTurn: "pass turn", correct: "correct", skip: "skip", endEarly: "end early", adjustScore: "scores" },
         reversecharades: { addClue: "add clue", removeClue: "remove", setClueReady: "i'm ready", startTurn: "start turn", correct: "correct", skip: "skip", endEarly: "end early", adjustScore: "scores" },
         hearingvoices: { begin: "taps start", select: "tap a card", submit: "taps submit" },
+        bananawars: { place: "drag a tile onto the board", takeBack: "take back", trade: "trade", done: "done" },
         samepage: { submitAnswers: "submit your answers", setMatchCount: "count how many", resolveRound: "resolve the round" },
       }[def.id] ?? {}
       for (const name of Object.keys(def.actions ?? {})) expect(rules).toContain(words[name] ?? name.toLowerCase())

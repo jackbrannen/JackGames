@@ -2,7 +2,7 @@
 
 The rebuild described in [../rebuild/SPEC.md](../rebuild/SPEC.md): one Cloudflare Worker serving every game, one Durable Object per room, one WebSocket per phone.
 
-Games so far: Word Birds (the pilot), Same Page, The Game of What, Mr. White, Faker, Overboard, Typecast, Secret Phrase, What On Earth, Things in Rings, So Clover, Copycats, First to Worst, Codenames, Drawful, Exquisite Corpse, Telestrations, Avalon, Sound Board, Decrypto, Fishbowl, Reverse Charades, Hearing Voices. That is every game; Faker replaced Nominations on 2026-12-19; Alpha Jam was retired (2026-10-25) and isn't coming over.
+Games so far: Word Birds (the pilot), Same Page, The Game of What, Mr. White, Faker, Overboard, Typecast, Secret Phrase, What On Earth, Things in Rings, So Clover, Copycats, First to Worst, Codenames, Drawful, Exquisite Corpse, Telestrations, Avalon, Sound Board, Decrypto, Fishbowl, Reverse Charades, Hearing Voices, Banana Wars. That is every game; Faker replaced Nominations on 2026-12-19; Alpha Jam was retired (2026-10-25) and isn't coming over.
 
 ## Layout
 
@@ -32,7 +32,7 @@ Games so far: Word Birds (the pilot), Same Page, The Game of What, Mr. White, Fa
 | `games/<game>/screens/` | The game's own React screens, one per phase |
 | `games/<game>/rules.md` | How to Play, shown in the app |
 | `games/index.js`, `app/gameScreens.js` | The registries; add a game to both |
-| `data/` | Bundled data: random ideas, Same Page prompts, Mr. White fallback pairs, Secret Phrase fallback phrases, What On Earth fallback words, So Clover's 500 cards, Codenames' 400 words, Decrypto's 2,000 keywords, Hearing Voices' cards and 509 emojis, Drawful's 231 prompts (copied from the Supabase pool on 2026-10-25; a game skips the last 150 used in any room, kept in Records) |
+| `data/` | Bundled data: random ideas, Same Page prompts, Mr. White fallback pairs, Secret Phrase fallback phrases, What On Earth fallback words, So Clover's 500 cards, Codenames' 400 words, Decrypto's 2,000 keywords, Hearing Voices' cards and 509 emojis, Banana Wars' dictionary (built by `tools/banana-words/build.mjs`: ENABLE, public domain; Wiktionary's English slang and internet slang, CC BY-SA 4.0; and our own `extra.txt`. Only the room server loads it, through `worker/room/words.js`, so phones never download it), Drawful's 231 prompts (copied from the Supabase pool on 2026-10-25; a game skips the last 150 used in any room, kept in Records) |
 
 ## Running it locally
 

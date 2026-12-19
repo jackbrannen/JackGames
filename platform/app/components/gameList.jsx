@@ -33,6 +33,7 @@ const CATALOG = {
   hearingvoices: ["Medium Schmedium", ["Teams", "Acting", "Original"]],
   samepage: ["Medium Schmedium", ["Word games", "Cooperative", "Original"]],
   reversecharades: ["Big Boys", ["Teams", "Word games", "Acting"]],
+  bananawars: ["Big Boys", ["Teams", "Word games"]],
   codenames: ["Big Boys", ["Teams", "Word games"]],
   avalon: ["Big Boys", ["Hidden roles", "Teams"]],
   decrypto: ["Big Boys", ["Teams", "Word games"]],

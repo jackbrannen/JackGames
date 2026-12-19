@@ -4,7 +4,7 @@ Written 2026-12-19 for a Claude session (possibly on another account) picking up
 
 ## Where things stand
 
-Seven games have a tutorial. The first six are approved by Jack and live at https://games.jackbrannen.com:
+Eight games have a tutorial. The first seven are approved by Jack and live at https://games.jackbrannen.com:
 
 | Game | Screens | File |
 |---|---|---|
@@ -14,16 +14,16 @@ Seven games have a tutorial. The first six are approved by Jack and live at http
 | Overboard | 13 | `platform/games/overboard/tutorial.jsx` |
 | Exquisite Corpse | 8 | `platform/games/exquisitecorpse/tutorial.jsx` |
 | Faker | 14 | `platform/games/faker/tutorial.jsx` |
-| Mr. White (not live) | 16 | `platform/games/mrwhite/tutorial.jsx` |
+| Mr. White | 16 | `platform/games/mrwhite/tutorial.jsx` |
+| Copycats (not live) | 14 | `platform/games/copycats/tutorial.jsx` |
 
-**Not live yet:** Mr. White's tutorial (`313b83a` and `e0dca5e` on `faker-and-tutorials`), built 2026-12-19. Jack reviewed it ("excellent") and his one edit, showing the second round's clues, is in. Its tests pass; it's waiting for his go-ahead to deploy. It's a tutorial-only deploy (it also moves Faker's speech bubbles into the shared pieces, so run Faker's browser test too). Faker's tutorial, with the faker no longer voting, went live 2026-12-19 as `314ed49`.
+**Not live yet:** Copycats' tutorial (`0f6ca73` on `faker-and-tutorials`), built 2026-12-19. Its tests pass; it's waiting for Jack's review and go-ahead. It's a tutorial-only deploy. It leaves out: matching the real answer also scores 2, anonymous mode and the writing timer. Mr. White's went live 2026-12-19 as `58f4af6`.
 
 **Next:** Jack's pattern is "Great! Next game": pick the next game, write its script yourself, build it, check it, then show him. Go in hub order (`platform/app/components/gameList.jsx`, the Easy Peasy group first):
 
-1. **Mr. White:** built and reviewed, waiting for Jack's go-ahead to deploy.
-2. **Copycats**
-3. **Game of What**
-4. Then the Medium Schmedium group: Word Birds, Things in Rings, Sound Board, Drawful, What On Earth, Secret Phrase, Telestrations, Hearing Voices, Same Page.
+1. **Copycats:** built, waiting for Jack's review.
+2. **Game of What**
+3. Then the Medium Schmedium group: Word Birds, Things in Rings, Sound Board, Drawful, What On Earth, Secret Phrase, Telestrations, Hearing Voices, Same Page.
 
 Each game's rules are in `platform/games/<id>/rules.md`, with plain-language rules for most games in `TUTORIAL_BRIEF.md`.
 
@@ -89,7 +89,7 @@ Other lessons from his reviews:
 
 ## Open items
 
-1. Deploy Mr. White's tutorial (`313b83a`, `e0dca5e`) when Jack says so.
+1. Deploy Copycats' tutorial (`0f6ca73`) when Jack says so.
 2. Next tutorial: see "Next" above.
 3. Unanswered question from earlier: should So Clover's real solving board get white clue boxes to match its tutorial? It uses yellow text on green now.
 4. None of the tutorials has been tried on a real phone yet.

@@ -5,7 +5,7 @@
 // two-column grid of cream panels, each a name over a dashed drop zone; and
 // the real reveal, each panel turning over in turn and then its ✓ or ✗.
 import { at, Hand, Face, Crew, Pulse, MockButton, PLAYER, ALONE, CREW, AREA, restOf } from "../../app/components/tutorial/pieces.jsx"
-import { prog, glove, carried, plan, everyoneTaps, doneBy, dragTimes, easeBack, easeOut, lerp, mix, clamp01 } from "../../app/components/tutorial/motion.js"
+import { prog, glove, carried, plan, everyoneTaps, doneBy, dragTimes, easeBack, linear, mix, clamp01 } from "../../app/components/tutorial/motion.js"
 
 const BG = "#D24E35"
 const DARK = "#B83A22"
@@ -25,47 +25,29 @@ const GAP = 6
 const PAD = 6
 const PANEL_H = 72
 
-// Where each word sits in a tray at `top` holding `list`, flowing left to
-// right.
-function flow(list, left, top, width) {
-  const pos = {}
-  let x = left + PAD, y = PAD, rows = list.length ? 1 : 0
-  for (const w of list) {
+// The board, the same on every screen: the tray, each word's own spot in it
+// (flowing left to right; a word that leaves keeps its spot, so nothing else
+// ever moves), and the four names.
+const B = (() => {
+  const { x: L, w: width } = AREA
+  const top = 20
+  const tray = {}
+  let x = L + PAD, y = top + PAD
+  for (const w of WORDS) {
     const cw = chipW(w)
-    if (x + cw > left + width - PAD + 0.5) { x = left + PAD; y += CHIP_H + GAP; rows++ }
-    pos[w] = { x: x + cw / 2, y: top + y + CHIP_H / 2 }
+    if (x + cw > L + width - PAD + 0.5) { x = L + PAD; y += CHIP_H + GAP }
+    tray[w] = { x: x + cw / 2, y: y + CHIP_H / 2 }
     x += cw + GAP
   }
-  const h = Math.max(40, PAD * 2 + rows * CHIP_H + Math.max(0, rows - 1) * GAP)
-  return { pos, h }
-}
-
-// The board's layout for a tray holding `list`.
-function layout(L, width, top, list) {
-  const tray = flow(list, L, top, width)
+  const trayH = y + CHIP_H + PAD - top
   const colW = (width - 8) / 2
-  const pTop = top + tray.h + 12
+  const pTop = top + trayH + 12
   const panel = i => ({ x: L + (i % 2) * (colW + 8), y: pTop + Math.floor(i / 2) * (PANEL_H + 8), w: colW, h: PANEL_H })
   const zone = i => { const p = panel(i); return { x: p.x + 8, y: p.y + 30, w: p.w - 16, h: 34 } }
   const inSlot = (i, w) => { const z = zone(i); return { x: z.x + 4 + chipW(w) / 2, y: z.y + z.h / 2 } }
-  return { L, width, top, tray, panel, zone, inSlot, bottom: pTop + 2 * PANEL_H + 8 }
-}
-
-// The tray's contents change at these moments (`states`: [[time, list]]);
-// chips glide to their new spots, and the panels with them, over 300 ms.
-function boardAt(t, L, width, top, states) {
-  let k = 0
-  while (k + 1 < states.length && t >= states[k + 1][0]) k++
-  const now = layout(L, width, top, states[k][1])
-  if (k === 0) return { ...now, glide: () => now }
-  const before = layout(L, width, top, states[k - 1][1])
-  const p = prog(t, states[k][0], 300, easeOut)
-  const pos = {}
-  for (const w of states[k][1]) pos[w] = before.tray.pos[w] ? mix(before.tray.pos[w], now.tray.pos[w], p) : now.tray.pos[w]
-  const off = lerp(before.tray.h - now.tray.h, 0, p)
-  const moved = f => i => { const r = now[f](i); return { ...r, y: r.y + off } }
-  return { ...now, tray: { pos, h: lerp(before.tray.h, now.tray.h, p) }, panel: moved("panel"), zone: moved("zone"), inSlot: (i, w) => { const r = now.inSlot(i, w); return { ...r, y: r.y + off } }, bottom: now.bottom + off }
-}
+  return { L, width, top, tray, trayH, panel, zone, inSlot, bottom: pTop + 2 * PANEL_H + 8 }
+})()
+const FOOT_Y = B.bottom + 30
 
 function Chip({ w, x, y, lifted = 0, fade = 1, shown = 1 }) {
   if (shown <= 0) return null
@@ -78,40 +60,45 @@ function Chip({ w, x, y, lifted = 0, fade = 1, shown = 1 }) {
   )
 }
 
-// The tray and the four panels (chips are drawn separately).
-function Board({ b, shown = 1, pulse }) {
+// One name's panel, drawn from its own top left corner.
+function NamePanel({ i, children }) {
+  const p = B.panel(i), z = B.zone(i)
   return (
-    <div style={{ position: "absolute", inset: 0, zIndex: 6, opacity: clamp01(shown) }}>
-      <div style={{ position: "absolute", left: b.L, top: b.top, width: b.width, height: b.tray.h, background: DARK }} />
-      {NAMES.map((n, i) => {
-        const p = b.panel(i), z = b.zone(i)
-        return (
-          <div key={n}>
-            <div style={{ position: "absolute", left: p.x, top: p.y, width: p.w, height: p.h, background: CREAM }} />
-            <div style={{ position: "absolute", left: p.x + 8, top: p.y + 7, fontSize: 13, fontWeight: 800, color: INK }}>{n}</div>
-            <div style={{ position: "absolute", left: z.x, top: z.y, width: z.w, height: z.h, border: `2px dashed ${WL}`, boxSizing: "border-box" }} />
-          </div>
-        )
-      })}
-      {pulse}
+    <div style={{ position: "relative", width: p.w, height: p.h, background: CREAM }}>
+      <div style={{ position: "absolute", left: 8, top: 7, fontSize: 13, fontWeight: 800, color: INK }}>{NAMES[i]}</div>
+      {children ?? <div style={{ position: "absolute", left: z.x - p.x, top: z.y - p.y, width: z.w, height: z.h, border: `2px dashed ${WL}`, boxSizing: "border-box" }} />}
     </div>
   )
 }
+const Tray = ({ shown = 1 }) => <div style={{ position: "absolute", left: B.L, top: B.top, width: B.width, height: B.trayH, background: DARK, opacity: shown, zIndex: 6 }} />
+
+// The tray and the four panels (chips are drawn separately).
+function Board() {
+  return (
+    <>
+      <Tray />
+      {NAMES.map((n, i) => {
+        const p = B.panel(i)
+        return <div key={n} style={{ position: "absolute", left: p.x, top: p.y, zIndex: 6 }}><NamePanel i={i} /></div>
+      })}
+    </>
+  )
+}
+const trayChips = (list, fade = 1) => list.map(w => <Chip key={w} w={w} {...B.tray[w]} fade={fade} />)
+// The chips sitting on names.
+const seated = picks => picks.map((w, i) => w && <Chip key={w} w={w} {...B.inSlot(i, w)} />)
 
 // ─── You (screens 1-6) ────────────────────────────────────────────────────
 
-const SL = AREA.x
-const SW = AREA.w
-const STOP = 20
-const FOOT_Y = 316
 const YOU_REST = restOf(ALONE)
 // A dragged word is held low and to the right, so it can still be read.
 const GRAB = { x: 12, y: 7 }
 
-function Solo({ b, chips, footer, pulse, g }) {
+function Solo({ chips, footer, pulse, g }) {
   return (
     <>
-      <Board b={b} pulse={pulse} />
+      <Board />
+      {pulse}
       {chips}
       {footer}
       <Face {...ALONE} player={PLAYER.you} label="You" />
@@ -119,115 +106,79 @@ function Solo({ b, chips, footer, pulse, g }) {
     </>
   )
 }
-const footerBtn = (label, enabled, pressed = 0) => (
-  <MockButton x={AREA.cx} y={FOOT_Y} w={SW} h={38} bg={INK} ink={CREAM} label={label} size={14} shown={enabled ? 1 : 0.4} pressed={pressed} />
-)
-
-const trayChips = (b, list, fade = () => 1) => list.map(w => <Chip key={w} w={w} {...b.tray.pos[w]} fade={fade(w)} />)
+const Footer = ({ label, ...rest }) => <MockButton x={AREA.cx} y={FOOT_Y} w={AREA.w} h={38} bg={INK} ink={CREAM} label={label} size={14} {...rest} />
+const unfilled = <Footer label="Place a word on each name" shown={0.4} />
 
 const step1 = {
   text: "You start with the names of four players.", ms: 700,
-  scene: t => {
-    const b = layout(SL, SW, STOP, [])
-    return <Solo b={b} footer={footerBtn("Place a word on each name", false)} />
-  },
+  scene: () => <Solo footer={unfilled} />,
 }
 
 const step2 = {
-  text: "The game gives you random words.", ms: 1900,
-  scene: t => {
-    const grow = prog(t, 150, 350)
-    const full = layout(SL, SW, STOP, WORDS)
-    const b = boardAt(t, SL, SW, STOP, [[0, []], [150, WORDS]])
-    return (
-      <Solo b={b} footer={footerBtn("Place a word on each name", false)}
-        chips={WORDS.map((w, i) => {
-          const p = prog(t, 350 + i * 110, 380, easeBack)
-          return <Chip key={w} w={w} x={full.tray.pos[w].x} y={full.tray.pos[w].y - 14 * (1 - p)} shown={grow * prog(t, 350 + i * 110, 160)} />
-        })} />
-    )
-  },
+  text: "The game gives you random words.", ms: 1700,
+  scene: t => (
+    <Solo footer={unfilled}
+      chips={WORDS.map((w, i) => {
+        const p = prog(t, 250 + i * 110, 380, easeBack)
+        return <Chip key={w} w={w} x={B.tray[w].x} y={B.tray[w].y - 14 * (1 - p)} shown={prog(t, 250 + i * 110, 160)} />
+      })} />
+  ),
 }
+
+// What's still in the tray once those three are placed.
+const LEFT = WORDS.filter(w => !CASTING.slice(0, 3).includes(w))
 
 // Screen 3: Coffee, Football and Yoga onto Mom, Dave and Sarah.
 const S3_AT = [700, 1900, 3100]
-const s3States = [[0, WORDS], ...CASTING.slice(0, 3).map((w, k) => [S3_AT[k] + 650, WORDS.filter(x => !CASTING.slice(0, k + 1).includes(x))])]
-const s3Layout = k => layout(SL, SW, STOP, s3States[k][1])
-const S3_MOVES = CASTING.slice(0, 3).map((w, k) => ({ word: w, from: s3Layout(k).tray.pos[w], to: s3Layout(k).inSlot(k, w), at: S3_AT[k] }))
+const S3_MOVES = CASTING.slice(0, 3).map((w, k) => ({ word: w, from: B.tray[w], to: B.inSlot(k, w), at: S3_AT[k] }))
 const S3P = plan(YOU_REST, S3_MOVES, GRAB)
 
-// The chips sitting on names, where the board is now.
-const seated = (b, picks) => picks.map((w, i) => w && <Chip key={w} w={w} {...b.inSlot(i, w)} />)
+// The chips of some drags: in the tray, then held by their hand, then on
+// their name.
+const dragChips = (t, moves, planOf) => moves.map(m => <Chip key={m.word} w={m.word} {...carried(t, planOf(m), ...dragTimes(m), m.from, m.to)} />)
 
 const step3 = {
   text: "Drag each word onto the name it fits best.", ms: S3P.done,
-  scene: t => {
-    const b = boardAt(t, SL, SW, STOP, s3States)
-    const g = glove(t, { ...S3P, from: 150 })
-    const placed = CASTING.slice(0, 3).map((w, k) => (t >= dragTimes(S3_MOVES[k])[1] + 220 ? w : null))
-    const inTray = s3States.filter(s => t >= s[0]).pop()[1]
-    return (
-      <Solo b={b} g={g} footer={footerBtn("Place a word on each name", false)}
-        chips={<>
-          {trayChips(b, inTray.filter(w => !S3_MOVES.some(m => m.word === w && t >= m.at)))}
-          {S3_MOVES.map(m => {
-            if (t < m.at) return null
-            if (placed.includes(m.word)) return null
-            const [down, up] = dragTimes(m)
-            const c = carried(t, S3P, down, up, m.from, m.to)
-            return <Chip key={m.word} w={m.word} {...c} />
-          })}
-          {seated(b, placed)}
-        </>} />
-    )
-  },
+  scene: t => (
+    <Solo g={glove(t, { ...S3P, from: 150 })} footer={unfilled}
+      chips={<>{trayChips(LEFT)}{dragChips(t, S3_MOVES, () => S3P)}</>} />
+  ),
 }
 
-const LEFT = WORDS.filter(w => !CASTING.slice(0, 3).includes(w))
-const B4 = layout(SL, SW, STOP, LEFT)
 const step4 = {
   text: "Some words are a real stretch. That's part of the fun.", ms: 2600,
   scene: t => (
-    <Solo b={B4} footer={footerBtn("Place a word on each name", false)}
-      chips={<>{trayChips(B4, LEFT)}{seated(B4, CASTING.slice(0, 3))}</>}
+    <Solo footer={unfilled}
+      chips={<>{trayChips(LEFT)}{seated(CASTING.slice(0, 3))}</>}
       pulse={<>
-        <Pulse {...(z => ({ x: z.x + z.w / 2, y: z.y + z.h / 2, w: z.w + 6, h: z.h + 6 }))(B4.zone(3))} t={t} start={300} dur={2200} />
-        {LEFT.map(w => <Pulse key={w} x={B4.tray.pos[w].x} y={B4.tray.pos[w].y} w={chipW(w) + 4} h={CHIP_H + 4} t={t} start={300} dur={2200} round={9} />)}
+        <Pulse {...(z => ({ x: z.x + z.w / 2, y: z.y + z.h / 2, w: z.w + 6, h: z.h + 6 }))(B.zone(3))} t={t} start={300} dur={2200} />
+        {LEFT.map(w => <Pulse key={w} {...B.tray[w]} w={chipW(w) + 4} h={CHIP_H + 4} t={t} start={300} dur={2200} round={9} />)}
       </>} />
   ),
 }
 
-const S5 = { word: "Submarine", from: B4.tray.pos.Submarine, to: B4.inSlot(3, "Submarine"), at: 700 }
+const S5 = { word: "Submarine", from: B.tray.Submarine, to: B.inSlot(3, "Submarine"), at: 700 }
 const S5P = plan(YOU_REST, [S5], GRAB)
 const EXTRAS = LEFT.filter(w => w !== "Submarine")
 const step5 = {
   text: "You get twice as many words as names, so some words get left out.", ms: 2700,
   scene: t => {
     const up = dragTimes(S5)[1]
-    const b = boardAt(t, SL, SW, STOP, [[0, LEFT], [up, EXTRAS]])
-    const g = glove(t, { ...S5P, from: 150 })
-    const done = t >= up + 220
-    const fade = 1 - 0.6 * prog(t, up + 400, 500)
     return (
-      <Solo b={b} g={g} footer={footerBtn(done ? "Submit your casting" : "Place a word on each name", done)}
-        chips={<>
-          {trayChips(b, t < S5.at ? LEFT : EXTRAS, () => fade)}
-          {t >= S5.at && !done && <Chip w="Submarine" {...carried(t, S5P, S5.at, up, S5.from, S5.to)} />}
-          {seated(b, done ? CASTING : CASTING.slice(0, 3))}
-        </>} />
+      <Solo g={glove(t, { ...S5P, from: 150 })} footer={t >= up + 220 ? <Footer label="Submit your casting" /> : unfilled}
+        chips={<>{trayChips(EXTRAS, 1 - 0.6 * prog(t, up + 600, 500))}{dragChips(t, [S5], () => S5P)}{seated(CASTING.slice(0, 3))}</>} />
     )
   },
 }
 
-const B6 = layout(SL, SW, STOP, EXTRAS)
 const S6P = plan(YOU_REST, [{ tap: { x: AREA.cx + 30, y: FOOT_Y + 4 }, at: 800 }])
 const step6 = {
   text: "When every name has a word, submit your casting.", ms: S6P.done,
   scene: t => {
     const g = glove(t, { ...S6P, from: 150 })
     return (
-      <Solo b={B6} g={g} footer={footerBtn("Submit your casting", true, g.press)}
-        chips={<>{trayChips(B6, EXTRAS, () => 0.4)}{seated(B6, CASTING)}</>} />
+      <Solo g={g} footer={<Footer label="Submit your casting" pressed={g.press} />}
+        chips={<>{trayChips(EXTRAS, 0.4)}{seated(CASTING)}</>} />
     )
   },
 }
@@ -247,57 +198,38 @@ function Group({ t, youFace = "shush", children, ...crew }) {
 }
 
 // The same board: your words go back in the tray and the others turn up.
-const G7 = layout(SL, SW, STOP, WORDS)
 const step7 = {
   text: "Now the other players get your board.", ms: 2600,
-  scene: t => {
-    const b = boardAt(t, SL, SW, STOP, [[0, EXTRAS], [450, WORDS]])
-    return (
-      <Group t={t} face="happy" youFace={t < 2200 ? "happy" : "shush"} shown={[0, 1, 2].map(i => prog(t, 1500 + i * 160, 300, easeBack))}>
-        <Board b={b} />
-        <MockButton x={AREA.cx} y={FOOT_Y} w={SW} h={38} bg={INK} ink={CREAM} label="Submit your casting" size={14} shown={1 - prog(t, 200, 250)} />
-        {trayChips(b, EXTRAS, () => 0.4 + 0.6 * prog(t, 450, 400))}
-        {CASTING.map((w, i) => {
-          const p = prog(t, 450 + i * 130, 600)
-          return <Chip key={w} w={w} {...mix(b.inSlot(i, w), G7.tray.pos[w], p)} lifted={Math.sin(p * Math.PI)} />
-        })}
-      </Group>
-    )
-  },
+  scene: t => (
+    <Group t={t} face="happy" youFace={t < 2200 ? "happy" : "shush"} shown={[0, 1, 2].map(i => prog(t, 1500 + i * 160, 300, easeBack))}>
+      <Board />
+      <Footer label="Submit your casting" shown={1 - prog(t, 200, 250)} />
+      {trayChips(EXTRAS, 0.4 + 0.6 * prog(t, 450, 400))}
+      {CASTING.map((w, i) => {
+        const p = prog(t, 450 + i * 130, 600)
+        return <Chip key={w} w={w} {...mix(B.inSlot(i, w), B.tray[w], p)} lifted={Math.sin(p * Math.PI)} />
+      })}
+    </Group>
+  ),
 }
 
 // Screen 8: each teammate moves words.
-const S8_SLOT = { Coffee: 0, Football: 1, Glitter: 2, Submarine: 3 }
-const s8Order = [["Coffee", 600, 0], ["Football", 1100, 1], ["Glitter", 1600, 2], ["Submarine", 2700, 0]]
-const s8States = [[0, WORDS]]
-s8Order.forEach(([w, a], k) => s8States.push([a + 650, WORDS.filter(x => !s8Order.slice(0, k + 1).map(o => o[0]).includes(x))]))
-const s8Layout = k => layout(SL, SW, STOP, s8States[k][1])
-const S8_MOVES = s8Order.map(([w, a, who], k) => ({ word: w, who, from: s8Layout(k).tray.pos[w], to: s8Layout(k).inSlot(S8_SLOT[w], w), at: a }))
+const S8_MOVES = [["Coffee", 600, 0], ["Football", 1100, 1], ["Glitter", 1600, 2], ["Submarine", 2700, 0]]
+  .map(([w, when, who]) => ({ word: w, who, from: B.tray[w], to: B.inSlot(GUESS.indexOf(w), w), at: when }))
+const UNUSED = WORDS.filter(w => !GUESS.includes(w))
 const S8P = REST.map((rest, i) => plan(rest, S8_MOVES.filter(x => x.who === i), GRAB))
 
 const step8 = {
   text: "They work together to guess which word you put on each name.", ms: doneBy(...S8P),
-  scene: t => {
-    const b = boardAt(t, SL, SW, STOP, s8States)
-    const inTray = s8States.filter(s => t >= s[0]).pop()[1]
-    const done = m => t >= dragTimes(m)[1] + 220
-    const placed = NAMES.map((_, i) => S8_MOVES.find(m => S8_SLOT[m.word] === i && done(m))?.word ?? null)
-    return (
-      <Group t={t} hands={S8P.map(p => glove(t, { ...p, from: 150 }))}>
-        <Board b={b} />
-        {trayChips(b, inTray.filter(w => !S8_MOVES.some(m => m.word === w && t >= m.at)))}
-        {S8_MOVES.map(m => {
-          if (t < m.at || done(m)) return null
-          const [down, up] = dragTimes(m)
-          return <Chip key={m.word} w={m.word} {...carried(t, S8P[m.who], down, up, m.from, m.to)} />
-        })}
-        {seated(b, placed)}
-      </Group>
-    )
-  },
+  scene: t => (
+    <Group t={t} hands={S8P.map(p => glove(t, { ...p, from: 150 }))}>
+      <Board />
+      {trayChips(UNUSED)}
+      {dragChips(t, S8_MOVES, m => S8P[m.who])}
+    </Group>
+  ),
 }
 
-const G9 = layout(SL, SW, STOP, WORDS.filter(w => !GUESS.includes(w)))
 const S9P = everyoneTaps(REST, { x: AREA.cx, y: FOOT_Y }, 700)
 const step9 = {
   text: "When they're all happy with the board, they tap Ready.", ms: doneBy(...S9P),
@@ -305,56 +237,63 @@ const step9 = {
     const hands = S9P.map(p => glove(t, { ...p, from: 150 }))
     return (
       <Group t={t} hands={hands}>
-        <Board b={G9} />
-        {trayChips(G9, WORDS.filter(w => !GUESS.includes(w)))}
-        {seated(G9, GUESS)}
-        <MockButton x={AREA.cx} y={FOOT_Y} w={SW} h={38} bg={INK} ink={CREAM} label="Ready" size={14} pressed={Math.max(...hands.map(h => h.press))} />
+        <Board />
+        {trayChips(UNUSED)}
+        {seated(GUESS)}
+        <Footer label="Ready" pressed={Math.max(...hands.map(h => h.press))} />
       </Group>
     )
   },
 }
 
-// Screen 10: the reveal, as the game plays it. Two beats a name, 250 ms
+// Screen 10: the reveal, on the same board. The tray goes and every panel
+// turns face down; then, as the game plays it, two beats a name, 250 ms
 // apart after a 200 ms lead: the panel turns over (320 ms), then its ✓ or ✗.
 const FLIP_MS = 320
 const BEAT = 250
 const LEAD = 200
-const R_TOP = 40
-function RevealPanel({ i, t, start }) {
-  const p = G9.panel(i)
-  const y = R_TOP + Math.floor(i / 2) * (PANEL_H + 14)
-  const flipAt = start + LEAD + i * 2 * BEAT
+const S10_DOWN = 200
+const S10_START = S10_DOWN + FLIP_MS + 150
+const S10_END = S10_START + LEAD + 7 * BEAT + FLIP_MS
+const S10_MS = S10_END + 1800
+function RevealPanel({ i, t }) {
+  const p = B.panel(i)
+  const flipAt = S10_START + LEAD + i * 2 * BEAT
   const markAt = flipAt + BEAT
   const right = CASTING[i] === GUESS[i]
-  const flip = prog(t, flipAt, FLIP_MS, p2 => p2)
-  const up = t >= flipAt
   const marked = t >= markAt
-  const angle = up ? 180 * (1 - flip) : 180
+  const turn = at => 180 * prog(t, at, FLIP_MS, linear)
+  const angle = t < flipAt ? turn(S10_DOWN) : 180 - turn(flipAt)
+  const seat = B.inSlot(i, GUESS[i])
   return (
-    <div style={{ position: "absolute", left: p.x, top: y, width: p.w, height: PANEL_H + 6, transform: `perspective(800px) rotateX(${angle}deg)`, zIndex: 7 }}>
-      {angle < 90
-        ? (
-          <div style={{ width: "100%", height: "100%", background: CREAM, color: INK, padding: 10, boxSizing: "border-box" }}>
-            <div style={{ fontSize: 12, fontWeight: 800, marginBottom: 5 }}>{NAMES[i]}</div>
-            <div style={{ fontSize: 14, fontWeight: 900, color: marked && right ? GREEN : INK, whiteSpace: "nowrap" }}>
-              <span style={{ display: "inline-block", width: "1.1em", visibility: marked ? "visible" : "hidden", transform: `translateY(${6 * (1 - prog(t, markAt, 250))}px)`, opacity: prog(t, markAt, 250) }}>{right ? "✓" : "✗"}</span>{CASTING[i]}
+    <div style={{ position: "absolute", left: p.x, top: p.y, width: p.w, height: p.h, transform: `perspective(800px) rotateX(${angle}deg)`, zIndex: 7 }}>
+      {angle >= 90 ? <div style={{ width: "100%", height: "100%", background: DARK }} />
+        : t < flipAt ? <><NamePanel i={i} /><Chip w={GUESS[i]} x={seat.x - p.x} y={seat.y - p.y} /></>
+        : (
+          <NamePanel i={i}>
+            <div style={{ position: "absolute", left: 8, top: 28, color: INK, whiteSpace: "nowrap" }}>
+              <div style={{ fontSize: 14, fontWeight: 900, lineHeight: 1.2, color: marked && right ? GREEN : INK }}>
+                <span style={{ display: "inline-block", width: "1.1em", visibility: marked ? "visible" : "hidden", transform: `translateY(${6 * (1 - prog(t, markAt, 250))}px)`, opacity: prog(t, markAt, 250) }}>{right ? "✓" : "✗"}</span>{CASTING[i]}
+              </div>
+              <div style={{ fontSize: 11, fontWeight: 600, opacity: 0.75, marginTop: 2, visibility: marked && !right ? "visible" : "hidden" }}>guessed {GUESS[i]}</div>
             </div>
-            <div style={{ fontSize: 11, fontWeight: 600, opacity: 0.75, marginTop: 2, visibility: marked && !right ? "visible" : "hidden" }}>guessed {GUESS[i]}</div>
-          </div>
-        )
-        : <div style={{ width: "100%", height: "100%", background: DARK }} />}
+          </NamePanel>
+        )}
     </div>
   )
 }
 const step10 = {
-  text: "Then your real choices are revealed, and you see which ones the group matched.", ms: 4600,
+  text: "Then your real choices are revealed, and you see which ones the group matched.", ms: S10_MS,
   scene: t => {
-    const start = 500
-    const end = start + LEAD + 7 * BEAT + FLIP_MS
+    const gone = 1 - prog(t, 100, 300)
+    const over = t > S10_END
     return (
-      <Group t={t} face={t > end ? "happy" : "think"} youFace={t > end ? "happy" : "shush"} bob={t > end ? clamp01((4600 - t) / 400) : 0}>
-        {NAMES.map((_, i) => <RevealPanel key={i} i={i} t={t} start={start} />)}
-        <div style={{ position: "absolute", left: SL, top: R_TOP + 2 * (PANEL_H + 14) + 6, width: SW, fontSize: 15, fontWeight: 800, color: CREAM, opacity: prog(t, end, 300), zIndex: 7 }}>
+      <Group t={t} face={over ? "happy" : "think"} youFace={over ? "happy" : "shush"} bob={over ? clamp01((S10_MS - t) / 400) : 0}>
+        <Tray shown={gone} />
+        {gone > 0 && trayChips(UNUSED, gone)}
+        <Footer label="Ready" shown={gone} />
+        {NAMES.map((_, i) => <RevealPanel key={i} i={i} t={t} />)}
+        <div style={{ position: "absolute", left: B.L, top: B.bottom + 12, width: B.width, fontSize: 15, fontWeight: 800, color: CREAM, opacity: prog(t, S10_END, 300), zIndex: 7 }}>
           The group matched 3 of 4.
         </div>
       </Group>

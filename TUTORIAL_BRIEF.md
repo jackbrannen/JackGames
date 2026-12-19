@@ -29,6 +29,7 @@ You're helping Jack write step-by-step tutorial scripts for his party games, in 
 2. You (or whoever sits out) is top right; players working together are clustered bottom left.
 3. A hand is all its player's color. It drags a card from between the middle and the bottom right corner, and touches the exact middle only to tap ↻.
 4. When everyone presses a button, show every hand doing it, at different spots and times.
+5. A hand that's finished fades away right where it is. Nothing moves unless the move means something.
 
 **What made Fishbowl's version clear (lessons from the first draft)**
 

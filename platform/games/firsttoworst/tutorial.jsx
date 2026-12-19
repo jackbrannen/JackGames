@@ -178,8 +178,10 @@ const step6 = {
   },
 }
 
-// Screen 7: Electricity to the top, then Rom-coms up to third.
-const handle = i => ({ x: L + W - 17, y: rowY(i) + ROW_H / 2 })
+// Screen 7: Electricity to the top, then Rom-coms up to third. A row drags
+// from anywhere on it, so the hand holds it between its middle and its
+// bottom right corner, like every tutorial's hands.
+const handle = i => ({ x: L + W * 0.72, y: rowY(i) + ROW_H / 2 + 9 })
 const S7_MOVES = [
   { word: "Electricity", from: 3, to: 0, at: 700, dur: 1000 },
   { word: "Rom-coms", from: 4, to: 2, at: 2500, dur: 800 },

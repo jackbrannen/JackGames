@@ -70,9 +70,10 @@ export function carried(t, g, down, up, home, dest) {
 }
 
 // A hand's plan: drags { from, to, at, dur } and taps { tap: point, at }, in
-// order, starting from `rest` and going back there. `grab` is how far off a
+// order, starting from `rest`. Finished, the hand fades out right where it
+// is: going back would look like another move. `grab` is how far off a
 // dragged thing's middle the fingertip holds it. Returns what glove() and
-// carried() take, plus `done`, when the hand is gone again.
+// carried() take, plus `done`, a beat after the hand is gone.
 export function plan(rest, moves, grab = { x: 0, y: 0 }, approach = 450) {
   const path = [[0, rest]]
   const taps = []
@@ -93,8 +94,7 @@ export function plan(rest, moves, grab = { x: 0, y: 0 }, approach = 450) {
     }
   }
   const end = path[path.length - 1][0]
-  path.push([end + 500, rest])
-  return { path, taps, holds, grab, to: end + 300, done: end + 560 }
+  return { path, taps, holds, grab, to: end, done: end + 450 }
 }
 
 // Everyone taps the same button: each hand at its own spot on it and in its

@@ -5,7 +5,7 @@
 // the same tutorial from a So Clover lobby and from its in-game menu.
 import { BASE, launch, shot, button, createRoom, joinAll, startGame } from "./e2elib.js"
 
-const GAMES = [["soclover", "So Clover"], ["typecast", "Typecast"], ["firsttoworst", "First to Worst"], ["overboard", "Overboard"], ["exquisitecorpse", "Exquisite Corpse"], ["faker", "Faker"], ["mrwhite", "Mr. White"]]
+const GAMES = [["soclover", "So Clover"], ["typecast", "Typecast"], ["firsttoworst", "First to Worst"], ["overboard", "Overboard"], ["exquisitecorpse", "Exquisite Corpse"], ["faker", "Faker"], ["mrwhite", "Mr. White"], ["copycats", "Copycats"]]
 const SIZES = [[390, 844], [360, 640], [1180, 820]]
 const { browser, phones, check, results } = await launch(GAMES.map((_, i) => ({ username: `zzTutor${i}` })))
 

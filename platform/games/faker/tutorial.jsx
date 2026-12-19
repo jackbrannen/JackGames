@@ -1,10 +1,11 @@
-// Faker's How to Play: 13 tap-through screens following your own hot take.
+// Faker's How to Play: 14 tap-through screens following your own hot take.
 // 1-2 you write it; 3-4 it comes up and you vote; 5-6 you learn, alone, that
-// you're the faker; 7-8 everyone argues out loud; 9 you vote on who's faking;
-// 10-12 the reveal and its points; 13 the final scores. You sit top right;
+// you're the faker; 7-8 everyone argues out loud; 9 Dan votes on who's faking;
+// 10 you, the faker, don't: you tap Okay and wait; 11-13 the reveal and its
+// points; 14 the final scores. You sit top right;
 // Mia, Dan and Leo cluster bottom left, and only show while the whole room
-// is involved: what's on your phone alone (your vote, the faker's news) is
-// shown with just you.
+// is involved: what's on one phone alone (your vote, the faker's news, Dan's
+// vote) is shown with just that player.
 // The look copies the real screens (screens/Phases.jsx): crimson page, the
 // take in a dark box, the gold secret box, tap-to-pick rows with a ring that
 // turns into a ✓, and the reveal's cards turning over.
@@ -165,10 +166,10 @@ const S4P = plan(YOU_REST, [
   { tap: { x: AREA.cx + 30, y: rowY(VOTE_TOP, 0) + ROW_H / 2 + 5 }, at: S4_PICK },
   { tap: { x: AREA.cx + 40, y: FOOT_Y + 5 }, at: S4_SEND },
 ])
-const Voted = ({ children, y = 78, shown }) => (
+const Voted = ({ children, shown }) => (
   <>
-    <Note y={y} shown={shown}><Dim>You voted </Dim>{children}<Dim>.</Dim></Note>
-    <Note y={y + 22} shown={shown}><Dim>Waiting for all players.</Dim></Note>
+    <Note y={78} shown={shown}><Dim>You voted </Dim>{children}<Dim>.</Dim></Note>
+    <Note y={100} shown={shown}><Dim>Waiting for all players.</Dim></Note>
   </>
 )
 const step4 = {
@@ -209,9 +210,9 @@ const News = ({ shown = 1, pop = 1 }) => (
   </>
 )
 const MINE_H = 58
-const Mine = ({ shown = 1 }) => (
+const Mine = ({ shown = 1, label = "You're the faker. Argue" }) => (
   <Put y={GOLD_Y} shown={shown} style={{ height: MINE_H, background: GOLD, color: "#000000", padding: "8px 14px" }}>
-    <div style={{ fontSize: 11.5, fontWeight: 800, opacity: 0.75, lineHeight: 1.3 }}>You're the faker. Argue</div>
+    <div style={{ fontSize: 11.5, fontWeight: 800, opacity: 0.75, lineHeight: 1.3 }}>{label}</div>
     <div style={{ fontSize: 22, fontWeight: 900, lineHeight: 1.2, letterSpacing: "-0.3px" }}>Disagree</div>
   </Put>
 )
@@ -305,45 +306,78 @@ const step8 = {
   ),
 }
 
-// ─── Who's the faker? (screen 9) ──────────────────────────────────────────
+// ─── Who's the faker? (screens 9-10) ──────────────────────────────────────
 
+// Screen 9 is Dan's phone, so only Dan is there: he suspects you.
 const WHO_TOP = 170
-const S9_PICK = 1400, S9_SEND = 2400
-const S9P = plan(YOU_REST, [
-  { tap: { x: AREA.cx + 30, y: rowY(WHO_TOP, 2) + ROW_H / 2 + 5 }, at: S9_PICK },
+const DAN = 1
+const DAN_STANCE = "You're arguing"
+const S9_PICK = 1500, S9_SEND = 2500
+const S9P = plan(restOf(CREW[DAN]), [
+  { tap: { x: AREA.cx + 30, y: rowY(WHO_TOP, 0) + ROW_H / 2 + 5 }, at: S9_PICK },
   { tap: { x: AREA.cx + 40, y: FOOT_Y + 5 }, at: S9_SEND },
 ])
-const VOTED_Y = GOLD_Y + MINE_H + 12
+const NOTE_Y = GOLD_Y + MINE_H + 12
+const Waiting = ({ shown = 1 }) => <Note y={NOTE_Y} shown={shown}><Dim>Waiting for all players.</Dim></Note>
+const Dan = ({ shown = 1 }) => <Face {...CREW[DAN]} player={CAST[DAN].player} label="Dan" face="think" shown={shown} />
 const step9 = {
-  text: "Heard enough? Everyone votes on who's faking, even the faker.", ms: S9P.done + 300,
+  text: "Heard enough? Vote on who you think the faker is.", ms: S9P.done + 300,
   scene: t => {
-    const g = glove(t, { ...S9P, from: 750 })
+    const g = glove(t, { ...S9P, from: 850 })
     const gone = prog(t, 100, 300)
-    const inn = prog(t, 400, 300)
-    const pick = t >= S9_PICK ? "Leo" : null
+    const inn = prog(t, 450, 300)
+    const pick = t >= S9_PICK ? "You" : null
     const sent = t >= S9_SEND + 150
     return (
       <>
         <Take />
         {[...SAYS, MY_SAYS].map((b, i) => <Bubble key={i} b={b} t={t + 9999} start={0} gone={gone} />)}
-        <Mine shown={inn} />
+        <Mine shown={inn} label={DAN_STANCE} />
         {sent
-          ? <Voted y={VOTED_Y} shown={prog(t, S9_SEND + 150, 300)}><Dim>for </Dim><Strong>Leo</Strong></Voted>
+          ? <Waiting shown={prog(t, S9_SEND + 150, 300)} />
           : (
             <>
               <Title y={141} shown={inn}>Who's the faker?</Title>
-              <Rows top={WHO_TOP} options={["Mia", "Dan", "Leo"]} pick={pick} shown={inn} />
-              {footer(pick ? "Vote for Leo" : "Who's the faker?", { shown: (pick ? 1 : 0.4) * inn, pressed: t > S9_SEND - 200 ? g.press : 0 })}
+              <Rows top={WHO_TOP} options={["You", "Mia", "Leo"]} pick={pick} shown={inn} />
+              {footer(pick ? "Vote for You" : "Who's the faker?", { shown: (pick ? 1 : 0.4) * inn, pressed: t > S9_SEND - 200 ? g.press : 0 })}
             </>
           )}
-        <Others t={t} shown={1 - gone} face="think" />
-        <You g={g} />
+        {CAST.map((c, i) => i !== DAN && <Face key={c.label} {...CREW[i]} player={c.player} label={c.label} face="think" shown={1 - gone} />)}
+        <Dan />
+        <Face {...ALONE} player={PLAYER.you} label="You" shown={1 - gone} />
+        <Hand player={CAST[DAN].player} {...g} />
       </>
     )
   },
 }
 
-// ─── The reveal (screens 10-12) ───────────────────────────────────────────
+// Screen 10: back to your phone, which has nobody to vote for.
+const S10_TAP = 2100
+const S10P = plan(YOU_REST, [{ tap: { x: AREA.cx + 40, y: FOOT_Y + 5 }, at: S10_TAP }])
+const step10 = {
+  text: "The faker doesn't vote. Just wait for the others.", ms: S10P.done + 300,
+  scene: t => {
+    const g = glove(t, { ...S10P, from: S10_TAP - 650 })
+    const gone = prog(t, 100, 300)
+    const inn = prog(t, 450, 300)
+    const sent = t >= S10_TAP + 150
+    return (
+      <>
+        <Take />
+        {gone < 1 && <><Mine shown={1 - gone} label={DAN_STANCE} /><Waiting shown={1 - gone} /></>}
+        <Mine shown={inn} />
+        {sent
+          ? <Waiting shown={prog(t, S10_TAP + 150, 300)} />
+          : <><Title y={144} shown={inn}>Wait for the other players to vote.</Title>{footer("Okay", { shown: inn, pressed: g.press })}</>}
+        <Dan shown={1 - gone} />
+        <Face {...ALONE} player={PLAYER.you} label="You" shown={inn} />
+        <Hand player={PLAYER.you} {...g} />
+      </>
+    )
+  },
+}
+
+// ─── The reveal (screens 11-13) ───────────────────────────────────────────
 
 // A card turning over: its dark back, then its face.
 function Flip({ t, start, y, h, bg = PANEL, ink = WHITE, style, children }) {
@@ -356,7 +390,7 @@ function Flip({ t, start, y, h, bg = PANEL, ink = WHITE, style, children }) {
   )
 }
 const VOTES = [
-  { who: "You", side: "Agree", picked: "Leo", faker: true },
+  { who: "You", side: "Agree", faker: true },
   { who: "Mia", side: "Agree", picked: "Dan" },
   { who: "Dan", side: "Disagree", picked: "You", ok: true },
   { who: "Leo", side: "Agree", picked: "Dan" },
@@ -373,7 +407,7 @@ const Reveal = ({ t }) => (
     {VOTES.map((v, i) => (
       <Flip key={v.who} t={t} start={FLIP_AT(2 + i)} y={voteY(i)} h={VOTE_H} style={{ fontSize: 12 }}>
         <span style={{ width: 18, fontWeight: 900, color: v.ok ? RIGHT : WRONG }}>{v.faker ? "" : v.ok ? "✓" : "✗"}</span>
-        <span><Strong>{v.who}</Strong><Dim> voted </Dim><Strong>{v.side}</Strong><Dim>{v.faker ? " · faking, picked " : " · picked "}</Dim><Strong>{v.picked}</Strong></span>
+        <span><Strong>{v.who}</Strong><Dim> voted </Dim><Strong>{v.side}</Strong>{v.faker ? <Dim> · faking</Dim> : <><Dim> · picked </Dim><Strong>{v.picked}</Strong></>}</span>
       </Flip>
     ))}
   </>
@@ -388,7 +422,7 @@ const Points = ({ dan = 0, you = 0 }) => (
   </>
 )
 
-const step10 = {
+const step11 = {
   text: "Then the truth comes out: the faker, the writer and everyone's real vote.", ms: FLIP_AT(5) + 1000,
   scene: t => {
     const gone = prog(t, 100, 250)
@@ -396,7 +430,7 @@ const step10 = {
     return (
       <>
         <Take />
-        {gone < 1 && <><Mine shown={1 - gone} /><Voted y={VOTED_Y} shown={1 - gone}><Dim>for </Dim><Strong>Leo</Strong></Voted></>}
+        {gone < 1 && <><Mine shown={1 - gone} /><Waiting shown={1 - gone} /></>}
         {inn > 0 && <div style={{ position: "absolute", inset: 0, opacity: inn }}><Reveal t={t} /></div>}
         <Others t={t} shown={prog(t, 250, 300)} face={t > FLIP_AT(0) + 300 ? "laugh" : "think"} />
         <You face={t > FLIP_AT(0) + 300 ? "laugh" : "happy"} />
@@ -406,7 +440,7 @@ const step10 = {
 }
 
 const rowPulse = (t, i, dur = 1500) => <Pulse key={i} x={AREA.cx} y={voteY(i) + VOTE_H / 2} w={W} h={VOTE_H} t={t} start={300} dur={dur} round={0} />
-const step11 = {
+const step12 = {
   text: "Spot the faker and you get a point.", ms: 2200,
   scene: t => (
     <>
@@ -418,7 +452,7 @@ const step11 = {
     </>
   ),
 }
-const step12 = {
+const step13 = {
   text: "The faker gets a point for each player they fooled.", ms: 2200,
   scene: t => (
     <>
@@ -431,10 +465,10 @@ const step12 = {
   ),
 }
 
-// ─── The end (screen 13) ──────────────────────────────────────────────────
+// ─── The end (screen 14) ──────────────────────────────────────────────────
 
 const FINAL = [["You", 4], ["Dan", 3], ["Mia", 2], ["Leo", 1]]
-const step13 = {
+const step14 = {
   text: "After every hot take has had its round, the highest score wins.", ms: 2200,
   scene: t => {
     const gone = prog(t, 150, 300)
@@ -460,5 +494,5 @@ const step13 = {
 
 export default {
   bg: BG, dark: DARK, btn: GOLD, btnInk: GOLD_INK,
-  steps: [step1, step2, step3, step4, step5, step6, step7, step8, step9, step10, step11, step12, step13],
+  steps: [step1, step2, step3, step4, step5, step6, step7, step8, step9, step10, step11, step12, step13, step14],
 }

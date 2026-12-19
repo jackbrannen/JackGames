@@ -6,7 +6,7 @@ import { useRoomCtx } from "../room/RoomContext.js"
 import { loadProfile, saveProfile } from "../lib/profile.js"
 import { startProblem, teamsOf } from "../../worker/room/lobbyRules.js"
 import { splitCode } from "../../worker/codes.js"
-import { ConfirmModal, Modal, modalStyle } from "./Modal.jsx"
+import { ConfirmModal } from "./Modal.jsx"
 import Footer, { FooterText } from "./Footer.jsx"
 import FooterButton from "./FooterButton.jsx"
 import HowToPlay from "./HowToPlay.jsx"
@@ -265,9 +265,7 @@ export default function Lobby() {
       )}
 
       {panel === "rules" && (
-        <Modal theme={theme} onClose={() => setPanel(null)} title="How to play" zIndex={200} footer={<button onClick={() => setPanel(null)} style={modalStyle.cancel}>Got it</button>}>
-          <HowToPlay gameId={def.id} tutorial={screens.tutorial} />
-        </Modal>
+        <HowToPlay gameId={def.id} tutorial={screens.tutorial} theme={theme} onClose={() => setPanel(null)} zIndex={200} />
       )}
       {panel === "settings" && <SettingsModal onClose={() => setPanel(null)} />}
       {takeover && (

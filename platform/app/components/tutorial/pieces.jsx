@@ -1,69 +1,72 @@
-// The tutorials' shared cast: colored smileys (one color per player, shared
-// with that player's glove), the cartoon glove that drags, turns and taps,
-// the soft highlight pulse, the typing caret and the phone frame. Every
-// piece is placed by its center (the glove by its fingertip) in the stage's
-// own 340 × 360 coordinates.
+// The tutorials' shared cast: each player's face and hand in that player's
+// own color, the soft highlight pulse, the typing caret and the mock button.
+// Every piece is placed by its center (the hand by its fingertip) in the
+// stage's own 340 × 400 coordinates. There's no phone frame: what's on
+// screen floats on the game's color, and stays put from screen to screen.
 import { caretOn, clamp01 } from "./motion.js"
 
-export const LINE = "#1D1D1D"
-
-// One color per player. "You" is always yellow.
+// One color per player: the hand's fill, and the filter that turns the
+// standard yellow emoji into that color. "You" is always yellow.
 export const PLAYER = {
-  you: "#FFD23F",
-  coral: "#FF7A6B",
-  blue: "#5AB0F7",
-  violet: "#B79BFF",
-  mint: "#5EE0B0",
+  you: { hand: "#FFC933", tint: "none" },
+  coral: { hand: "#FF8A7A", tint: "hue-rotate(-42deg) saturate(1.15)" },
+  blue: { hand: "#4FCBFF", tint: "hue-rotate(165deg) saturate(1.3) brightness(1.05)" },
+  violet: { hand: "#D3A4FF", tint: "hue-rotate(215deg) saturate(1.1) brightness(1.1)" },
 }
+
+// Where what you'd see on a phone sits: its left edge, width and middle.
+export const AREA = { x: 45, w: 250, cx: 170 }
+// Whoever sits out is always top right; everyone working together is
+// always clustered bottom left.
+export const ALONE = { x: 317, y: 34 }
+export const CREW = [{ x: 28, y: 364 }, { x: 69, y: 358 }, { x: 109, y: 367 }]
+// Where a player's hand waits, beside their face.
+export const restOf = p => (p.y > 200 ? { x: p.x + 14, y: p.y - 8 } : { x: p.x - 18, y: p.y + 52 })
 
 export const at = (x, y, w, h) => ({ position: "absolute", left: x - w / 2, top: y - h / 2, width: w, height: h })
 
-// face: "happy", "think" or "shush" (finger to lips, for whoever sits out).
-export function Smiley({ x, y, color, face = "happy", label, size = 36, shown = 1, bob = 0 }) {
+const FACES = { happy: "🙂", think: "🤔", shush: "🤫" }
+
+export function Face({ x, y, player, face = "happy", label, size = 42, shown = 1, bob = 0 }) {
   if (shown <= 0) return null
-  const eyes = face === "think" ? [[16, 14], [27, 14]] : [[14.5, 16], [25.5, 16]]
   return (
     <div style={{ ...at(x, y + bob, size, size), opacity: clamp01(shown), transform: `scale(${0.6 + 0.4 * clamp01(shown)})`, zIndex: 20 }}>
-      <svg viewBox="0 0 40 40" width={size} height={size} style={{ display: "block", overflow: "visible" }}>
-        <circle cx="20" cy="20" r="18" fill={color} stroke={LINE} strokeWidth="2" />
-        {eyes.map(([cx, cy]) => <ellipse key={cx} cx={cx} cy={cy} rx="2.3" ry="3.1" fill={LINE} />)}
-        {face === "happy" && <path d="M12.5 24 Q20 31.5 27.5 24" fill="none" stroke={LINE} strokeWidth="2.4" strokeLinecap="round" />}
-        {face === "think" && <>
-          <path d="M23 9.5 L30 8" stroke={LINE} strokeWidth="2" strokeLinecap="round" />
-          <path d="M15 27.5 L25.5 25.5" stroke={LINE} strokeWidth="2.4" strokeLinecap="round" />
-        </>}
-        {face === "shush" && <>
-          <ellipse cx="20" cy="27" rx="3" ry="2.4" fill={LINE} />
-          <rect x="17.8" y="17" width="4.6" height="15" rx="2.3" fill="#FFFFFF" stroke={LINE} strokeWidth="1.6" />
-          <rect x="14" y="29" width="12.5" height="10" rx="4" fill="#FFFFFF" stroke={LINE} strokeWidth="1.6" />
-        </>}
-      </svg>
+      <div style={{ width: size, height: size, display: "flex", alignItems: "center", justifyContent: "center", fontSize: size * 0.9, lineHeight: 1, filter: player.tint }}>{FACES[face]}</div>
       {label && (
-        <div style={{ position: "absolute", top: size + 1, left: -20, right: -20, textAlign: "center", fontSize: 12, fontWeight: 900, color: "#FFFFFF", textShadow: "0 1px 2px rgba(0,0,0,0.6)" }}>{label}</div>
+        <div style={{ position: "absolute", top: size, left: 0, right: 0, whiteSpace: "nowrap", textAlign: "center", fontSize: 12, fontWeight: 900, lineHeight: 1.2, color: "#FFFFFF" }}>{label}</div>
       )}
     </div>
   )
 }
 
-// The glove, its fingertip at (x, y). A press squeezes it a little and
-// shows a ring where it touches.
-export function Glove({ x, y, color, press = 0, shown = 1 }) {
+// A pointing hand, its fingertip at (x, y): one outline, all in the
+// player's color. A press squeezes it a little and shows a ring where it
+// touches.
+export function Hand({ x, y, player, press = 0, shown = 1 }) {
   if (shown <= 0) return null
+  const line = "#1D1D1D"
   return (
-    <div style={{ position: "absolute", left: x - 12, top: y - 2, width: 40, height: 46, opacity: shown, zIndex: 40, pointerEvents: "none" }}>
+    <div style={{ position: "absolute", left: x - 12, top: y - 2, width: 40, height: 47, opacity: shown, zIndex: 40, pointerEvents: "none" }}>
       {press > 0 && (
-        <div style={{ position: "absolute", left: 12 - 14, top: 2 - 14, width: 28, height: 28, borderRadius: "50%", border: `3px solid ${color}`, opacity: press * 0.9, transform: `scale(${0.5 + 0.6 * press})` }} />
+        <div style={{ position: "absolute", left: 12 - 14, top: 2 - 14, width: 28, height: 28, borderRadius: "50%", border: `3px solid ${player.hand}`, opacity: press * 0.9, transform: `scale(${0.5 + 0.6 * press})` }} />
       )}
-      <svg viewBox="0 0 40 46" width="40" height="46" style={{ display: "block", overflow: "visible", transformOrigin: "12px 2px", transform: `scale(${1 - 0.12 * press}) rotate(${-8 + 6 * press}deg)`, filter: "drop-shadow(0 2px 2px rgba(0,0,0,0.35))" }}>
-        <rect x="17" y="12" width="7.5" height="13" rx="3.7" fill="#FFFFFF" stroke={LINE} strokeWidth="1.8" />
-        <rect x="23.5" y="15" width="7" height="12" rx="3.5" fill="#FFFFFF" stroke={LINE} strokeWidth="1.8" />
-        <rect x="7.5" y="1" width="9" height="24" rx="4.5" fill="#FFFFFF" stroke={LINE} strokeWidth="1.8" />
-        <rect x="6" y="17" width="25" height="19" rx="8" fill="#FFFFFF" stroke={LINE} strokeWidth="1.8" />
-        <path d="M10.5 24 L10.5 17" stroke={LINE} strokeWidth="1.4" strokeLinecap="round" />
-        <ellipse cx="5.5" cy="26" rx="4.5" ry="7" transform="rotate(-28 5.5 26)" fill="#FFFFFF" stroke={LINE} strokeWidth="1.8" />
-        <rect x="8" y="34" width="21" height="10" rx="3" fill={color} stroke={LINE} strokeWidth="1.8" />
+      <svg viewBox="0 0 40 47" width="40" height="47" style={{ display: "block", overflow: "visible", transformOrigin: "12px 2px", transform: `scale(${1 - 0.12 * press}) rotate(${-8 + 6 * press}deg)`, filter: "drop-shadow(0 2px 2px rgba(0,0,0,0.35))" }}>
+        <path d="M8.4 25.5V5.9a3.9 3.9 0 0 1 7.8 0V16.4a3.5 3.5 0 0 1 7 .5V18.2a3.4 3.4 0 0 1 6.8.4V20a3.1 3.1 0 0 1 6.2.3V30.5C36.2 39.5 31 44.6 23.4 44.6H20.6C15.6 44.6 12.6 42.6 9.8 38.6L2.9 29C1.3 26.7 1.8 24.3 3.6 23.3C5.3 22.4 7.1 23.2 8.4 25.5Z"
+          fill={player.hand} stroke={line} strokeWidth="1.8" strokeLinejoin="round" />
+        <path d="M16.2 17V23.5M23.2 18.5V24M30 20.5V25" stroke={line} strokeOpacity="0.5" strokeWidth="1.4" strokeLinecap="round" />
       </svg>
     </div>
+  )
+}
+
+// The players working together, with their hands. `hands` line up with
+// `players` ([{ player, label }]); a missing one isn't drawn.
+export function Crew({ t, players, face = "think", shown = [1, 1, 1], bob = 0, hands = [] }) {
+  return (
+    <>
+      {players.map((m, i) => <Face key={i} {...CREW[i]} player={m.player} label={m.label} face={face} shown={shown[i]} bob={-4 * bob * Math.abs(Math.sin((t - i * 120) / 260))} />)}
+      {hands.map((h, i) => h && <Hand key={i} player={players[i].player} {...h} />)}
+    </>
   )
 }
 
@@ -83,21 +86,6 @@ export const Caret = ({ t, color = "#1A1A1A", h = 14 }) => (
   <span style={{ display: "inline-block", width: 2, height: h, marginLeft: 1, verticalAlign: "middle", background: color, opacity: caretOn(t) ? 1 : 0 }} />
 )
 
-// Your own phone, its screen at PHONE (stage coordinates, so what's on it is
-// placed like everything else). `slide` 0-1 slides it away to the left with
-// all it shows (the handoff).
-export const PHONE = { x: 55, y: 11, w: 270, h: 338, cx: 190 }
-export function Phone({ bg, slide = 0, children }) {
-  if (slide >= 1) return null
-  return (
-    <div style={{ position: "absolute", inset: 0, zIndex: 5, transformOrigin: "190px 180px", transform: `translate(${-390 * slide}px, ${30 * slide}px) rotate(${-12 * slide}deg)`, opacity: 1 - 0.5 * slide }}>
-      <div style={{ position: "absolute", left: PHONE.x - 5, top: PHONE.y - 5, width: PHONE.w + 10, height: PHONE.h + 10, background: "#141414", borderRadius: 26, boxShadow: "0 8px 22px rgba(0,0,0,0.35)" }} />
-      <div style={{ position: "absolute", left: PHONE.x, top: PHONE.y, width: PHONE.w, height: PHONE.h, background: bg, borderRadius: 21 }} />
-      {children}
-    </div>
-  )
-}
-
 // A footer-style button drawn in the scene.
 export function MockButton({ x, y, w, h = 38, bg, ink, label, size = 14, shown = 1, pressed = 0 }) {
   if (shown <= 0) return null
@@ -107,8 +95,3 @@ export function MockButton({ x, y, w, h = 38, bg, ink, label, size = 14, shown =
     </div>
   )
 }
-
-// A name tag over something being moved, in the mover's color.
-export const Tag = ({ x, y, color, text, shown = 1 }) => shown <= 0 ? null : (
-  <div style={{ position: "absolute", left: x, top: y, transform: "translate(-50%, -100%)", background: color, color: LINE, fontSize: 11, fontWeight: 900, padding: "1px 6px", whiteSpace: "nowrap", opacity: clamp01(shown), zIndex: 35, border: `1.5px solid ${LINE}` }}>{text}</div>
-)

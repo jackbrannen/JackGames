@@ -42,7 +42,7 @@ export function typed(text, t, start, per = 105) {
 export const typedEnd = (text, start, per = 105) => start + text.length * per
 export const caretOn = t => Math.floor(t / 530) % 2 === 0
 
-// A glove's moves. `path` is keyframes of {x, y} (the fingertip); `taps`
+// A hand's moves. `path` is keyframes of {x, y} (the fingertip); `taps`
 // are moments of a quick press; `holds` are [down, up] for a drag; it fades
 // in at `from` and out at `to`.
 export function glove(t, { path, taps = [], holds = [], from = 0, to = Infinity }) {
@@ -59,36 +59,48 @@ export function glove(t, { path, taps = [], holds = [], from = 0, to = Infinity 
   return { ...pos, press, shown }
 }
 
-// Something a glove carries between `down` and `up`: at `home` before, at
-// the fingertip while held, then a quick settle into `dest`.
+// Something a hand carries between `down` and `up`: at `home` before, held
+// where the hand grabbed it, then a quick settle into `dest`.
 export function carried(t, g, down, up, home, dest) {
   if (t < down) return { ...home, lifted: 0 }
-  const at = time => track(time, g.path)
+  const at = time => { const p = track(time, g.path); return { x: p.x - g.grab.x, y: p.y - g.grab.y } }
   if (t <= up) return { ...at(t), lifted: prog(t, down, 160) }
   const p = prog(t, up, 220, easeOut)
   return { ...mix(at(up), dest, p), lifted: 1 - p }
 }
 
-// A glove's plan: drags { from, to, at, dur } and taps { tap: point, at },
-// in order, starting from `rest`. Returns the path, taps and holds that
-// glove() and carried() take.
-export function plan(rest, moves, approach = 450) {
+// A hand's plan: drags { from, to, at, dur } and taps { tap: point, at }, in
+// order, starting from `rest` and going back there. `grab` is how far off a
+// dragged thing's middle the fingertip holds it. Returns what glove() and
+// carried() take, plus `done`, when the hand is gone again.
+export function plan(rest, moves, grab = { x: 0, y: 0 }, approach = 450) {
   const path = [[0, rest]]
   const taps = []
   const holds = []
   let prev = rest
   for (const m of moves) {
     if (m.tap) {
-      path.push([m.at - approach, prev], [m.at - 40, m.tap], [m.at + 220, m.tap])
+      path.push([m.at - approach, prev], [m.at - 40, m.tap], [m.at + 180, m.tap])
       taps.push(m.at)
       prev = m.tap
     } else {
       const dur = m.dur ?? 650
-      path.push([m.at - approach, prev], [m.at, m.from], [m.at + dur, m.to], [m.at + dur + 120, m.to])
+      const from = { x: m.from.x + grab.x, y: m.from.y + grab.y }
+      const to = { x: m.to.x + grab.x, y: m.to.y + grab.y }
+      path.push([m.at - approach, prev], [m.at, from], [m.at + dur, to], [m.at + dur + 120, to])
       holds.push([m.at, m.at + dur])
-      prev = m.to
+      prev = to
     }
   }
-  return { path, taps, holds }
+  const end = path[path.length - 1][0]
+  path.push([end + 500, rest])
+  return { path, taps, holds, grab, to: end + 300, done: end + 560 }
 }
+
+// Everyone taps the same button: each hand at its own spot on it and in its
+// own time, as people do.
+const CREW_TAPS = [{ x: -30, y: 5, after: 0 }, { x: 32, y: 6, after: 780 }, { x: 4, y: -5, after: 290 }]
+export const everyoneTaps = (rests, button, start) =>
+  rests.map((rest, i) => plan(rest, [{ tap: { x: button.x + CREW_TAPS[i].x, y: button.y + CREW_TAPS[i].y }, at: start + CREW_TAPS[i].after }], undefined, 520))
+export const doneBy = (...plans) => Math.max(...plans.filter(Boolean).map(p => p.done))
 export const dragTimes = m => [m.at, m.at + (m.dur ?? 650)]

@@ -18,10 +18,17 @@ You're helping Jack write step-by-step tutorial scripts for his party games, in 
 ## How the tutorials work
 
 1. A tutorial is a sequence of **steps**, typically 5–9. The player taps **Next** to advance; nothing advances on its own.
-2. Each step has a **scene** (a small animation, about 300×230 points on a phone) and a **caption** (1–2 short sentences under it).
-3. The scene's animation plays when you arrive at the step and replays every few seconds.
+2. Each step has a **scene** (a small animation, about 300×230 points on a phone) and a **caption** (1–2 short sentences right above it).
+3. The scene's animation plays once when you arrive at the step. A small Replay under it plays it again.
 4. Scenes are built from simple mock pieces of the real game: phone frames showing a screen, round player avatars with initials (A, B, C…), speech bubbles, cards, score chips, team-colored labels, and simple props (a bowl, a board). Not illustrations or real people.
-5. It appears in the in-game Rules screen and possibly the lobby.
+5. It fills the screen wherever How to play opens (the hub, the lobby, the in-game menu) and replaces the written rules.
+
+**Jack's look-and-feel rules (2026-12-19)**
+
+1. An element looks the same and sits in the same place on every screen of a tutorial. No phone frame: things float on the game's color.
+2. You (or whoever sits out) is top right; players working together are clustered bottom left.
+3. A hand is all its player's color. It drags a card from between the middle and the bottom right corner, and touches the exact middle only to tap ↻.
+4. When everyone presses a button, show every hand doing it, at different spots and times.
 
 **What made Fishbowl's version clear (lessons from the first draft)**
 

@@ -97,9 +97,7 @@ export default function Menu() {
       {panel === "players" && <PlayersPanel onClose={close} />}
       {panel === "message" && <MessagePanel onClose={close} />}
       {panel === "rules" && (
-        <Modal theme={theme} onClose={close} title="How to play" footer={<button onClick={close} style={modalStyle.cancel}>Got it</button>}>
-          <HowToPlay gameId={def.id} tutorial={screens.tutorial} />
-        </Modal>
+        <HowToPlay gameId={def.id} tutorial={screens.tutorial} theme={theme} onClose={close} />
       )}
       {panel === "settings" && <SettingsModal midGame onClose={close} />}
       {panel === "lobby" && (

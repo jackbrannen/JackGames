@@ -1,12 +1,11 @@
-// Typecast's How to Play: 10 tap-through screens. Screens 1-6 are your own
-// phone (casting); 7-10 are the group guessing your casting on one shared
-// board while you keep quiet. The look copies the real casting board
-// (DragBoard): the orange page, a dark tray of dark word chips with cream
-// text above a two-column grid of cream panels, each a name over a dashed
-// drop zone; and the real reveal, each panel turning over in turn and then
-// its ✓ or ✗.
-import { at, Glove, Smiley, Pulse, Phone, MockButton, PLAYER, PHONE, LINE } from "../../app/components/tutorial/pieces.jsx"
-import { prog, glove, carried, plan, dragTimes, easeBack, easeOut, lerp, mix, clamp01 } from "../../app/components/tutorial/motion.js"
+// Typecast's How to Play: 10 tap-through screens. Screens 1-6 are you
+// casting; 7-10 are the group guessing your casting on the same board while
+// you keep quiet. The look copies the real casting board (DragBoard): the
+// orange page, a dark tray of dark word chips with cream text above a
+// two-column grid of cream panels, each a name over a dashed drop zone; and
+// the real reveal, each panel turning over in turn and then its ✓ or ✗.
+import { at, Hand, Face, Crew, Pulse, MockButton, PLAYER, ALONE, CREW, AREA, restOf } from "../../app/components/tutorial/pieces.jsx"
+import { prog, glove, carried, plan, everyoneTaps, doneBy, dragTimes, easeBack, easeOut, lerp, mix, clamp01 } from "../../app/components/tutorial/motion.js"
 
 const BG = "#D24E35"
 const DARK = "#B83A22"
@@ -68,14 +67,13 @@ function boardAt(t, L, width, top, states) {
   return { ...now, tray: { pos, h: lerp(before.tray.h, now.tray.h, p) }, panel: moved("panel"), zone: moved("zone"), inSlot: (i, w) => { const r = now.inSlot(i, w); return { ...r, y: r.y + off } }, bottom: now.bottom + off }
 }
 
-function Chip({ w, x, y, lifted = 0, fade = 1, tag, shown = 1 }) {
+function Chip({ w, x, y, lifted = 0, fade = 1, shown = 1 }) {
   if (shown <= 0) return null
   return (
     <div style={{ ...at(x, y, chipW(w), CHIP_H), background: INK, color: CREAM, borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center",
       fontSize: 12, fontWeight: 800, whiteSpace: "nowrap", opacity: clamp01(shown) * fade, zIndex: lifted > 0 ? 25 : 12,
       boxShadow: lifted > 0 ? `0 ${6 * lifted}px ${16 * lifted}px rgba(0,0,0,0.4)` : "none", transform: `scale(${1 + 0.06 * lifted})` }}>
       {w}
-      {tag && <div style={{ position: "absolute", top: -9, right: -4, width: 24, height: 10, background: tag, border: `1.5px solid ${LINE}`, borderRadius: 3 }} />}
     </div>
   )
 }
@@ -100,50 +98,49 @@ function Board({ b, shown = 1, pulse }) {
   )
 }
 
-// ─── Your phone (screens 1-6) ─────────────────────────────────────────────
+// ─── You (screens 1-6) ────────────────────────────────────────────────────
 
-const SL = PHONE.x + 10
-const SW = PHONE.w - 20
-const STOP = PHONE.y + 14
-const YOU = { x: 26, y: 318 }
-const YOU_REST = { x: 52, y: 300 }
-const FOOT_Y = PHONE.y + PHONE.h - 26
+const SL = AREA.x
+const SW = AREA.w
+const STOP = 20
+const FOOT_Y = 316
+const YOU_REST = restOf(ALONE)
+// A dragged word is held low and to the right, so it can still be read.
+const GRAB = { x: 12, y: 7 }
 
-function Solo({ t, b, chips, footer, pulse, g }) {
+function Solo({ b, chips, footer, pulse, g }) {
   return (
     <>
-      <Phone bg={BG}>
-        <Board b={b} pulse={pulse} />
-        {chips}
-        {footer}
-      </Phone>
-      <Smiley x={YOU.x} y={YOU.y} color={PLAYER.you} label="You" />
-      {g && <Glove color={PLAYER.you} {...g} />}
+      <Board b={b} pulse={pulse} />
+      {chips}
+      {footer}
+      <Face {...ALONE} player={PLAYER.you} label="You" />
+      {g && <Hand player={PLAYER.you} {...g} />}
     </>
   )
 }
 const footerBtn = (label, enabled, pressed = 0) => (
-  <MockButton x={PHONE.cx} y={FOOT_Y} w={SW} h={38} bg={INK} ink={CREAM} label={label} size={14} shown={enabled ? 1 : 0.4} pressed={pressed} />
+  <MockButton x={AREA.cx} y={FOOT_Y} w={SW} h={38} bg={INK} ink={CREAM} label={label} size={14} shown={enabled ? 1 : 0.4} pressed={pressed} />
 )
 
 const trayChips = (b, list, fade = () => 1) => list.map(w => <Chip key={w} w={w} {...b.tray.pos[w]} fade={fade(w)} />)
 
 const step1 = {
-  text: "You start with the names of four players.", ms: 700, still: true,
+  text: "You start with the names of four players.", ms: 700,
   scene: t => {
     const b = layout(SL, SW, STOP, [])
-    return <Solo t={t} b={b} footer={footerBtn("Place a word on each name", false)} />
+    return <Solo b={b} footer={footerBtn("Place a word on each name", false)} />
   },
 }
 
 const step2 = {
-  text: "The game gives you random words.", ms: 1900, still: true,
+  text: "The game gives you random words.", ms: 1900,
   scene: t => {
     const grow = prog(t, 150, 350)
     const full = layout(SL, SW, STOP, WORDS)
     const b = boardAt(t, SL, SW, STOP, [[0, []], [150, WORDS]])
     return (
-      <Solo t={t} b={b} footer={footerBtn("Place a word on each name", false)}
+      <Solo b={b} footer={footerBtn("Place a word on each name", false)}
         chips={WORDS.map((w, i) => {
           const p = prog(t, 350 + i * 110, 380, easeBack)
           return <Chip key={w} w={w} x={full.tray.pos[w].x} y={full.tray.pos[w].y - 14 * (1 - p)} shown={grow * prog(t, 350 + i * 110, 160)} />
@@ -157,20 +154,20 @@ const S3_AT = [700, 1900, 3100]
 const s3States = [[0, WORDS], ...CASTING.slice(0, 3).map((w, k) => [S3_AT[k] + 650, WORDS.filter(x => !CASTING.slice(0, k + 1).includes(x))])]
 const s3Layout = k => layout(SL, SW, STOP, s3States[k][1])
 const S3_MOVES = CASTING.slice(0, 3).map((w, k) => ({ word: w, from: s3Layout(k).tray.pos[w], to: s3Layout(k).inSlot(k, w), at: S3_AT[k] }))
-const S3P = plan(YOU_REST, S3_MOVES)
+const S3P = plan(YOU_REST, S3_MOVES, GRAB)
 
 // The chips sitting on names, where the board is now.
 const seated = (b, picks) => picks.map((w, i) => w && <Chip key={w} w={w} {...b.inSlot(i, w)} />)
 
 const step3 = {
-  text: "Drag each word onto the name it fits best.", ms: 4200,
+  text: "Drag each word onto the name it fits best.", ms: S3P.done,
   scene: t => {
     const b = boardAt(t, SL, SW, STOP, s3States)
-    const g = glove(t, { ...S3P, from: 150, to: 4000 })
+    const g = glove(t, { ...S3P, from: 150 })
     const placed = CASTING.slice(0, 3).map((w, k) => (t >= dragTimes(S3_MOVES[k])[1] + 220 ? w : null))
     const inTray = s3States.filter(s => t >= s[0]).pop()[1]
     return (
-      <Solo t={t} b={b} g={g} footer={footerBtn("Place a word on each name", false)}
+      <Solo b={b} g={g} footer={footerBtn("Place a word on each name", false)}
         chips={<>
           {trayChips(b, inTray.filter(w => !S3_MOVES.some(m => m.word === w && t >= m.at)))}
           {S3_MOVES.map(m => {
@@ -191,7 +188,7 @@ const B4 = layout(SL, SW, STOP, LEFT)
 const step4 = {
   text: "Some words are a real stretch. That's part of the fun.", ms: 2600,
   scene: t => (
-    <Solo t={t} b={B4} footer={footerBtn("Place a word on each name", false)}
+    <Solo b={B4} footer={footerBtn("Place a word on each name", false)}
       chips={<>{trayChips(B4, LEFT)}{seated(B4, CASTING.slice(0, 3))}</>}
       pulse={<>
         <Pulse {...(z => ({ x: z.x + z.w / 2, y: z.y + z.h / 2, w: z.w + 6, h: z.h + 6 }))(B4.zone(3))} t={t} start={300} dur={2200} />
@@ -201,18 +198,18 @@ const step4 = {
 }
 
 const S5 = { word: "Submarine", from: B4.tray.pos.Submarine, to: B4.inSlot(3, "Submarine"), at: 700 }
-const S5P = plan(YOU_REST, [S5])
+const S5P = plan(YOU_REST, [S5], GRAB)
 const EXTRAS = LEFT.filter(w => w !== "Submarine")
 const step5 = {
   text: "You get twice as many words as names, so some words get left out.", ms: 2700,
   scene: t => {
     const up = dragTimes(S5)[1]
     const b = boardAt(t, SL, SW, STOP, [[0, LEFT], [up, EXTRAS]])
-    const g = glove(t, { ...S5P, from: 150, to: 2000 })
+    const g = glove(t, { ...S5P, from: 150 })
     const done = t >= up + 220
     const fade = 1 - 0.6 * prog(t, up + 400, 500)
     return (
-      <Solo t={t} b={b} g={g} footer={footerBtn(done ? "Submit your casting" : "Place a word on each name", done)}
+      <Solo b={b} g={g} footer={footerBtn(done ? "Submit your casting" : "Place a word on each name", done)}
         chips={<>
           {trayChips(b, t < S5.at ? LEFT : EXTRAS, () => fade)}
           {t >= S5.at && !done && <Chip w="Submarine" {...carried(t, S5P, S5.at, up, S5.from, S5.to)} />}
@@ -223,79 +220,76 @@ const step5 = {
 }
 
 const B6 = layout(SL, SW, STOP, EXTRAS)
-const S6P = plan(YOU_REST, [{ tap: { x: PHONE.cx + 30, y: FOOT_Y + 4 }, at: 800 }])
-const solo6 = (t, g, pressed = 0) => (
-  <Solo t={t} b={B6} g={g} footer={footerBtn("Submit your casting", true, pressed)}
-    chips={<>{trayChips(B6, EXTRAS, () => 0.4)}{seated(B6, CASTING)}</>} />
-)
+const S6P = plan(YOU_REST, [{ tap: { x: AREA.cx + 30, y: FOOT_Y + 4 }, at: 800 }])
 const step6 = {
-  text: "When every name has a word, submit your casting.", ms: 1600,
-  scene: t => { const g = glove(t, { ...S6P, from: 150 }); return solo6(t, g, g.press) },
-}
-
-// ─── The group (screens 7-10) ─────────────────────────────────────────────
-
-const GL = 50
-const GW = 240
-const GTOP = 16
-const TEAM = [
-  { color: PLAYER.coral, x: 24, y: 170, rest: { x: 40, y: 206 } },
-  { color: PLAYER.blue, x: 316, y: 170, rest: { x: 292, y: 206 } },
-  { color: PLAYER.violet, x: 170, y: 334, rest: { x: 206, y: 320 } },
-]
-function Group({ t, face = "think", shown = [1, 1, 1], you = 1, gloves = [], bob = false, children }) {
-  return (
-    <>
-      {children}
-      {TEAM.map((m, i) => <Smiley key={i} x={m.x} y={m.y} color={m.color} face={face} shown={shown[i]} bob={bob ? -4 * Math.abs(Math.sin((t - i * 120) / 260)) : 0} />)}
-      <Smiley x={316} y={30} size={32} color={PLAYER.you} face="shush" label="You" shown={you} />
-      {gloves.map((g, i) => g && <Glove key={i} color={TEAM[i].color} {...g} />)}
-    </>
-  )
-}
-
-const G7 = layout(GL, GW, GTOP, WORDS)
-const step7 = {
-  text: "Now the other players get your board.", ms: 2100,
+  text: "When every name has a word, submit your casting.", ms: S6P.done,
   scene: t => {
-    const slide = prog(t, 200, 700)
+    const g = glove(t, { ...S6P, from: 150 })
     return (
-      <>
-        {slide < 1 && <><Phone bg={BG} slide={slide}><Board b={B6} />{trayChips(B6, EXTRAS, () => 0.4)}{seated(B6, CASTING)}</Phone></>}
-        <Group t={t} face="happy" you={0} shown={[0, 1, 2].map(i => prog(t, 1300 + i * 150, 300, easeBack))}>
-          <Board b={G7} shown={prog(t, 800, 400)} />
-          {WORDS.map((w, i) => <Chip key={w} w={w} {...G7.tray.pos[w]} shown={prog(t, 950 + i * 60, 250)} />)}
-        </Group>
-      </>
+      <Solo b={B6} g={g} footer={footerBtn("Submit your casting", true, g.press)}
+        chips={<>{trayChips(B6, EXTRAS, () => 0.4)}{seated(B6, CASTING)}</>} />
     )
   },
 }
 
-// Screen 8: each teammate moves words; a tag in their color rides on the
-// word they hold.
+// ─── The group (screens 7-10) ─────────────────────────────────────────────
+
+const TEAM = [{ player: PLAYER.coral }, { player: PLAYER.blue }, { player: PLAYER.violet }]
+const REST = CREW.map(restOf)
+function Group({ t, youFace = "shush", children, ...crew }) {
+  return (
+    <>
+      {children}
+      <Crew t={t} players={TEAM} {...crew} />
+      <Face {...ALONE} player={PLAYER.you} face={youFace} label="You" />
+    </>
+  )
+}
+
+// The same board: your words go back in the tray and the others turn up.
+const G7 = layout(SL, SW, STOP, WORDS)
+const step7 = {
+  text: "Now the other players get your board.", ms: 2600,
+  scene: t => {
+    const b = boardAt(t, SL, SW, STOP, [[0, EXTRAS], [450, WORDS]])
+    return (
+      <Group t={t} face="happy" youFace={t < 2200 ? "happy" : "shush"} shown={[0, 1, 2].map(i => prog(t, 1500 + i * 160, 300, easeBack))}>
+        <Board b={b} />
+        <MockButton x={AREA.cx} y={FOOT_Y} w={SW} h={38} bg={INK} ink={CREAM} label="Submit your casting" size={14} shown={1 - prog(t, 200, 250)} />
+        {trayChips(b, EXTRAS, () => 0.4 + 0.6 * prog(t, 450, 400))}
+        {CASTING.map((w, i) => {
+          const p = prog(t, 450 + i * 130, 600)
+          return <Chip key={w} w={w} {...mix(b.inSlot(i, w), G7.tray.pos[w], p)} lifted={Math.sin(p * Math.PI)} />
+        })}
+      </Group>
+    )
+  },
+}
+
+// Screen 8: each teammate moves words.
 const S8_SLOT = { Coffee: 0, Football: 1, Glitter: 2, Submarine: 3 }
 const s8Order = [["Coffee", 600, 0], ["Football", 1100, 1], ["Glitter", 1600, 2], ["Submarine", 2700, 0]]
 const s8States = [[0, WORDS]]
 s8Order.forEach(([w, a], k) => s8States.push([a + 650, WORDS.filter(x => !s8Order.slice(0, k + 1).map(o => o[0]).includes(x))]))
-const s8Layout = k => layout(GL, GW, GTOP, s8States[k][1])
+const s8Layout = k => layout(SL, SW, STOP, s8States[k][1])
 const S8_MOVES = s8Order.map(([w, a, who], k) => ({ word: w, who, from: s8Layout(k).tray.pos[w], to: s8Layout(k).inSlot(S8_SLOT[w], w), at: a }))
-const S8P = TEAM.map((m, i) => plan(m.rest, S8_MOVES.filter(x => x.who === i)))
+const S8P = REST.map((rest, i) => plan(rest, S8_MOVES.filter(x => x.who === i), GRAB))
 
 const step8 = {
-  text: "They work together to guess which word you put on each name.", ms: 3800,
+  text: "They work together to guess which word you put on each name.", ms: doneBy(...S8P),
   scene: t => {
-    const b = boardAt(t, GL, GW, GTOP, s8States)
+    const b = boardAt(t, SL, SW, STOP, s8States)
     const inTray = s8States.filter(s => t >= s[0]).pop()[1]
     const done = m => t >= dragTimes(m)[1] + 220
     const placed = NAMES.map((_, i) => S8_MOVES.find(m => S8_SLOT[m.word] === i && done(m))?.word ?? null)
     return (
-      <Group t={t} gloves={S8P.map(p => glove(t, { ...p, from: 150, to: p.holds.at(-1)[1] + 350 }))}>
+      <Group t={t} hands={S8P.map(p => glove(t, { ...p, from: 150 }))}>
         <Board b={b} />
         {trayChips(b, inTray.filter(w => !S8_MOVES.some(m => m.word === w && t >= m.at)))}
         {S8_MOVES.map(m => {
           if (t < m.at || done(m)) return null
           const [down, up] = dragTimes(m)
-          return <Chip key={m.word} w={m.word} {...carried(t, S8P[m.who], down, up, m.from, m.to)} tag={TEAM[m.who].color} />
+          return <Chip key={m.word} w={m.word} {...carried(t, S8P[m.who], down, up, m.from, m.to)} />
         })}
         {seated(b, placed)}
       </Group>
@@ -303,20 +297,18 @@ const step8 = {
   },
 }
 
-const G9 = layout(GL, GW, GTOP, WORDS.filter(w => !GUESS.includes(w)))
-const READY_Y = G9.bottom + 26
-const S9_TAPS = [600, 1100, 1600]
-const S9P = TEAM.map((m, i) => plan(m.rest, [{ tap: { x: 150 + i * 20, y: READY_Y + 4 }, at: S9_TAPS[i] }]))
+const G9 = layout(SL, SW, STOP, WORDS.filter(w => !GUESS.includes(w)))
+const S9P = everyoneTaps(REST, { x: AREA.cx, y: FOOT_Y }, 700)
 const step9 = {
-  text: "When they're all happy with the board, they tap Ready.", ms: 2400,
+  text: "When they're all happy with the board, they tap Ready.", ms: doneBy(...S9P),
   scene: t => {
-    const gl = S9P.map((p, i) => glove(t, { ...p, from: 150, to: S9_TAPS[i] + 500 }))
+    const hands = S9P.map(p => glove(t, { ...p, from: 150 }))
     return (
-      <Group t={t} gloves={gl} face="think">
+      <Group t={t} hands={hands}>
         <Board b={G9} />
         {trayChips(G9, WORDS.filter(w => !GUESS.includes(w)))}
         {seated(G9, GUESS)}
-        <MockButton x={170} y={READY_Y} w={GW} h={38} bg={INK} ink={CREAM} label="Ready" size={14} pressed={Math.max(...gl.map(g => g.press))} />
+        <MockButton x={AREA.cx} y={FOOT_Y} w={SW} h={38} bg={INK} ink={CREAM} label="Ready" size={14} pressed={Math.max(...hands.map(h => h.press))} />
       </Group>
     )
   },
@@ -355,14 +347,14 @@ function RevealPanel({ i, t, start }) {
   )
 }
 const step10 = {
-  text: "Then your real choices are revealed, and you see which ones the group matched.", ms: 2800,
+  text: "Then your real choices are revealed, and you see which ones the group matched.", ms: 4600,
   scene: t => {
     const start = 500
     const end = start + LEAD + 7 * BEAT + FLIP_MS
     return (
-      <Group t={t} face={t > end ? "happy" : "think"} bob={t > end + 200}>
+      <Group t={t} face={t > end ? "happy" : "think"} youFace={t > end ? "happy" : "shush"} bob={t > end ? clamp01((4600 - t) / 400) : 0}>
         {NAMES.map((_, i) => <RevealPanel key={i} i={i} t={t} start={start} />)}
-        <div style={{ position: "absolute", left: GL, top: R_TOP + 2 * (PANEL_H + 14) + 6, width: GW, fontSize: 15, fontWeight: 800, color: CREAM, opacity: prog(t, end, 300), zIndex: 7 }}>
+        <div style={{ position: "absolute", left: SL, top: R_TOP + 2 * (PANEL_H + 14) + 6, width: SW, fontSize: 15, fontWeight: 800, color: CREAM, opacity: prog(t, end, 300), zIndex: 7 }}>
           The group matched 3 of 4.
         </div>
       </Group>
@@ -371,6 +363,6 @@ const step10 = {
 }
 
 export default {
-  bg: BG,
+  bg: BG, dark: DARK, btn: INK, btnInk: CREAM,
   steps: [step1, step2, step3, step4, step5, step6, step7, step8, step9, step10],
 }

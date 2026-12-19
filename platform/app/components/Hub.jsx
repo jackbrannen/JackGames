@@ -198,15 +198,14 @@ export default function Hub() {
         )}
       </div>
       {info && (
-        <Modal theme={{ mid: "#1C1C26" }} onClose={() => setInfo(null)} title={info.name}
+        <HowToPlay gameId={info.id} tutorial={SCREENS[info.id]?.tutorial} theme={{ mid: "#1C1C26" }} onClose={() => setInfo(null)} title={info.name}
+          onFinish={() => navigate(`/${info.id}`)} finishLabel="Play"
           footer={
             <div style={modalStyle.buttons}>
               <button onClick={() => navigate(`/${info.id}`)} style={modalStyle.action(YELLOW, "#000")}>Play {info.name}</button>
               <button onClick={() => setInfo(null)} style={modalStyle.cancel}>Close</button>
             </div>
-          }>
-          <HowToPlay gameId={info.id} tutorial={SCREENS[info.id]?.tutorial} />
-        </Modal>
+          } />
       )}
       {profileOpen && <ProfileModal onClose={() => setProfileOpen(false)} onSaved={setProfile} />}
       {logOpen && <GameLog onClose={() => setLogOpen(false)} />}

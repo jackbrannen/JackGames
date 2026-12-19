@@ -1,7 +1,7 @@
 // First to Worst's How to Play: 12 tap-through screens. Screens 1-8 are you
 // (writing words for others, then ranking the five you're dealt); 9-12 are
-// the group rebuilding someone else's ranking on one shared list while they
-// keep quiet. The look copies the real screens: five stacked text boxes over
+// the others rebuilding your ranking on one shared list while you keep
+// quiet. You sit top right throughout; the others cluster bottom left. The look copies the real screens: five stacked text boxes over
 // a Submit footer; the ranking list of full-width rows (number box, word,
 // drag handle) between FIRST and WORST with Lock it in; and the real reveal,
 // every word sliding at once from the group's order to the real one, then
@@ -84,8 +84,7 @@ function listAt(t, order, moves) {
 const L = AREA.x
 const W = AREA.w
 const FOOT_Y = 308
-// You're one of the guessers later, so you sit with them from the start.
-const YOU_REST = restOf(CREW[0])
+const YOU_REST = restOf(ALONE)
 
 const FOR = ["Sarah", "Dan", "Mia", "Leo", "Ava"]
 const MINE = ["Sunshine", "Mold", "Stapler", "Jazz", "Tax day"]
@@ -96,7 +95,7 @@ function Solo({ children, footer, g }) {
     <>
       {children}
       {footer}
-      <Face {...CREW[0]} player={PLAYER.you} label="You" />
+      <Face {...ALONE} player={PLAYER.you} label="You" />
       {g && <Hand player={PLAYER.you} {...g} />}
     </>
   )
@@ -220,20 +219,22 @@ const step8 = {
 
 // ─── The group (screens 9-12) ─────────────────────────────────────────────
 
-// The guessers: you and two others. The ranker sits out, shushing.
-const TEAM = [{ player: PLAYER.you, label: "You" }, { player: PLAYER.coral }, { player: PLAYER.blue }]
+// The guessers are the other three. You ranked this list, so you sit out,
+// shushing.
+const TEAM = [{ player: PLAYER.coral }, { player: PLAYER.blue }, { player: PLAYER.violet }]
 const REST = CREW.map(restOf)
-function Group({ t, rankerFace = "shush", ranker = 1, children, ...crew }) {
+function Group({ t, youFace = "shush", children, ...crew }) {
   return (
     <>
       {children}
       <Crew t={t} players={TEAM} {...crew} />
-      <Face {...ALONE} player={PLAYER.violet} face={rankerFace} shown={ranker} />
+      <Face {...ALONE} player={PLAYER.you} face={youFace} label="You" />
     </>
   )
 }
 
-const SHARED = ["Mondays", "Sushi", "Glitter", "Fireworks", "Jury duty"]
+// Your five words, in the order the group starts from.
+const SHARED = ["Traffic", "Socks", "Electricity", "Pizza", "Rom-coms"]
 function SharedList({ rows, shown = 1 }) {
   return (
     <div style={{ position: "absolute", inset: 0, opacity: clamp01(shown) }}>
@@ -246,11 +247,11 @@ function SharedList({ rows, shown = 1 }) {
 const still = list => list.map((word, i) => ({ word, i, dy: 0, n: i + 1, held: 0 }))
 
 const step9 = {
-  text: "Now the group works on someone else's ranking.", ms: 2100,
+  text: "Now the group works on your ranking.", ms: 2400,
   scene: t => (
     <>
       {waiting(1 - prog(t, 200, 300))}
-      <Group t={t} face="happy" shown={[1, prog(t, 1150, 300, easeBack), prog(t, 1310, 300, easeBack)]} ranker={prog(t, 1500, 300, easeBack)}>
+      <Group t={t} face="happy" youFace={t < 2000 ? "happy" : "shush"} shown={[0, 1, 2].map(i => prog(t, 1000 + i * 160, 300, easeBack))}>
         <SharedList rows={still(SHARED)} shown={prog(t, 550, 400)} />
       </Group>
     </>
@@ -258,15 +259,15 @@ const step9 = {
 }
 
 const S10_MOVES = [
-  { word: "Fireworks", from: 3, to: 0, at: 700, dur: 1000, who: 1 },
-  { word: "Mondays", from: 1, to: 4, at: 2400, dur: 1000, who: 2 },
+  { word: "Electricity", from: 2, to: 0, at: 700, dur: 900, who: 0 },
+  { word: "Traffic", from: 1, to: 4, at: 2300, dur: 1000, who: 2 },
 ]
-const S10P = REST.map((rest, i) => i > 0 && plan(rest, S10_MOVES.filter(x => x.who === i).map(x => ({ from: handle(x.from), to: handle(x.to), at: x.at, dur: x.dur }))))
-const GUESS = ["Fireworks", "Sushi", "Glitter", "Jury duty", "Mondays"]
+const S10P = REST.map((rest, i) => plan(rest, S10_MOVES.filter(x => x.who === i).map(x => ({ from: handle(x.from), to: handle(x.to), at: x.at, dur: x.dur }))))
+const GUESS = ["Electricity", "Socks", "Pizza", "Rom-coms", "Traffic"]
 const step10 = {
-  text: "They work together to guess the order that person chose.", ms: doneBy(...S10P),
+  text: "They work together to guess the order you chose.", ms: doneBy(...S10P),
   scene: t => (
-    <Group t={t} hands={S10P.map(p => p && glove(t, { ...p, from: 150 }))}>
+    <Group t={t} hands={S10P.map(p => glove(t, { ...p, from: 150 }))}>
       <SharedList rows={listAt(t, SHARED, S10_MOVES)} />
     </Group>
   ),
@@ -289,8 +290,8 @@ const step11 = {
 // Screen 12: the reveal as the game plays it. The group's order for 1.5 s,
 // then every word slides at once to its real spot (900 ms), then each
 // shows how far off the group was, its points and who wrote it.
-const TRUTH = ["Sushi", "Fireworks", "Glitter", "Mondays", "Jury duty"]
-const BY = { Sushi: "Leo", Fireworks: "Ava", Glitter: "Dan", Mondays: "Sarah", "Jury duty": "You" }
+const TRUTH = RANKED
+const BY = { Electricity: "Ava", Pizza: "Leo", "Rom-coms": "Sarah", Socks: "Mia", Traffic: "Dan" }
 const R_H = 50
 const R_STEP = R_H + 4
 const RY = LIST_Y
@@ -329,7 +330,7 @@ const step12 = {
     const p = bezier(clamp01((t - start - LEAD) / SLIDE))
     const landed = t >= start + LEAD + SLIDE
     return (
-      <Group t={t} face={landed ? "happy" : "think"} rankerFace={landed ? "happy" : "shush"}>
+      <Group t={t} face={landed ? "happy" : "think"} youFace={landed ? "happy" : "shush"}>
         <EndLabel x={L} y={RY - 18}>FIRST</EndLabel>
         {TRUTH.map((_, i) => <div key={i} style={{ position: "absolute", left: L, top: RY + i * R_STEP, width: 30, height: R_H, background: DARK, color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: 900, zIndex: 7 }}>{i + 1}</div>)}
         {GUESS.map(word => {

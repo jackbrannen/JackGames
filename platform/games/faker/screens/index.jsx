@@ -2,6 +2,7 @@ import { Writing, Voting, Arguing, Reveal, endProposal, SIDE } from "./Phases.js
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
 import { Recap, RecapCard, RecapBox, Dim, Strong } from "../../../app/components/Recap.jsx"
 import { FONT_SIZE } from "../../../app/components/styles.js"
+import tutorial from "../tutorial.jsx"
 
 // Under the final scores: every round, its take, who wrote it, everyone's
 // real answer and who the faker was.
@@ -34,4 +35,5 @@ export default {
   screenKey: view => `${view.game.ri}`,
   proposals: { endEarly: endProposal },
   EndExtra: RoundByRound,
+  tutorial,
 }

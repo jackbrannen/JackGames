@@ -4,7 +4,7 @@ Written 2026-12-19 for a Claude session (possibly on another account) picking up
 
 ## Where things stand
 
-Five games have a tutorial, all approved by Jack and live at https://games.jackbrannen.com:
+Six games have a tutorial. The first five are approved by Jack and live at https://games.jackbrannen.com:
 
 | Game | Screens | File |
 |---|---|---|
@@ -13,12 +13,13 @@ Five games have a tutorial, all approved by Jack and live at https://games.jackb
 | First to Worst | 12 | `platform/games/firsttoworst/tutorial.jsx` |
 | Overboard | 13 | `platform/games/overboard/tutorial.jsx` |
 | Exquisite Corpse | 8 | `platform/games/exquisitecorpse/tutorial.jsx` |
+| Faker (not live) | 13 | `platform/games/faker/tutorial.jsx` |
 
-**Not live yet:** commit `4753497` on `faker-and-tutorials`. During Exquisite Corpse's fold, the blue page now shows behind the paper instead of white. Jack asked for it, and the tests pass, but he hasn't said to deploy it. Ask him first.
+**Not live yet:** Faker's tutorial (`342e02a` on `faker-and-tutorials`), built 2026-12-19 after Jack said Faker was ready for one. Its tests pass; it's waiting for his review and his go-ahead to deploy. Exquisite Corpse's fold fix went live 2026-12-19 as `7306063`.
 
 **Next:** Jack's pattern is "Great! Next game": pick the next game, write its script yourself, build it, check it, then show him. Go in hub order (`platform/app/components/gameList.jsx`, the Easy Peasy group first):
 
-1. **Faker:** skipped so far because it only went live on 2026-12-19 and may still change while Jack tests it. Ask him whether it's ready for a tutorial.
+1. **Faker:** built, waiting for Jack's review.
 2. **Mr. White**
 3. **Copycats**
 4. **Game of What**
@@ -87,7 +88,7 @@ Other lessons from his reviews:
 
 ## Open items
 
-1. Deploy `4753497` (the fold fix) when Jack says so.
+1. Deploy Faker's tutorial (`342e02a`) when Jack says so.
 2. Next tutorial: see "Next" above.
 3. Unanswered question from earlier: should So Clover's real solving board get white clue boxes to match its tutorial? It uses yellow text on green now.
 4. None of the tutorials has been tried on a real phone yet.

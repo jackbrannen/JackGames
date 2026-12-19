@@ -3,7 +3,7 @@
 // Every piece is placed by its center (the hand by its fingertip) in the
 // stage's own 340 × 400 coordinates. There's no phone frame: what's on
 // screen floats on the game's color, and stays put from screen to screen.
-import { caretOn, clamp01 } from "./motion.js"
+import { caretOn, clamp01, easeBack, prog } from "./motion.js"
 
 // One color per player: the hand's fill, and the filter that turns the
 // standard yellow emoji into that color. "You" is always yellow.
@@ -39,6 +39,26 @@ export function Face({ x, y, player, face = "happy", label, size = 42, shown = 1
   )
 }
 
+// Someone talking out loud: `b` is { says, x, y, w, tail, end }, the bubble's
+// top left corner and width, and where its tail's tip points. It pops in at
+// `start`; `gone` (0 to 1) fades it out. `bobAt` bobs the speaker meanwhile.
+const BUBBLE_H = 36
+export function Bubble({ b, t, start, gone = 0, ink = "#1D1D1D" }) {
+  const p = prog(t, start, 320, easeBack)
+  const shown = Math.min(prog(t, start, 160), 1 - gone)
+  if (shown <= 0) return null
+  const base = b.end < b.y ? b.y + 2 : b.y + BUBBLE_H - 2
+  return (
+    <div style={{ position: "absolute", inset: 0, opacity: shown, zIndex: 15, transformOrigin: `${b.tail}px ${b.end}px`, transform: `scale(${0.8 + 0.2 * p})` }}>
+      <svg width="340" height="400" style={{ position: "absolute", left: 0, top: 0, overflow: "visible" }}>
+        <path d={`M${b.tail - 6} ${base}L${b.tail} ${b.end}L${b.tail + 6} ${base}Z`} fill="#FFFFFF" />
+      </svg>
+      <div style={{ position: "absolute", left: b.x, top: b.y, width: b.w, height: BUBBLE_H, borderRadius: 14, background: "#FFFFFF", color: ink, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13.5, fontWeight: 800, whiteSpace: "nowrap" }}>{b.says}</div>
+    </div>
+  )
+}
+export const bobAt = (t, start, dur = 900) => (t > start && t < start + dur ? -5 * Math.abs(Math.sin((t - start) / 130)) : 0)
+
 // A pointing hand, its fingertip at (x, y): one outline, all in the
 // player's color. A press squeezes it a little and shows a ring where it
 // touches.
@@ -69,6 +89,11 @@ export function Crew({ t, players, face = "think", shown = [1, 1, 1], bob = 0, h
     </>
   )
 }
+
+// A player's raised hand, voting in the room.
+export const RaisedHand = ({ x, y, player, shown = 1 }) => shown > 0 && (
+  <div style={{ ...at(x, y + 14 * (1 - shown), 36, 36), display: "flex", alignItems: "center", justifyContent: "center", fontSize: 30, lineHeight: 1, filter: player.tint, opacity: clamp01(shown), zIndex: 22 }}>✋</div>
+)
 
 // A soft glow around a spot, breathing while it's on.
 export function Pulse({ x, y, w, h, t, start, dur, color = "#FFF3A8", round = 4 }) {

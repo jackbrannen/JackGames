@@ -9,7 +9,7 @@
 // The look copies the real screens (screens/Phases.jsx): crimson page, the
 // take in a dark box, the gold secret box, tap-to-pick rows with a ring that
 // turns into a ✓, and the reveal's cards turning over.
-import { at, Hand, Face, Pulse, MockButton, Caret, PLAYER, ALONE, CREW, AREA, restOf } from "../../app/components/tutorial/pieces.jsx"
+import { at, Hand, Face, Bubble, bobAt, Pulse, MockButton, Caret, PLAYER, ALONE, CREW, AREA, restOf } from "../../app/components/tutorial/pieces.jsx"
 import { prog, glove, plan, typed, typedEnd, easeBack, linear, clamp01 } from "../../app/components/tutorial/motion.js"
 
 const BG = "#B3263A"
@@ -73,7 +73,6 @@ const You = ({ g, face }) => (
   </>
 )
 // The others. `talk[i]` is when that player starts talking: they bob a moment.
-const bobAt = (t, start, dur = 900) => (t > start && t < start + dur ? -5 * Math.abs(Math.sin((t - start) / 130)) : 0)
 const Others = ({ t, shown = 1, face = "happy", talk = [] }) => CAST.map((c, i) => (
   <Face key={c.label} {...CREW[i]} player={c.player} label={c.label} face={face} shown={shown} bob={talk[i] ? bobAt(t, talk[i]) : 0} />
 ))
@@ -261,24 +260,6 @@ const SAYS = [
   { says: "Open top. Fillings. Taco!", x: 92, y: 264, w: 192, tail: CREW[2].x, end: 337 },
 ]
 const MY_SAYS = { says: "No tortilla, no taco!", x: 162, y: 92, w: 166, tail: 314, end: 72 }
-const BUB_H = 36
-
-function Bubble({ b, t, start, gone = 0 }) {
-  const p = prog(t, start, 320, easeBack)
-  const shown = Math.min(prog(t, start, 160), 1 - gone)
-  if (shown <= 0) return null
-  const up = b.end < b.y
-  const base = up ? b.y + 2 : b.y + BUB_H - 2
-  return (
-    <div style={{ position: "absolute", inset: 0, opacity: shown, zIndex: 15, transformOrigin: `${b.tail}px ${b.end}px`, transform: `scale(${0.8 + 0.2 * p})` }}>
-      <svg width="340" height="400" style={{ position: "absolute", left: 0, top: 0, overflow: "visible" }}>
-        <path d={`M${b.tail - 6} ${base}L${b.tail} ${b.end}L${b.tail + 6} ${base}Z`} fill={WHITE} />
-      </svg>
-      <div style={{ position: "absolute", left: b.x, top: b.y, width: b.w, height: BUB_H, borderRadius: 14, background: WHITE, color: "#2A0A10", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13.5, fontWeight: 800, whiteSpace: "nowrap" }}>{b.says}</div>
-    </div>
-  )
-}
-
 const S7_AT = [700, 1700, 2700]
 const step7 = {
   text: "Everyone else argues the side they voted for, out loud.", ms: 3900,

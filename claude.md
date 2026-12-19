@@ -10,6 +10,7 @@ Jack's multiplayer party games: players join a room on their own phones and play
 - `tools/open-players/`: opens several browser players at once.
 - `GiftsSurvey/`: a one-time spiritual gifts survey for Jack's community group (its own Worker, `gifts-survey`). Kept for now.
 - `TUTORIAL_BRIEF.md`: brief for writing the animated How to Play scripts.
+- `TUTORIALS_HANDOFF.md`: where the How to Play tutorials stand, how to build and ship one, and Jack's tutorial rules. Read it before working on a tutorial.
 - `art/` (not in git): the original full-size art (Hearing Voices character cards, Avalon characters). It lives in Dropbox and `link-secrets.sh` links it in; the platform serves small copies from `platform/public/`.
 
 The old Next.js + Supabase games (one folder per game, plus the JackGames hub) were retired on 2026-10-31 and removed from this repo on 2026-12-04; they're in git history before that. Their Vercel projects and the Supabase project are paused.

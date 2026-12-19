@@ -19,7 +19,7 @@ let platformGames: [LiveGame] = [
     LiveGame(name: "Drawful", id: "drawful"), LiveGame(name: "Exquisite Corpse", id: "exquisitecorpse"),
     LiveGame(name: "First to Worst", id: "firsttoworst"),
     LiveGame(name: "Game of What", id: "gameofwhat"), LiveGame(name: "Mr. White", id: "mrwhite"),
-    LiveGame(name: "Nominations", id: "nominations"), LiveGame(name: "Overboard", id: "overboard"),
+    LiveGame(name: "Faker", id: "faker"), LiveGame(name: "Overboard", id: "overboard"),
     LiveGame(name: "Same Page", id: "samepage"), LiveGame(name: "Secret Phrase", id: "secretphrase"),
     LiveGame(name: "So Clover", id: "soclover"), LiveGame(name: "Telestrations", id: "telestrations"),
     LiveGame(name: "Things in Rings", id: "thingsinrings"),

@@ -4,7 +4,7 @@ import wordbirds from "./wordbirds/game.js"
 import samepage from "./samepage/game.js"
 import gameofwhat from "./gameofwhat/game.js"
 import mrwhite from "./mrwhite/game.js"
-import nominations from "./nominations/game.js"
+import faker from "./faker/game.js"
 import overboard from "./overboard/game.js"
 import typecast from "./typecast/game.js"
 import secretphrase from "./secretphrase/game.js"
@@ -29,7 +29,7 @@ export const GAMES = {
   [samepage.id]: samepage,
   [gameofwhat.id]: gameofwhat,
   [mrwhite.id]: mrwhite,
-  [nominations.id]: nominations,
+  [faker.id]: faker,
   [overboard.id]: overboard,
   [typecast.id]: typecast,
   [secretphrase.id]: secretphrase,

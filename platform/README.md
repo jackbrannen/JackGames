@@ -2,7 +2,7 @@
 
 The rebuild described in [../rebuild/SPEC.md](../rebuild/SPEC.md): one Cloudflare Worker serving every game, one Durable Object per room, one WebSocket per phone.
 
-Games so far: Word Birds (the pilot), Same Page, The Game of What, Mr. White, Nominations, Overboard, Typecast, Secret Phrase, What On Earth, Things in Rings, So Clover, Copycats, First to Worst, Codenames, Drawful, Exquisite Corpse, Telestrations, Avalon, Sound Board, Decrypto, Fishbowl, Reverse Charades, Hearing Voices. That is every game; Alpha Jam was retired (2026-10-25) and isn't coming over.
+Games so far: Word Birds (the pilot), Same Page, The Game of What, Mr. White, Faker, Overboard, Typecast, Secret Phrase, What On Earth, Things in Rings, So Clover, Copycats, First to Worst, Codenames, Drawful, Exquisite Corpse, Telestrations, Avalon, Sound Board, Decrypto, Fishbowl, Reverse Charades, Hearing Voices. That is every game; Faker replaced Nominations on 2026-12-19; Alpha Jam was retired (2026-10-25) and isn't coming over.
 
 ## Layout
 

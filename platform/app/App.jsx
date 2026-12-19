@@ -1,5 +1,6 @@
 // Routes: /  the hub · /<game>  a game's home · /<game>/<CODE>  a room
 import { useEffect } from "react"
+import { RENAMED } from "../worker/redirect.js"
 import { usePath, navigate } from "./lib/nav.js"
 import { GAMES } from "../games/index.js"
 import Hub from "./components/Hub.jsx"
@@ -10,7 +11,8 @@ import { HUB_THEME, themeVars } from "./theme.js"
 export default function App() {
   const path = usePath()
   const [gameId, rawCode, ...rest] = path.split("/").filter(Boolean)
-  const def = gameId ? GAMES[gameId.toLowerCase()] : null
+  // A retired game's address opens the game that replaced it (Nominations → Faker).
+  const def = gameId ? GAMES[gameId.toLowerCase()] ?? GAMES[RENAMED[gameId.toLowerCase()]] : null
   const code = rawCode?.toUpperCase()
 
   useEffect(() => {

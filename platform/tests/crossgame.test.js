@@ -51,7 +51,7 @@ for (const def of Object.values(GAMES)) {
         wordbirds: { raceReady: "ready", requestNewLetters: "new letters", answerNewLetters: "agree", proposeWinner: "round done", adjustScore: "scores" },
         gameofwhat: { submitQuestion: "write a question", submitAnswer: "writes an answer" },
         mrwhite: { eliminateMe: "i've been eliminated", guessWord: "one guess" },
-        nominations: { submitSuperlative: "write a superlative", chooseRole: "choose how to play", pickTarget: "pick who it fits", vote: "votes" },
+        faker: { submitTake: "writes one hot take", side: "agree or disagree", accuse: "who's the faker", endEarly: "end game" },
         overboard: { submitQuestion: "lock it in", move: "drag each hint", setReady: "tap ready", react: "react with the emoji" },
         typecast: { addName: "add a name", removeName: "remove", lockRoster: "lock in the list", castMove: "drag one word", submitCasting: "submit your casting", guessMove: "dragging the words", setReady: "tap ready" },
         secretphrase: { startAnswer: "start my answer", endAnswer: "done answering", revealPhrase: "guess the phrase", vote: "everyone votes" },

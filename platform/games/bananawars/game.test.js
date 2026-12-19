@@ -389,6 +389,23 @@ describe("fuzz", () => {
   }
 })
 
+describe("your own unfinished word", () => {
+  it("can be cut in two: the loose end becomes your island", () => {
+    const r = room()
+    const [b, g1] = r.players
+    play(r, b, "CATS", 0, 0)
+    expect(back(r, b, [2, 0]).ok).toBe(true)
+    expect(at(r, 3, 0)).toMatchObject({ s: "island", o: "boys" })
+    expect(b.act("done").error).toContain("Fix your island first")
+  })
+  it("but the other team's can't be cut", () => {
+    const r = room()
+    const [b, g1] = r.players
+    play(r, b, "CATS", 0, 0)
+    expect(back(r, g1, [2, 0]).error).toBeTruthy()
+  })
+})
+
 describe("protected paths", () => {
   // Center C, then X and Y to its right. A girls' word hangs off X; a boys'
   // word hangs off Y, so X holds both and Y holds only the boys'.

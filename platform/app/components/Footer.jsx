@@ -10,23 +10,21 @@ import { fade } from "../theme.js"
 
 const DIVIDER = `1px solid ${fade("on-dark", 0.09)}`
 
-// While the on-screen keyboard is up, iOS lets the visible part of the page
-// pan around (and past) the page, carrying a bottom-pinned bar with it, so
-// the footer could end up mid-screen. Then the footer is placed from the
-// visible area instead: the y of its bottom edge, measured from the top the
-// fixed bar is placed against. null when the keyboard is down, and the
-// footer keeps its plain bottom: 0.
+// While the on-screen keyboard is up, the footer steps aside. iOS lets the
+// visible part of the page pan around a bottom-pinned bar, and placing the
+// bar from visualViewport still left it mid-screen on iOS 26 Safari (its
+// floating address bar), so it isn't placed at all: it comes back when the
+// keyboard goes down (tap ✓ or outside the field).
 const KEYBOARD_MIN = 120
-function useKeyboardBottom() {
-  const [bottom, setBottom] = useState(null)
+function useKeyboardUp() {
+  const [up, setUp] = useState(false)
   useEffect(() => {
     const vv = window.visualViewport
     if (!vv) return
     const update = () => {
       const el = document.activeElement
       const typing = !!el && (el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && !["checkbox", "radio", "range", "button", "submit"].includes(el.type)) || el.isContentEditable)
-      const up = typing && document.documentElement.clientHeight - vv.height > KEYBOARD_MIN
-      setBottom(up ? Math.round(vv.offsetTop + vv.height) : null)
+      setUp(typing && document.documentElement.clientHeight - vv.height > KEYBOARD_MIN)
     }
     update()
     vv.addEventListener("resize", update)
@@ -40,22 +38,20 @@ function useKeyboardBottom() {
       document.removeEventListener("focusout", update)
     }
   }, [])
-  return bottom
+  return up
 }
 
 export default function Footer({ height = FOOTER_H, pause = false, children }) {
   const { theme, menuOpen, setMenuOpen, setFooterH, act, toast, connected } = useRoomCtx()
   useEffect(() => { setFooterH(height) }, [height, setFooterH])
-  const kbBottom = useKeyboardBottom()
-  // Above the keyboard there's no home indicator to keep clear of.
-  const place = kbBottom == null
-    ? { bottom: 0, height: `calc(${height}px + env(safe-area-inset-bottom))`, paddingBottom: "env(safe-area-inset-bottom)" }
-    : { top: kbBottom - height, height }
+  const keyboardUp = useKeyboardUp()
   return (
     <div data-testid="footer" style={{
-      position: "fixed", left: 0, right: 0, ...place,
+      position: "fixed", left: 0, right: 0, bottom: 0,
+      height: `calc(${height}px + env(safe-area-inset-bottom))`, paddingBottom: "env(safe-area-inset-bottom)",
+      display: keyboardUp ? "none" : "flex",
       paddingLeft: GUTTER, paddingRight: GUTTER,
-      background: theme.dark, display: "flex", alignItems: "stretch",
+      background: theme.dark, alignItems: "stretch",
       borderTop: DIVIDER, zIndex: 80,
     }}>
       <button

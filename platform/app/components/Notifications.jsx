@@ -1,6 +1,7 @@
 // Strips at the top of the screen for pokes, messages and toasts. They
-// arrive over the room socket and are never stored. A poke aimed at me
-// pings, vibrates and flashes. Tap or swipe to dismiss; each goes after 4 s.
+// arrive over the room socket and are never stored. Everyone sees every
+// poke and message, their own included. A poke aimed at me pings, vibrates
+// and flashes. Tap or swipe to dismiss; each goes after 4 s.
 import { useEffect, useRef, useState } from "react"
 import { useRoomCtx } from "../room/RoomContext.js"
 import { sideX } from "./styles.js"
@@ -33,9 +34,8 @@ export default function Notifications() {
   useEffect(() => conn.onEvent(msg => {
     if (msg.t !== "notify") return
     const forMe = msg.kind === "poke" && msg.toId === meRef.current
-    // My own poke or message: the sender already sees "✓" on the button.
-    if (msg.fromId && msg.fromId === meRef.current) return
-    setItems(prev => (prev.some(n => n.id === msg.id) ? prev : [{ ...msg, forMe, exiting: false }, ...prev]))
+    const byMe = !!msg.fromId && msg.fromId === meRef.current
+    setItems(prev => (prev.some(n => n.id === msg.id) ? prev : [{ ...msg, forMe, byMe, exiting: false }, ...prev]))
     if (forMe) {
       if (navigator.vibrate) navigator.vibrate([80, 40, 160])
       playPing()
@@ -90,9 +90,9 @@ export default function Notifications() {
             }}>
             <div style={{ flex: 1 }}>
               <div style={{ fontSize: 14, fontWeight: 700, lineHeight: 1.3 }}>
-                {n.kind === "poke" ? (n.forMe ? `👉 ${n.from} poked you` : `👉 ${n.from} poked ${n.to}`) : n.text}
+                {n.kind === "poke" ? `👉 ${n.byMe ? "You" : n.from} poked ${n.forMe ? "you" : n.to}` : n.text}
               </div>
-              {n.kind === "message" && <div style={{ fontSize: 13, opacity: MUTED, marginTop: 2 }}>{n.from}</div>}
+              {n.kind === "message" && <div style={{ fontSize: 13, opacity: MUTED, marginTop: 2 }}>{n.byMe ? "You" : n.from}</div>}
             </div>
             <div style={{ fontSize: 13, opacity: MUTED, lineHeight: 1, flexShrink: 0, marginTop: 1 }}>✕</div>
           </div>

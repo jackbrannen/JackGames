@@ -1,8 +1,9 @@
-// Under the shared co-op end screen: each board's points and its four clues.
+// Under the shared co-op end screen: each board's points, then the board
+// itself (the right answer with its clues), each card marked right or wrong
+// as the group last had it.
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
 import { Recap, RecapCard, Dim, Strong } from "../../../app/components/Recap.jsx"
-import { FONT_SIZE, FONT_WEIGHT } from "../../../app/components/styles.js"
-import { NO_CLUE } from "../game.js"
+import Clover from "../Clover.jsx"
 
 export default function BoardResults() {
   const { view, theme, nameOf } = useRoomCtx()
@@ -17,12 +18,9 @@ export default function BoardResults() {
             {r.blank ? <Dim>no clues, skipped</Dim> : r.points === null ? <Dim>skipped</Dim>
               : <><Strong color={r.points === 5 ? theme.nameInk : undefined}>{r.points}</Strong><Dim>{r.points === 1 ? " point" : " points"}{r.points === 5 ? ", perfect" : ""}</Dim></>}
           </>}>
-            {!r.blank && (
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 6 }}>
-                {r.clues.map((c, i) => (
-                  <div key={i} style={{ background: c === NO_CLUE ? theme.dark : theme.btn, color: c === NO_CLUE ? theme.onDark : theme.btnText, padding: "8px 10px", fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.heavy, textTransform: "uppercase", overflowWrap: "anywhere", minWidth: 0 }}>{c}</div>
-                ))}
-              </div>
+            {!r.blank && r.key && (
+              <Clover id={`end-${r.owner}`} slots={r.key} pool={[]} clues={r.clues} showPool={false}
+                marks={(r.correct ?? []).map(c => (c ? "right" : "wrong"))} />
             )}
           </RecapCard>
         </div>

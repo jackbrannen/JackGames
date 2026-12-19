@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest"
 import { joinedRoom } from "../../tests/harness.js"
-import { INTRO_MS } from "./game.js"
+import { INTRO_MS, wordPoints } from "./game.js"
 
 const g = c => c.view.game
 const byId = (players, id) => players.find(c => c.me === id)
@@ -94,14 +94,44 @@ describe("guessing", () => {
     expect(g(x).guess).toEqual([...truth.slice(1), truth[0]])
     expect(x.act("move", { word: truth[0], to: 0, at: 0 }).error).toBe("Someone else just moved that one.")
     expect(x.act("move", { word: truth[0], to: 5, at: 4 }).error).toBe("That's not a spot on the list.")
-    // Back in order, then swap the last two: 3 right, 2 wrong.
+    // Back in order, then swap the last two: 3 in place (4 each), 2 one off (3 each).
     y.act("move", { word: truth[0], to: 0, at: 4 })
     y.act("move", { word: truth[4], to: 3, at: 4 })
     for (const c of guessersOf(players)) c.act("setReady", { ready: true })
     expect(g(s).phase).toBe("reveal")
-    expect(g(s).right).toBe(3)
-    expect(g(s).wrong).toBe(2)
+    expect(g(s).points).toBe(18)
+    expect(g(s).max).toBe(20)
+    expect(g(s).last.points).toBe(18)
     expect(g(s).last.truth.map(w => w.id)).toEqual(truth)
+  })
+
+  it("scores 4 down to 0 by how far off each word is", () => {
+    const t = ["a", "b", "c", "d", "e"]
+    expect(t.map(w => wordPoints(t, ["e", "d", "c", "b", "a"], w))).toEqual([0, 2, 4, 2, 0])
+    expect(t.map(w => wordPoints(t, ["b", "c", "d", "e", "a"], w))).toEqual([0, 3, 3, 3, 3])
+  })
+
+  it("Classic ends with the total out of 20 a round and a line for its quarter", () => {
+    const room = start(4)
+    writeAll(room.players)
+    rankAll(room.players)
+    const { players, sim } = room
+    for (let r = 0; r < 4; r++) {
+      sim.advance(INTRO_MS)
+      const s = subjectOf(players)
+      const truth = s.core.s.game.rankings[s.me]
+      const [x] = guessersOf(players)
+      // Rounds 0 and 1 perfect (20 each), rounds 2 and 3 reversed (8 each).
+      const want = r < 2 ? truth : truth.slice().reverse()
+      for (let i = 0; i < want.length; i++) x.act("move", { word: want[i], to: i, at: g(x).guess.indexOf(want[i]) })
+      for (const c of guessersOf(players)) c.act("setReady", { ready: true })
+      players[0].act("ready")
+      players[1].act("ready")
+    }
+    const v = players[0].view
+    expect(v.phase).toBe("ended")
+    expect(v.result.coop.title).toBe("56 / 80 points")
+    expect(v.result.coop.lines[0]).toBe("Solid. You know each other pretty well.")
   })
 
   it("any change clears everyone's Ready", () => {

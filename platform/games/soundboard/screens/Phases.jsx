@@ -10,7 +10,7 @@ import FooterButton from "../../../app/components/FooterButton.jsx"
 import { FooterText } from "../../../app/components/Footer.jsx"
 import { Title, Lead, Note, Label, Section, WaitingNote } from "../../../app/components/kit.jsx"
 import { FONT_SIZE, FONT_WEIGHT, OPACITY, RED } from "../../../app/components/styles.js"
-import { HAND, TOPUP, MAX_PICKS, SIDE_NAME } from "../game.js"
+import { HAND, TOPUP, MAX_PICKS, SIDE_NAME, COUNTDOWN_MS } from "../game.js"
 import { Page, Board, WordBoxes, filled, hasDupes, useDummyFill } from "./parts.jsx"
 
 function Writing({ n, done, action, title, note }) {
@@ -67,7 +67,7 @@ export function Pick() {
     <Page turn={{ color, who: `${side}' turn`, what: isIt ? "Pick 1 to 3 words. Only you see your picks." : `${itName} is choosing` }}
       board={<Board selected={isIt ? picked : []} onTap={isIt ? toggle : null} />}
       footer={isIt ? <FooterButton onClick={() => act("lockIn", { ids: picked })} disabled={!picked.length}>Lock in</FooterButton> : null}>
-      {isIt && <Note mb={0}>After a 3-2-1 countdown you get 4 seconds to make sounds for them. No talking, no miming.</Note>}
+      {isIt && <Note mb={0}>After a quick 3-2-1 you get {g.soundS} seconds to make sounds for them. No talking, no miming.</Note>}
     </Page>
   )
 }
@@ -85,11 +85,11 @@ function ItWords({ caption }) {
   )
 }
 
-// 3, 2, 1. The It sees their words already.
+// 3, 2, 1, half a second each. The It sees their words already.
 export function Countdown() {
   const { isIt, itName } = useTurn()
   const c = useCountdown("countdown")
-  const secs = c ? Math.max(1, Math.ceil(c.ms / 1000)) : 3
+  const secs = c ? Math.max(1, Math.min(3, Math.ceil(c.ms / (COUNTDOWN_MS / 3)))) : 3
   return (
     <Screen footer={<FooterText>Get ready</FooterText>} hideWaiting>
       <div style={{ minHeight: "60dvh", display: "flex", flexDirection: "column", justifyContent: "center", textAlign: "center" }}>
@@ -100,12 +100,12 @@ export function Countdown() {
   )
 }
 
-// Four seconds of noise, on an inverted screen with a draining bar.
+// The sound time (4, 7 or 10 s) on an inverted screen with a draining bar.
 export function Sounds() {
   const { theme } = useRoomCtx()
-  const { isIt } = useTurn()
+  const { g, isIt } = useTurn()
   const c = useCountdown("sounds")
-  const pct = c ? Math.max(0, Math.min(100, (c.ms / 4000) * 100)) : 100
+  const pct = c ? Math.max(0, Math.min(100, (c.ms / (g.soundS * 1000)) * 100)) : 100
   return (
     <div style={{ position: "fixed", inset: 0, zIndex: 30, background: "#FFFFFF", color: theme.bg, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 24, textAlign: "center" }}>
       <div style={{ position: "fixed", top: 0, left: 0, right: 0, height: 10, background: "#E3F3EA" }}>
@@ -131,11 +131,13 @@ export function Guessing() {
   )
 }
 
+// A missed word comes without its text: it's still on the board.
 function Row({ w, sign, good }) {
+  const secret = w.text === undefined
   return (
     <div data-testid="result-row" style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 12px", background: good ? "#1F806C" : "#C44555", color: "#FFFFFF" }}>
       <div style={{ minWidth: 34, fontWeight: FONT_WEIGHT.black, fontSize: FONT_SIZE.body }}>{sign}{w.value}</div>
-      <div style={{ flex: 1, minWidth: 0, fontWeight: FONT_WEIGHT.bold, fontSize: FONT_SIZE.body, overflowWrap: "anywhere" }}>{w.text}</div>
+      <div style={{ flex: 1, minWidth: 0, fontWeight: secret ? FONT_WEIGHT.semibold : FONT_WEIGHT.bold, fontStyle: secret ? "italic" : undefined, opacity: secret ? OPACITY.moderate : 1, fontSize: FONT_SIZE.body, overflowWrap: "anywhere" }}>{secret ? "Secret word" : w.text}</div>
       <div aria-hidden="true" style={{ fontSize: FONT_SIZE.bodyLg }}>{good ? "✓" : "✗"}</div>
     </div>
   )
@@ -149,10 +151,11 @@ export function Results() {
   const footer = !view.me ? null
     : ready ? <IdleFooter />
       : <FooterButton onClick={() => act("ready")}>{g.winner ? "See who won" : "Got it"}</FooterButton>
-  const group = (label, list, sign, good) => list.length > 0 && (
+  const group = (label, list, sign, good, note) => list.length > 0 && (
     <div style={{ marginBottom: 16 }}>
       <Label>{label}</Label>
-      <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>{list.map(w => <Row key={w.id} w={w} sign={sign} good={good} />)}</div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>{list.map((w, i) => <Row key={w.id ?? i} w={w} sign={sign} good={good} />)}</div>
+      {note && <Note mb={0}>{note}</Note>}
     </div>
   )
   return (
@@ -160,7 +163,7 @@ export function Results() {
       <Title testId="result-total">{r.total >= 0 ? `+${r.total}` : r.total} points</Title>
       {group("Correct", r.correct, "+", true)}
       {group("Guessed wrong", r.wrong, "-", false)}
-      {group("Should have guessed", r.missed, "-", false)}
+      {group(r.missed.length === 1 ? "Missed a word" : `Missed ${r.missed.length} words`, r.missed, "-", false, r.missed.length === 1 ? "It's still on the board, so it stays secret." : "They're still on the board, so they stay secret.")}
     </Page>
   )
 }

@@ -6,6 +6,7 @@ import { useRoomCtx } from "../../../app/room/RoomContext.js"
 import FooterButton from "../../../app/components/FooterButton.jsx"
 import { FooterText } from "../../../app/components/Footer.jsx"
 import TextEntry from "../../../app/components/TextEntry.jsx"
+import useDummyFill from "../../../app/room/useDummyFill.js"
 import { Box, Big, Label, Lead, Note, Name } from "../../../app/components/kit.jsx"
 import { Page } from "./parts.jsx"
 
@@ -14,6 +15,7 @@ export function Guess() {
   const g = view.game
   const [text, setText] = useState("")
   const mine = view.me === g.mrWhite
+  useDummyFill(mine ? "guess" : null, setText)
   const footer = mine
     ? <FooterButton onClick={() => act("guessWord", { text })} disabled={!text.trim()}>Submit guess</FooterButton>
     : view.me ? <FooterText>Waiting for {nameOf(g.mrWhite)} to guess…</FooterText> : null

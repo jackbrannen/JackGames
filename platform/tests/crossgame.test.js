@@ -105,6 +105,15 @@ describe("UI standards", () => {
   const shared = files("../app/components/")
   const read = f => readFileSync(new URL(f, import.meta.url), "utf8")
 
+  // SPEC 10.3: in a Dummy Game every text field starts filled in.
+  it("every screen with a text field fills it in a Dummy Game", () => {
+    for (const f of screens) {
+      const src = read(f)
+      if (!/<(TextEntry|input|textarea)\b/.test(src)) continue
+      expect(/isDummy|useDummy\w*\(/.test(src), `${f} has a text field but no Dummy Game fill; use app/room/useDummyFill.js`).toBe(true)
+    }
+  })
+
   it("game screens never type their own font size", () => {
     for (const f of screens) {
       const typed = read(f).match(/fontSize(?::\s*["'`\d]|=\{)/g)

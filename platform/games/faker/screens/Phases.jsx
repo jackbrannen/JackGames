@@ -3,6 +3,7 @@
 // argue out loud and vote on who the faker is; then the reveal.
 import { useEffect, useState } from "react"
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
+import useDummyFill, { dummyPick } from "../../../app/room/useDummyFill.js"
 import Screen, { IdleFooter } from "../../../app/components/Screen.jsx"
 import FooterButton from "../../../app/components/FooterButton.jsx"
 import { FooterRows } from "../../../app/components/Footer.jsx"
@@ -25,6 +26,11 @@ function Page({ label, footer, footerH, hold = 0, children }) {
   return <Screen status={{ label: label ?? `Hot take ${g.ri + 1} of ${g.total}`, right }} footer={footer} footerH={footerH}>{children}</Screen>
 }
 
+// Dummy Game: a random idea turned into a take.
+const TAKES = [i => `${i} is overrated`, i => `${i} is underrated`, i => `${i} should be illegal`, i => `Nobody actually likes ${i}`, i => `${i} is the best part of the week`]
+const cap = t => t.charAt(0).toUpperCase() + t.slice(1)
+const dummyTake = idea => cap(TAKES[Math.floor(Math.random() * TAKES.length)](idea))
+
 // The take everyone's arguing about.
 const Take = ({ text }) => <Box kind="prompt"><BoxText testId="take">{text}</BoxText></Box>
 
@@ -32,6 +38,7 @@ export function Writing() {
   const { view, act, me } = useRoomCtx()
   const g = view.game
   const [draft, setDraft] = useState("")
+  useDummyFill(me && !g.myTake ? "take" : null, idea => setDraft(dummyTake(idea)))
   if (me && g.myTake) {
     return (
       <Page label="Write a hot take" footer={<IdleFooter />}>
@@ -54,7 +61,7 @@ const WaitingAll = () => <Lead>Waiting for all players.</Lead>
 export function Voting() {
   const { view, act, me } = useRoomCtx()
   const r = view.game.round
-  const [pick, setPick] = useState(null)
+  const [pick, setPick] = useState(() => dummyPick(view, ["agree", "disagree"]))
   if (!me || r.mySide) {
     return (
       <Page footer={me ? <IdleFooter /> : null}>
@@ -83,7 +90,7 @@ export function Arguing() {
   const key = `jackgames:faker:${view.code}:${g.ri}`
   const [seen, setSeen] = useState(() => { try { return sessionStorage.getItem(key) === "1" } catch { return false } })
   useEffect(() => { if (seen) try { sessionStorage.setItem(key, "1") } catch {} }, [seen])
-  const [pick, setPick] = useState(null)
+  const [pick, setPick] = useState(() => dummyPick(view, view.players.filter(p => !p.left && p.id !== view.me).map(p => p.id)))
 
   if (!me || !r.myStance) {
     return <Page footer={null}><Take text={r.text} /><Note>Everyone is arguing their side out loud, then voting on who the faker is.</Note></Page>

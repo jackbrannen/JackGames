@@ -6,6 +6,7 @@ import { useRoomCtx } from "../../../app/room/RoomContext.js"
 import Screen from "../../../app/components/Screen.jsx"
 import FooterButton from "../../../app/components/FooterButton.jsx"
 import TextEntry from "../../../app/components/TextEntry.jsx"
+import useDummyFill from "../../../app/room/useDummyFill.js"
 import { ScoreChip } from "../../../app/components/kit.jsx"
 import { FONT_SIZE, FONT_WEIGHT, OPACITY, SIDE } from "../../../app/components/styles.js"
 import { SIDE_NAME } from "../game.js"
@@ -89,6 +90,11 @@ export default function Play() {
   const myTurn = !!me && myTeam === g.turn
   const canGuess = myTurn && !amCluegiver && g.phase === "guess"
   const allUsed = g.phase === "guess" && g.guesses >= g.clue.number + 1
+  // Dummy Game: a random clue and number, fresh for each of your clues.
+  useDummyFill(g.phase === "clue" && myTurn && amCluegiver ? g.history.length : null, idea => {
+    setDraft(idea.replace(/[^a-zA-Z\s]/g, "").slice(0, 30))
+    setNumber(1 + Math.floor(Math.random() * 3))
+  })
   const color = def.teamColors[g.turn]
   const turnName = SIDE_NAME[g.turn]
   const cluegiverName = nameOf(g.cluegivers[g.turn])

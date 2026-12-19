@@ -1,6 +1,7 @@
 // Faker in 4 browsers: writing, the Agree/Disagree vote, the private news,
-// arguing and the faker vote, the reveal, End game, the recap.
-import { launch, finish, createRoom, joinAll, view, shot, button, waitAll, startGame } from "./e2elib.js"
+// arguing and the faker vote, the reveal, End game, the recap. Then a Dummy
+// Game: every field starts filled in, and nothing is sent until tapped.
+import { launch, finish, createRoom, joinAll, view, shot, button, waitAll, waitFor, startGame, BASE } from "./e2elib.js"
 
 const env = await launch(["Ana", "Bo", "Cy", "Di"].map(username => ({ username })))
 const { phones, check } = env
@@ -60,5 +61,25 @@ const failed = await finish(env, async () => {
   await phones[0].page.waitForTimeout(400)
   await shot(phones[0], "fak-07-game-over")
   check("the end screen ranks all 4 and lists the 2 rounds played", (await view(phones[0])).result.players.length === 4 && (await phones[0].page.getByTestId("recap-round").count()) === 2)
+
+  // ── Dummy Game (SPEC 10.3) ──
+  const dummy = await createRoom("faker", true)
+  for (const p of phones) { await p.page.goto(`${BASE}/faker/${dummy}`); await waitFor(p, () => !!window.__jgRoom?.view?.me) }
+  await startGame(phones[0])
+  await waitAll(phones, () => window.__jgRoom.view.game?.phase === "writing")
+  const takes = await Promise.all(phones.map(async p => { await p.page.waitForFunction(() => document.querySelector("input,textarea")?.value); return p.page.getByRole("textbox").inputValue() }))
+  check("a Dummy Game fills in every hot take", takes.every(t => t.trim().length > 0), takes.join(" | "))
+  check("a Dummy Game never submits by itself", (await view(phones[0])).game.phase === "writing" && !(await view(phones[0])).game.myTake)
+  await shot(phones[0], "fak-08-dummy-take")
+  for (const p of phones) await button(p, "Submit hot take").click()
+  await waitAll(phones, () => window.__jgRoom.view.game?.phase === "voting")
+  const sides = await Promise.all(phones.map(p => p.page.getByRole("button", { name: /^Vote (Agree|Disagree)$/ }).count()))
+  check("a Dummy Game picks Agree or Disagree on every phone", sides.every(n => n === 1))
+  for (const p of phones) await p.page.getByRole("button", { name: /^Vote (Agree|Disagree)$/ }).click()
+  await waitAll(phones, () => window.__jgRoom.view.game?.phase === "arguing")
+  for (const p of phones) await button(p, "Got it").click()
+  const suspects = await Promise.all(phones.map(p => p.page.getByRole("button", { name: /^Vote for / }).count()))
+  check("a Dummy Game picks a suspect on every phone", suspects.every(n => n === 1))
+  await shot(phones[0], "fak-09-dummy-suspect")
 })
 process.exit(failed ? 1 : 0)

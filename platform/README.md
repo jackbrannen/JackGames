@@ -2,7 +2,7 @@
 
 The rebuild described in [../rebuild/SPEC.md](../rebuild/SPEC.md): one Cloudflare Worker serving every game, one Durable Object per room, one WebSocket per phone.
 
-Games so far: Word Birds (the pilot), Same Page, The Game of What, Mr. White, Faker, Overboard, Typecast, Secret Phrase, What On Earth, Things in Rings, So Clover, Copycats, First to Worst, Codenames, Drawful, Exquisite Corpse, Telestrations, Avalon, Sound Board, Decrypto, Fishbowl, Reverse Charades, Hearing Voices, Banana Wars. That is every game; Faker replaced Nominations on 2026-12-19; Alpha Jam was retired (2026-10-25) and isn't coming over.
+Games so far: Word Birds (the pilot), Same Page, The Game of What, Mr. White, Faker, Overboard, Typecast, Secret Phrase, What On Earth, Things in Rings, So Clover, Copycats, First to Worst, Codenames, Drawful, Exquisite Corpse, Telestrations, Avalon, Sound Board, Decrypto, Fishbowl, Reverse Charades, Hearing Voices, Banana Wars, Mind Reader. That is every game; Faker replaced Nominations on 2026-12-19; Alpha Jam was retired (2026-10-25) and isn't coming over.
 
 ## Layout
 
@@ -24,7 +24,7 @@ Games so far: Word Birds (the pilot), Same Page, The Game of What, Mr. White, Fa
 | Shared confirms and votes | Start game asks on every phone (`requestConfirm` / `answerConfirm`; `app/components/ProposalModal.jsx`); a game action marked `confirmable` does the same, with its text from the screens' `proposals` (Same Page's Submit matches). Picking another game from the end screen opens a yes/no vote that needs half of the other players here |
 | Lobby and waiting-list hooks | `screens.lobbyFooter(view, me)` puts a lobby step's own action (I'm ready) in the footer instead of a grayed-out Start; `def.teamExempt(lobby)` lists players who never pick a side (the Things in Rings Knower). The waiting list shows only for a ready gate or a phase with `waitingAmong`; `waitingList: false` hides it for phases where everyone acts together |
 | Text helpers | `Name` (kit.jsx) is a player's name inside a sentence: the accent color, heavy (`theme.nameInk` on light themes). `fitFont(text, maxPx)` (styles.js) shrinks a word to fit its box, never under 13px |
-| Game handlers' extras | `ctx.timer.remaining(name)` (Fishbowl's carried-over clock); `ctx.record(key, items, keep)` adds to a Records list after the move is saved (Hearing Voices' high scores, `hv:highscores`) |
+| Game handlers' extras | `ctx.timer.remaining(name)` (Fishbowl's carried-over clock); `ctx.record(key, items, keep)` adds to a Records list after the move is saved (Hearing Voices' high scores, `hv:highscores`); `ctx.task(name, input)` runs `def.tasks[name](env, input)` outside the game mid-play and hands the result, or null if it failed, to `def.onTask` (Mind Reader's phrase check). Give the phase a timer of its own too, so a lost answer can't hold the game up. `quiet: true` on the def turns off the turn and time's-up ping |
 | `public/` | Images served as they are: Avalon's role and quest art, Hearing Voices' 83 character cards |
 | `app/components/` | The shared component set (one copy, imported); `kit.jsx` holds the building blocks screens use; `DragBoard.jsx` is the live shared drag board (Overboard, Typecast, Decrypto; `columns` sets the grid); `TeamScorePanel.jsx` is Menu → Scores for side games; `DrawingCanvas.jsx` is the one drawing canvas (Drawful, Exquisite Corpse, Telestrations) |
 | Drawings | A game handler calls `ctx.saveImage(dataUrl)` and keeps only the returned id. The room stores the image beside its state (`img:<id>` in Durable Object storage), phones fetch it from `/api/room/<CODE>/img/<id>` (`app/lib/images.js`), and starting a game clears the last game's. Views never carry images, and ids are random, so only a phone whose view named one can fetch it |
@@ -32,7 +32,7 @@ Games so far: Word Birds (the pilot), Same Page, The Game of What, Mr. White, Fa
 | `games/<game>/screens/` | The game's own React screens, one per phase |
 | `games/<game>/rules.md` | How to Play, shown in the app |
 | `games/index.js`, `app/gameScreens.js` | The registries; add a game to both |
-| `data/` | Bundled data: random ideas, Same Page prompts, Mr. White fallback pairs, Secret Phrase fallback phrases, What On Earth fallback words, So Clover's 500 cards, Codenames' 400 words, Decrypto's 2,000 keywords, Hearing Voices' cards and 509 emojis, Banana Wars' dictionary (built by `tools/banana-words/build.mjs`: ENABLE, public domain; Wiktionary's English slang and internet slang, CC BY-SA 4.0; and our own `extra.txt`. Only the room server loads it, through `worker/room/words.js`, so phones never download it), Drawful's 231 prompts (copied from the Supabase pool on 2026-10-25; a game skips the last 150 used in any room, kept in Records) |
+| `data/` | Bundled data: random ideas, Same Page prompts, Mr. White fallback pairs, Secret Phrase fallback phrases, What On Earth fallback words, So Clover's 500 cards, Codenames' 400 words, Decrypto's 2,000 keywords, Hearing Voices' cards and 509 emojis, Mind Reader's 429 starting nouns (picked by hand), Banana Wars' dictionary (which Mind Reader also compares words with; built by `tools/banana-words/build.mjs`: ENABLE, public domain; Wiktionary's English slang and internet slang, CC BY-SA 4.0; and our own `extra.txt`. Only the room server loads it, through `worker/room/words.js`, so phones never download it), Drawful's 231 prompts (copied from the Supabase pool on 2026-10-25; a game skips the last 150 used in any room, kept in Records) |
 
 ## Running it locally
 
@@ -49,7 +49,7 @@ Games so far: Word Birds (the pilot), Same Page, The Game of What, Mr. White, Fa
 
 ## Secrets
 
-Mr. White asks Claude for its word pair, Secret Phrase for each game's phrases and What On Earth for each game's words, so the Worker needs `ANTHROPIC_API_KEY`. Locally it reads `.dev.vars` (gitignored). For a deploy: `npx wrangler secret put ANTHROPIC_API_KEY`. Without a key, or if the call fails, they fall back to `data/mrwhite-pairs.json`, `data/secretphrase-phrases.json` (the 130 phrases left in the old Supabase pool on 2026-10-25) and `data/whatonearth-words.json` (the 35 words left in the old pool on 2026-10-25).
+Mr. White asks Claude for its word pair, Secret Phrase for each game's phrases, What On Earth for each game's words and Mind Reader which words make real terms after every round, so the Worker needs `ANTHROPIC_API_KEY`. Locally it reads `.dev.vars` (gitignored). For a deploy: `npx wrangler secret put ANTHROPIC_API_KEY`. Without a key, or if the call fails, they fall back to `data/mrwhite-pairs.json`, `data/secretphrase-phrases.json` (the 130 phrases left in the old Supabase pool on 2026-10-25) and `data/whatonearth-words.json` (the 35 words left in the old pool on 2026-10-25); Mind Reader scores that round on matches only.
 
 ## Deploying
 

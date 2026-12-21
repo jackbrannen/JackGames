@@ -11,7 +11,7 @@ export default function End() {
   const { theme, barH, nameOf } = useRoomCtx()
   const cards = useCards()
   return (
-    <div style={{ minHeight: "100dvh", background: theme.bg, color: theme.ink, padding: `32px ${sideX()}`, paddingTop: 32 + barH, paddingBottom: END_PAD, animation: "endGameIn 300ms ease-out both", overflowX: "hidden" }}>
+    <div style={{ minHeight: "100dvh", background: theme.bg, color: theme.ink, padding: `32px ${sideX()}`, paddingTop: 32 + barH, paddingBottom: END_PAD, overflowX: "hidden" }}>
       <EndActions>
         <EndHeader result="How it landed" />
         {cards.map(c => {

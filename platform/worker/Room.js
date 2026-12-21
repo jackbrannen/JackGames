@@ -158,6 +158,21 @@ export class Room extends DurableObject {
     for (const r of fx.records) await recordsFor(this.env).push(r.key, r.items, r.keep).catch(e => console.error("couldn't save a record", e))
     if (fx.spawn) await this.spawn(fx.spawn)
     if (fx.prepare) await this.prepare()
+    // Not awaited: an alarm can start one, and the room's next alarm would
+    // wait for it.
+    for (const t of fx.tasks) this.ctx.waitUntil(this.runTask(t))
+  }
+
+  // A game's slow work mid-game (Mind Reader's phrase check). The game gets
+  // null when it fails, and carries on without it.
+  async runTask({ id, name, input }) {
+    let data = null
+    try {
+      data = await GAMES[this.core.s.gameId].tasks[name](this.env, input)
+    } catch (e) {
+      console.error(`task ${name} failed`, e)
+    }
+    if (this.core) await this.apply(this.core.taskDone(id, data))
   }
 
   // A game's async setup (Mr. White asks Claude for a word pair). Falls back

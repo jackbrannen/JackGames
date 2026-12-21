@@ -6,8 +6,8 @@
 import { useEffect, useRef } from "react"
 import { playPing } from "../components/Notifications.jsx"
 
-function alertMe() {
-  playPing()
+function alertMe(quiet) {
+  if (!quiet) playPing()
   if (navigator.vibrate) navigator.vibrate([60, 40, 60])
   const root = document.documentElement
   root.removeAttribute("data-jg-alert")
@@ -22,11 +22,12 @@ function myTurn(view) {
   return pending.length <= 2 && pending.some(w => w.id === view.me)
 }
 
-export function useTurnAlert(view, serverNow) {
+// `quiet`: the game has asked for no sound (def.quiet).
+export function useTurnAlert(view, serverNow, quiet = false) {
   const mine = myTurn(view)
   const was = useRef(mine)
   useEffect(() => {
-    if (mine && !was.current) alertMe()
+    if (mine && !was.current) alertMe(quiet)
     was.current = mine
   }, [mine])
 
@@ -34,7 +35,7 @@ export function useTurnAlert(view, serverNow) {
   const due = mine ? Object.values(view.timers ?? {}).map(t => t.endsAt).filter(e => e != null).sort((a, b) => a - b)[0] : null
   useEffect(() => {
     if (due == null) return
-    const t = setTimeout(alertMe, Math.max(0, due - serverNow()))
+    const t = setTimeout(() => alertMe(quiet), Math.max(0, due - serverNow()))
     return () => clearTimeout(t)
   }, [due])
 }

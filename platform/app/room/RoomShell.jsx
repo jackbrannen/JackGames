@@ -44,7 +44,7 @@ export default function RoomShell({ def, code }) {
   // The screen stays on for as long as the room is open.
   useWakeLock(!!view)
   // A ping and a flash when it becomes your turn, and when your clock runs out.
-  useTurnAlert(view, () => conn.serverNow())
+  useTurnAlert(view, () => conn.serverNow(), !!def?.quiet)
 
   // "Reconnecting…" only once the socket has been down for 1.5 s.
   useEffect(() => {

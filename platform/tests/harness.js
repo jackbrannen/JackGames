@@ -17,6 +17,9 @@ export class Sim {
     this.heldPrepares = []
     this.logs = []
     this.records = []
+    this.holdTasks = false
+    this.tasks = []           // every mid-game task asked for: { core, id, name, input }
+    this.runTask = () => null // what a task comes back with (null: it failed)
     this.images = new Map()
     this.room = this.makeRoom("FIRSTROOM", { gameId, seed, isDummy })
   }
@@ -46,6 +49,10 @@ export class Sim {
       // A test can hold prepares (setting holdPrepare) to deliver them late or out of order.
       if (this.holdPrepare) this.heldPrepares.push(core)
       else this.apply(core, core.prepared(core.def.prepareOffline(core.rng)))
+    }
+    for (const t of fx.tasks) {
+      this.tasks.push({ core, ...t })
+      if (!this.holdTasks) this.apply(core, core.taskDone(t.id, this.runTask(t.name, t.input)))
     }
     if (fx.spawn) {
       const code = `NEXTROOM${++this.roomN}`

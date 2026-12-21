@@ -20,6 +20,7 @@ const CATALOG = {
   firsttoworst: ["Easy Peasy", ["Word games", "Voting/Judging", "Cooperative"]],
   overboard: ["Easy Peasy", ["Cooperative", "Original"]],
   exquisitecorpse: ["Easy Peasy", ["Drawing", "Cooperative"]],
+  mindreader: ["Easy Peasy", ["Word games", "Original"]],
   mrwhite: ["Easy Peasy", ["Hidden roles", "Acting"]],
   copycats: ["Easy Peasy", ["Voting/Judging", "Original"]],
   gameofwhat: ["Easy Peasy", ["Word games", "Voting/Judging"]],

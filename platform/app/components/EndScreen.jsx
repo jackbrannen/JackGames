@@ -42,7 +42,7 @@ export function EndHeader({ result, note }) {
 export const END_FOOTER_H = FOOTER_H * 2
 export const END_PAD = `calc(${END_FOOTER_H + 24}px + env(safe-area-inset-bottom))`
 
-const pageStyle = (theme, barH) => ({ minHeight: "100dvh", background: theme.bg, color: theme.ink, padding: `32px ${sideX()}`, paddingTop: 32 + barH, paddingBottom: END_PAD, animation: "endGameIn 300ms ease-out both", overflowX: "hidden" })
+const pageStyle = (theme, barH) => ({ minHeight: "100dvh", background: theme.bg, color: theme.ink, padding: `32px ${sideX()}`, paddingTop: 32 + barH, paddingBottom: END_PAD, overflowX: "hidden" })
 
 export default function EndScreen() {
   const { view, def, theme, barH, screens } = useRoomCtx()
@@ -95,8 +95,8 @@ export default function EndScreen() {
             </div>
           ))}
         </div>
+        {Extra && <Extra />}
       </EndActions>
-      {Extra && <Extra />}
     </div>
   )
 }
@@ -118,14 +118,16 @@ function CoopEnd({ coop, Extra }) {
 }
 
 // Play again and Play something else, one row each in the sticky footer.
-// Games that draw their own end screen (Mr. White) wrap it in this.
-export function EndActions({ children }) {
+// Games that draw their own end screen (Mr. White) wrap it in this. Only the
+// contents zoom in: an animated parent would un-stick the fixed footer, so
+// never put endGameIn on the page itself. `still` skips it.
+export function EndActions({ children, still = false }) {
   const { view, theme, act, me } = useRoomCtx()
   const [picking, setPicking] = useState(false)
   const busy = view.spawning || view.next
   return (
     <>
-      {children}
+      <div style={{ animation: still ? "none" : "endGameIn 300ms ease-out both" }}>{children}</div>
       <Footer height={me && !busy ? END_FOOTER_H : FOOTER_H}>
         {busy
           ? <FooterText>Setting up the next game…</FooterText>

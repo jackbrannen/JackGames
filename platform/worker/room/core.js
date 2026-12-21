@@ -4,7 +4,7 @@
 // drive it directly with a fake clock. Room.js adapts it to a Durable Object.
 //
 // Every entry point (connect, disconnect, message, alarm) returns effects:
-//   { sends: [[connId, msg]], persist, spawn, destroy, prepare, log, images, clearImages, records }
+//   { sends: [[connId, msg]], persist, spawn, destroy, prepare, log, images, clearImages, records, tasks }
 // The adapter saves the state when persist is set, then sends, in order.
 // Drawings (images) are stored beside the state, never inside it or a view:
 // a game keeps only their ids, and phones fetch them by id over HTTP.
@@ -272,6 +272,7 @@ export class RoomCore {
     const sendsBefore = this.fx.sends.length
     const imagesBefore = this.fx.images.length
     const recordsBefore = this.fx.records.length
+    const tasksBefore = this.fx.tasks.length
     let data = null
     try {
       if (typeof action !== "string") throw fail("Unknown action.")
@@ -285,6 +286,7 @@ export class RoomCore {
       this.fx.sends.length = sendsBefore
       this.fx.images.length = imagesBefore
       this.fx.records.length = recordsBefore
+      this.fx.tasks.length = tasksBefore
       this.toasts = []
       if (!e?.userError) console.error("action failed", action, e)
       this.send(conn.connId, {
@@ -440,6 +442,26 @@ export class RoomCore {
     return this.take()
   }
 
+  // A game's mid-game task came back. Ignored if that game is over or has
+  // moved on to another task.
+  taskDone(id, data) {
+    const s = this.s
+    if (s.phase !== "playing" || !s.game || s.task?.id !== id) return this.take()
+    const { name } = s.task
+    s.task = null
+    const before = JSON.stringify(this.s)
+    try {
+      this.runGame(null, (g, ctx) => this.def.onTask(g, ctx, name, data ?? null))
+    } catch (e) {
+      console.error("task result failed", name, e)
+      this.s = JSON.parse(before)
+      this.rng = rngFor(this.s)
+    }
+    this.commit()
+    this.flushToasts()
+    return this.take()
+  }
+
   startProblem() {
     return startProblem(this.def, this.s.players, this.lobbyView(null), this.s.settings)
   }
@@ -471,6 +493,7 @@ export class RoomCore {
     s.ideasSeen = {}
     this.fx.clearImages = true   // the last game's drawings
     s.shownExtras = {}
+    s.task = null
     this.applyStaged()
     s.timers = {}
     s.pause = null
@@ -738,6 +761,13 @@ export class RoomCore {
       saveImage: dataUrl => this.saveImage(dataUrl),
       // Adds items to a list in Records, shared across rooms (Hearing Voices' high scores).
       record: (key, items, keep) => { this.fx.records.push({ key, items, keep }) },
+      // Slow work mid-game (Mind Reader's phrase check): the room runs
+      // def.tasks[name](env, input) and hands the result, or null if it
+      // failed, to def.onTask. One at a time; a newer one replaces it.
+      task: (name, input) => {
+        s.task = { id: this.newId(), name }
+        this.fx.tasks.push({ id: s.task.id, name, input })
+      },
     }
   }
 
@@ -1143,7 +1173,7 @@ export class RoomCore {
 }
 
 function blankFx() {
-  return { sends: [], persist: false, spawn: null, destroy: false, prepare: null, log: null, images: [], clearImages: false, records: [] }
+  return { sends: [], persist: false, spawn: null, destroy: false, prepare: null, log: null, images: [], clearImages: false, records: [], tasks: [] }
 }
 
 function clean(v) {

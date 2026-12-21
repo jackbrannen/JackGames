@@ -16,7 +16,7 @@ const DIVIDER = `1px solid ${fade("on-dark", 0.09)}`
 // floating address bar), so it isn't placed at all: it comes back when the
 // keyboard goes down (tap ✓ or outside the field).
 const KEYBOARD_MIN = 120
-function useKeyboardUp() {
+export function useKeyboardUp() {
   const [up, setUp] = useState(false)
   useEffect(() => {
     const vv = window.visualViewport

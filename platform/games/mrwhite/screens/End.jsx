@@ -16,7 +16,7 @@ export default function End() {
   const note = g.how === "guessed" ? `They guessed “${g.guess}”.`
     : g.how === "caught" && g.guess ? `Their guess, “${g.guess}”, didn't count.` : null
   return (
-    <div style={{ minHeight: "100dvh", background: theme.bg, color: theme.ink, padding: `32px ${sideX()}`, paddingTop: 32 + barH, paddingBottom: END_PAD, animation: "endGameIn 300ms ease-out both" }}>
+    <div style={{ minHeight: "100dvh", background: theme.bg, color: theme.ink, padding: `32px ${sideX()}`, paddingTop: 32 + barH, paddingBottom: END_PAD }}>
       <EndActions>
         <EndHeader result={HEADLINES[g.how] ?? "Game over"} note={note} />
         {/* One grid so every name cell shares the width of the longest name. */}

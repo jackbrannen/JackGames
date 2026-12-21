@@ -27,7 +27,7 @@ export default function End() {
   const ids = new Set([...Object.keys(stats ?? {}), ...view.players.filter(p => p.team).map(p => p.id)])
   const people = stats ? [...ids].map(id => ({ id, letters: 0, swaps: 0, ...stats[id], team: teamOf(id) })) : []
   return (
-    <div style={{ minHeight: "100dvh", background: theme.bg, color: theme.ink, padding: `32px ${sideX()}`, paddingTop: 32 + barH, paddingBottom: END_PAD, animation: "endGameIn 300ms ease-out both" }}>
+    <div style={{ minHeight: "100dvh", background: theme.bg, color: theme.ink, padding: `32px ${sideX()}`, paddingTop: 32 + barH, paddingBottom: END_PAD }}>
       <EndActions>
         <EndHeader result={<span style={{ color: TEAM_FACE[winner].dark }}>{TEAM_NAME[winner]} win!</span>}
           note={<><Strong>{TEAM_NAME[loser]}</Strong> <Dim>had</Dim> <Strong>{count[loser]}</Strong> <Dim>{count[loser] === 1 ? "tile left" : "tiles left"}</Dim></>} />

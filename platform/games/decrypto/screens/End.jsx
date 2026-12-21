@@ -19,7 +19,7 @@ export default function End() {
   const tie = w.team === "tie"
   const note = tie ? "Same Interceptions and Miscommunications after 8 rounds." : w.why === "rounds" && view.game.intercepts.boys === view.game.intercepts.girls ? "Level on Interceptions after 8 rounds: fewest Miscommunications wins." : WHY[w.why]
   return (
-    <div style={{ minHeight: "100dvh", background: theme.bg, color: theme.ink, padding: `32px ${sideX()}`, paddingTop: 32 + barH, paddingBottom: END_PAD, animation: "endGameIn 300ms ease-out both" }}>
+    <div style={{ minHeight: "100dvh", background: theme.bg, color: theme.ink, padding: `32px ${sideX()}`, paddingTop: 32 + barH, paddingBottom: END_PAD }}>
       <EndActions>
         <EndHeader result={tie ? "It's a tie!" : <span style={{ color: teamColor(def, theme, w.team) }}>{SIDE_NAME[w.team]} win!</span>} note={note} />
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}><Tokens /></div>

@@ -12,7 +12,7 @@ export default function End() {
   const line = winners.length > 1 ? "It's a tie!" : winners.length ? `${TEAM_LABEL[winners[0]]} win!` : "Game over"
   return (
     <div style={{ minHeight: "100dvh", background: theme.bg, color: theme.ink, padding: `32px ${sideX()}`, paddingTop: 32 + barH, paddingBottom: END_PAD, overflowX: "hidden" }}>
-      <EndActions>
+      <EndActions still>
         <EndHeader result={line} note={winners.length > 1 ? "Both teams emptied their hands." : null} />
         <Section>The secret rules</Section>
         <RingList texts={g.rules} />

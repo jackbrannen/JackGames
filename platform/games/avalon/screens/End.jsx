@@ -20,7 +20,7 @@ export default function End() {
   const note = <>{HOW[g.how]?.[g.winner]}{g.target && <> The Assassin picked <Name>{nameOf(g.target)}.</Name></>}</>
   const order = [...side("good"), ...side("evil")].map(c => c.id)
   return (
-    <div style={{ minHeight: "100dvh", background: theme.bg, color: theme.ink, padding: `32px ${sideX()}`, paddingTop: 32 + barH, paddingBottom: END_PAD, animation: "endGameIn 300ms ease-out both" }}>
+    <div style={{ minHeight: "100dvh", background: theme.bg, color: theme.ink, padding: `32px ${sideX()}`, paddingTop: 32 + barH, paddingBottom: END_PAD }}>
       <style>{ANIM}</style>
       <EndActions>
         <EndHeader result={<span style={{ color: goodWon ? GOOD : EVIL }}>{goodWon ? "Long live King Arthur!" : "Mordred wins!"}</span>} note={note} />

@@ -1,0 +1,72 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>First to Worst results: three directions</title><style>:root{--font-sans:-apple-system,system-ui,sans-serif;--text-secondary:#555}body{font-family:var(--font-sans);margin:16px;background:#fff;color:#111}.sr-only{position:absolute;left:-9999px}@media(max-width:700px){body>div>div[style*="grid"]{grid-template-columns:1fr!important}}</style></head><body><div>
+<h2 class="sr-only">Three mockups of First to Worst's round results, each showing the same round scored 14 of 20.</h2>
+<style>
+.ph{background:#004F45;color:#fff;border-radius:12px;padding:14px 12px;font-family:var(--font-sans);min-width:0}
+.ph .t{font-size:17px;font-weight:500;margin:0 0 2px}.ph .t b{color:#F3E8CF;font-weight:500}
+.ph .s{font-size:12px;opacity:.7;margin:0 0 10px}
+.lbl{font-size:11px;letter-spacing:.1em;opacity:.65;margin:4px 0}
+.cap{font-size:13px;color:var(--text-secondary);margin:8px 2px 0}
+.hd{font-size:14px;font-weight:500;margin:0 2px 8px}
+</style>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:.5rem 0">
+
+<div>
+<p class="hd">A · lines between the lists</p>
+<div class="ph">
+<p class="t"><b>Cy's</b> ranking</p><p class="s">14 / 20 points</p>
+<div style="display:flex;gap:6px;font-size:11px;opacity:.65;margin-bottom:4px"><span style="width:22px">Group</span><span style="width:38px"></span><span>Cy's real order</span></div>
+<div style="position:relative">
+<svg width="60" height="200" style="position:absolute;left:0;top:0" aria-hidden="true">
+<g font-size="12" fill="#fff" font-weight="500">
+<text x="4" y="24">1</text><text x="4" y="64">2</text><text x="4" y="104">3</text><text x="4" y="144">4</text><text x="4" y="184">5</text></g>
+<g stroke-width="3" fill="none">
+<line x1="16" y1="60" x2="58" y2="20" stroke="#12BAAA" opacity=".8"/>
+<line x1="16" y1="100" x2="58" y2="60" stroke="#12BAAA" opacity=".8"/>
+<line x1="16" y1="20" x2="58" y2="100" stroke="#E9A23B"/>
+<line x1="16" y1="180" x2="58" y2="140" stroke="#12BAAA" opacity=".8"/>
+<line x1="16" y1="140" x2="58" y2="180" stroke="#12BAAA" opacity=".8"/>
+</g></svg>
+<div style="margin-left:62px;display:flex;flex-direction:column;gap:4px">
+<div style="height:36px;background:#00423F;padding:3px 8px;font-size:12px;line-height:1.25"><div style="font-weight:500">Fresh socks</div><div style="opacity:.75">+3 · by Al</div></div>
+<div style="height:36px;background:#00423F;padding:3px 8px;font-size:12px;line-height:1.25"><div style="font-weight:500">A long nap</div><div style="opacity:.75">+3 · by Bo</div></div>
+<div style="height:36px;background:#00423F;padding:3px 8px;font-size:12px;line-height:1.25"><div style="font-weight:500">Pizza at midnight</div><div style="opacity:.75">+2 · by Al</div></div>
+<div style="height:36px;background:#00423F;padding:3px 8px;font-size:12px;line-height:1.25"><div style="font-weight:500">Monday mornings</div><div style="opacity:.75">+3 · by Bo</div></div>
+<div style="height:36px;background:#00423F;padding:3px 8px;font-size:12px;line-height:1.25"><div style="font-weight:500">Stubbing your toe</div><div style="opacity:.75">+3 · by Al</div></div>
+</div></div>
+</div>
+<p class="cap">The flatter the line, the closer you were. One glance shows the whole round.</p>
+</div>
+
+<div>
+<p class="hd">B · a track for each word</p>
+<div class="ph">
+<p class="t"><b>Cy's</b> ranking</p><p class="s">14 / 20 points</p>
+<div id="tracks" style="display:flex;flex-direction:column;gap:4px"></div>
+<div style="display:flex;gap:10px;font-size:11px;opacity:.75;margin-top:8px;align-items:center"><span style="width:10px;height:10px;border:2px solid #F3E8CF;display:inline-block"></span>Cy's spot<span style="width:10px;height:10px;background:#12BAAA;display:inline-block"></span>Group's spot</div>
+</div>
+<p class="cap">Each word shows its real spot and where you put it, on the same five-step track.</p>
+</div>
+
+<div>
+<p class="hd">C · slide into place</p>
+<div class="ph">
+<p class="t"><b>Cy's</b> ranking</p><p class="s" id="cs">Your list, as you left it</p>
+<div class="lbl">FIRST</div>
+<div id="slide" style="position:relative;height:204px"></div>
+<div class="lbl">WORST</div>
+<button id="go" style="width:100%;margin-top:8px;color:#1C2A22;background:#F3E8CF;border:none">Reveal</button>
+</div>
+<p class="cap">The reveal moves each word from your spot to Cy's. How far it travels is how far off you were.</p>
+</div>
+</div>
+<script>
+const W=[["Fresh socks","Al",0,1],["A long nap","Bo",1,2],["Pizza at midnight","Al",2,0],["Monday mornings","Bo",3,4],["Stubbing your toe","Al",4,3]];
+const pts=w=>4-Math.abs(w[2]-w[3]);
+const tr=document.getElementById("tracks");
+W.forEach(w=>{const p=pts(w);let cells="";for(let i=0;i<5;i++){const real=i===w[2],g=i===w[3];cells+=`<span style="flex:1;height:12px;background:${g?"#12BAAA":"rgba(255,255,255,.12)"};outline:${real?"2px solid #F3E8CF":"none"};outline-offset:-2px"></span>`}
+tr.insertAdjacentHTML("beforeend",`<div style="display:flex;gap:6px;background:#00423F;padding:6px 8px;align-items:center"><div style="font-size:16px;font-weight:500;width:20px;color:${p===4?"#12BAAA":"#fff"}">${w[2]+1}</div><div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:500">${w[0]}</div><div style="display:flex;gap:2px;margin:4px 0 2px">${cells}</div><div style="font-size:11px;opacity:.75">+${p} · ${w[2]===w[3]?"spot on":(Math.abs(w[2]-w[3])+" off")} · by ${w[1]}</div></div></div>`)});
+const sl=document.getElementById("slide"),rows=[];
+W.forEach(w=>{const d=document.createElement("div");d.style.cssText=`position:absolute;left:0;right:0;height:36px;top:${w[3]*41}px;background:#00423F;padding:3px 8px;font-size:12px;line-height:1.25;transition:top .7s ease,background .4s`;d.innerHTML=`<div style="font-weight:500">${w[0]}</div><div class="pp" style="opacity:0;transition:opacity .4s">+${pts(w)} · ${w[2]===w[3]?"spot on":"moved "+Math.abs(w[2]-w[3])}</div>`;sl.appendChild(d);rows.push(d)});
+let done=false;document.getElementById("go").onclick=()=>{if(done){rows.forEach((d,i)=>{d.style.top=W[i][3]*41+"px";d.querySelector(".pp").style.opacity=0});document.getElementById("cs").textContent="Your list, as you left it";document.getElementById("go").textContent="Reveal";done=false;return}
+const order=[4,3,2,1,0];let n=0,tot=0;order.forEach((r,k)=>setTimeout(()=>{const i=W.findIndex(w=>w[2]===r);rows[i].style.top=W[i][2]*41+"px";rows[i].querySelector(".pp").style.opacity=.8;tot+=pts(W[i]);document.getElementById("cs").textContent=tot+" / 20 points"},k*700));done=true;setTimeout(()=>document.getElementById("go").textContent="Replay",3600)};
+</script></div></body></html>

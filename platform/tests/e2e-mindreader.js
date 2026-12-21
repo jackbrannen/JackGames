@@ -82,7 +82,9 @@ const failed = await finish(env, async () => {
   const chip = text => g.chips.find(c => c.text === text)
   check("castle, sandcastle and sand castle all match", ["castle", "sandcastle", "sand castle"].every(t => chip(t).n === 2))
   check("each different word gets one bubble", await ana.page.locator('[data-testid=bubble]').count() === new Set(g.chips.map(c => c.k)).size)
-  check("the words go worst to best", await ana.page.locator('[data-testid=chip]').last().innerText() === "castle")
+  const lastK = g.order.at(-1).k
+  const total = k => g.chips.filter(c => c.k === k).reduce((n, c) => n + c.pts, 0)
+  check("the words go worst to best", g.order.every((o, i) => i === 0 || total(g.order[i - 1].k) <= total(o.k)) && await ana.page.locator('[data-testid=chip]').last().innerText() === g.chips.find(c => c.k === lastK).text)
   check("every word lands in its players' rows", await ana.page.locator('[data-testid=row-word]').count() === g.chips.length)
   console.log(`      phrases: ${g.failed ? "the check failed (no key?)" : g.chips.filter(c => c.phrase).map(c => c.text).join(", ")}`)
   if (!g.failed) {

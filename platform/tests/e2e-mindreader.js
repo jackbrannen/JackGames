@@ -33,7 +33,7 @@ async function pick(text) {
 const failed = await finish(env, async () => {
   const code = await createRoom("mindreader")
   await joinAll(phones, "mindreader", code)
-  await ana.page.getByText("5 rounds · 20s to type").waitFor()
+  await ana.page.getByText("5 rounds · 30s to type").waitFor()
   check("the lobby says how long the game is", true)
   await shot(ana, "mr-01-lobby")
   await startGame(ana)
@@ -56,7 +56,7 @@ const failed = await finish(env, async () => {
   await shot(ana, "mr-03-done")
   await box(di).fill("half typed")           // still in the box when time runs out
   await Promise.all([button(bart, "Done").click(), button(cy, "Done").click()])
-  await waitFor(di, () => window.__jgRoom.view.game?.phase === "reveal", undefined, 30_000)
+  await waitFor(di, () => window.__jgRoom.view.game?.phase === "reveal", undefined, 40_000)
   check("a half-typed word is left out when time runs out", !(await view(ana)).game.chips.some(c => c.text === "half typed"))
   await waitFor(ana, () => window.__jgRoom.view.game?.phase === "pick", undefined, 30_000)
   const p1 = await pick("sand")
@@ -70,6 +70,22 @@ const failed = await finish(env, async () => {
     type(ana, "castle", "beach", "box", "hot"), type(bart, "sandcastle", "beaches", "dune", "storm"),
     type(cy, "sand castle", "dollar", "grain of rice on the kitchen floor"), type(di, "paper", "beach", "gritty"),
   ])
+  // The status bar and the clock stay put however far you scroll.
+  const pinned = await ana.page.evaluate(() => {
+    const bar = document.querySelector("[data-testid=status-bar]"), timer = document.querySelector("[data-testid=timer]")
+    let el = bar
+    while (el && getComputedStyle(el).overflowY !== "auto") el = el.parentElement
+    const pad = document.createElement("div")
+    pad.style.height = "1500px"
+    el.append(pad)
+    const before = timer.getBoundingClientRect().top
+    el.scrollTop = 600
+    const ok = el.scrollTop === 600 && Math.abs(timer.getBoundingClientRect().top - before) < 1 && Math.abs(bar.getBoundingClientRect().bottom - before) < 1
+    pad.remove()
+    el.scrollTop = 0
+    return ok
+  })
+  check("the timer bar stays in view while you scroll", pinned)
   await shot(ana, "mr-04-typing")
   for (const p of phones) await button(p, "Done").click()
   await gamePhase(ana, "reveal")

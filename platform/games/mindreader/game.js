@@ -191,7 +191,7 @@ export default {
   teams: "none",
   quiet: true,   // no turn or time's-up ping (Jack, 2026-12-19)
   settings: {
-    seconds: { type: "choice", label: "Typing time", options: [10, 15, 20, 25, 30, 35, 40, 45], default: 20, midGame: true, format: s => `${s}s` },
+    seconds: { type: "choice", label: "Typing time", options: [10, 15, 20, 25, 30, 35, 40, 45], default: 30, midGame: true, format: s => `${s}s` },
     laps: { type: "choice", label: "Laps", options: [1, 2, 3], default: 1, note: "How many times each player picks the next word." },
     readyShare: { ...READY_SETTING, note: "When everyone is typing, the round ends once this many have tapped Done." },
   },

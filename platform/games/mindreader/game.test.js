@@ -118,7 +118,7 @@ describe("typing", () => {
     const room = start()
     const [a] = room.players
     a.act("setSetting", { key: "seconds", value: 45 })
-    expect(a.view.settings.seconds).toBe(20)
+    expect(a.view.settings.seconds).toBe(30)
     type(a, "castle")
     reveal(room)
     pickerOf(room).act("pickWord", { chip: 0 })

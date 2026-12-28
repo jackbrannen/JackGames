@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest"
-import { Sim, seatedRoom, profile } from "./harness.js"
+import { Sim, seatedRoom, joinedRoom, profile } from "./harness.js"
+import { readyCount, readyNeeded } from "../worker/room/lobbyRules.js"
 import { DUMMY_DELETE_MS, EMPTY_DELETE_MS } from "../worker/room/core.js"
 import { oldGameRedirect, RENAMED } from "../worker/redirect.js"
 
@@ -193,6 +194,132 @@ describe("stuck game", () => {
     expect(next.code).toMatch(/^NEXTROOM/)
     for (const c of players) c.followNext()
     expect(players.every(c => c.view.code === next.code && c.me)).toBe(true)
+  })
+})
+
+describe("ending a lost-player vote", () => {
+  // Five of six here; the sixth is holding up the writing.
+  const stuckRoom = (here = 5) => {
+    const { sim, players } = joinedRoom("firsttoworst", here + 1)
+    players[0].act("start")
+    const rest = players.slice(0, here)
+    rest.forEach((p, i) => p.act("submitWords", { words: [1, 2, 3, 4, 5].map(n => `w${i} ${n}`) }))
+    players[here].disconnect()
+    sim.advance(16_000)
+    rest[0].act("openVote", { kind: "stuck" })
+    return { sim, rest, gone: players[here] }
+  }
+  const vote = (rest, choices) => choices.forEach((choice, i) => rest[i].act("castVote", { choice }))
+
+  it("once everyone here has voted, a tie changes nothing and the vote closes", () => {
+    const { rest } = stuckRoom()
+    vote(rest, ["wait", "wait", "continue", "continue"])
+    expect(rest[0].view.vote).not.toBe(null)
+    vote([rest[4]], ["lobby"])
+    expect(rest[0].view.vote).toBe(null)
+    expect(rest[0].view.phase).toBe("playing")
+    expect(rest[0].view.stuck).toHaveLength(1)
+  })
+
+  it("once everyone here has voted, the most votes wins", () => {
+    const { rest, gone } = stuckRoom()
+    vote(rest, ["wait", "continue", "continue", "lobby", "else"])
+    expect(rest[0].view.vote).toBe(null)
+    expect(rest[0].view.players.find(p => p.name === gone.profile.username).left).toBe(true)
+  })
+
+  it("each vote has its own id, so closing one doesn't hide the next", () => {
+    const { rest } = stuckRoom()
+    const first = rest[0].view.vote.id
+    vote(rest, ["wait", "wait", "wait"])
+    rest[1].act("openVote", { kind: "stuck" })
+    expect(rest[0].view.vote.id).not.toBe(first)
+  })
+
+  it("a vote stands while its window is closed, and can be changed", () => {
+    const { rest } = stuckRoom()
+    vote(rest, ["wait"])
+    expect(rest[0].view.vote.ballots[rest[0].me]).toBe("wait")
+    vote(rest, ["continue", "continue", "continue"])
+    expect(rest[0].view.stuck).toHaveLength(0)
+  })
+
+  it("anyone can leave the Play something else list and carry on", () => {
+    const { rest } = stuckRoom()
+    vote(rest, ["else", "else", "else"])
+    expect(rest[4].view.picking).toBe(true)
+    expect(rest[4].act("cancelPick").ok).toBe(true)
+    expect(rest[0].view.picking).toBe(false)
+    expect(rest[0].view.phase).toBe("playing")
+  })
+})
+
+describe("players who need to be ready", () => {
+  // Overboard, at the board everyone taps Ready on, with every spot filled.
+  const board = n => {
+    const { sim, players } = joinedRoom("overboard", n)
+    players[0].act("start")
+    players.forEach((p, i) => p.act("submitQuestion", { question: `q${i}`, hint: `h${i}`, depth: 1 }))
+    const chips = players[0].core.s.game.chips
+    const slots = game(players[0]).slots
+    slots.forEach((id, i) => {
+      const chip = chips.find(c => c.author === slots[(i + 1) % slots.length]).id
+      expect(players[0].act("move", { chip, to: i, from: null }).ok).toBe(true)
+    })
+    return { sim, players }
+  }
+  const ready = list => list.forEach(p => p.act("setReady", { ready: true }))
+
+  it("has a usual number for each size of room, and never lets one of two guessers decide", () => {
+    expect([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(n => readyCount(null, n))).toEqual([2, 3, 3, 4, 4, 5, 5, 6, 7, 7, 8])
+    // Everyone but the one being guessed.
+    expect([3, 4, 5, 6, 8, 10].map(n => readyNeeded(null, n, n - 1))).toEqual([2, 2, 3, 3, 4, 6])
+    expect(readyNeeded(1, 6, 5)).toBe(5)
+    expect(readyNeeded(3 / 5, 5, 4)).toBe(2)
+    expect(readyNeeded(1 / 6, 6, 5)).toBe(1)
+  })
+
+  it("moves on at 4 of 6", () => {
+    const { players } = board(6)
+    ready(players.slice(0, 3))
+    expect(game(players[0]).phase).toBe("assigning")
+    expect(players[0].view.quorum).toEqual({ needed: 4, done: 3, of: 6 })
+    ready([players[3]])
+    expect(game(players[0]).phase).toBe("answering")
+  })
+
+  it("lowering it mid-game applies at once and can move the game on", () => {
+    const { players } = board(6)
+    ready(players.slice(0, 3))
+    expect(players[5].act("setSetting", { key: "readyShare", value: 3 / 6 }).ok).toBe(true)
+    expect(players[0].view.staged).toEqual({})
+    expect(game(players[0]).phase).toBe("answering")
+  })
+
+  it("while paused it waits for Resume", () => {
+    const { players } = board(6)
+    ready(players.slice(0, 3))
+    players[0].act("pause")
+    players[0].act("setSetting", { key: "readyShare", value: 3 / 6 })
+    expect(game(players[0]).phase).toBe("assigning")
+    players[0].act("resume")
+    expect(game(players[0]).phase).toBe("answering")
+  })
+
+  it("one lost player doesn't hold up a Ready screen; set to everyone, they do", () => {
+    const { sim, players } = board(6)
+    players[0].act("setSetting", { key: "readyShare", value: 1 })
+    players[5].disconnect()
+    sim.advance(16_000)
+    ready(players.slice(0, 5))
+    expect(players[0].view.stuck).toHaveLength(1)
+    players[0].act("setSetting", { key: "readyShare", value: 5 / 6 })
+    expect(game(players[0]).phase).toBe("answering")
+  })
+
+  it("refuses nonsense", () => {
+    const { players } = board(4)
+    for (const value of [0, -1, 1.5, "x"]) expect(players[0].act("setSetting", { key: "readyShare", value }).ok).toBe(false)
   })
 })
 

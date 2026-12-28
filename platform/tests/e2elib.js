@@ -69,12 +69,20 @@ export async function createRoom(gameId, isDummy = false) {
   return (await res.json()).code
 }
 
-// Everyone opens the room and joins (team buttons for side games).
-export async function joinAll(phones, gameId, code) {
+// Everyone opens the room and joins (team buttons for side games). Games with
+// the "need to be ready" setting are set to everyone, so a script can have
+// each phone tap Ready in turn; `share: null` leaves it at the usual number.
+export async function joinAll(phones, gameId, code, { share = 1 } = {}) {
   for (const p of phones) await p.page.goto(`${BASE}/${gameId}/${code}`)
   for (const p of phones) {
     await button(p, p.team ? `Join ${p.team}` : "Join").click()
     await waitFor(p, () => !!window.__jgRoom?.view?.me)
+  }
+  if (share != null && phones.length) {
+    await phones[0].page.evaluate(async value => {
+      const room = window.__jgRoom
+      if ("readyShare" in room.view.settings) await room.act("setSetting", { key: "readyShare", value })
+    }, share)
   }
 }
 
@@ -90,6 +98,15 @@ export async function finish({ browser, phones, results, check }, run) {
   const failed = results.filter(r => !r.ok)
   console.log(`\n${results.length - failed.length} passed, ${failed.length} failed. Screenshots: ${SHOTS}`)
   return failed.length
+}
+
+// The room vote: pick a choice, then Vote, which closes the window.
+export async function vote(p, choice) {
+  const box = p.page.getByTestId("vote")
+  await box.or(p.page.getByTestId("vote-bar")).first().waitFor()
+  if (!(await box.isVisible())) await p.page.getByTestId("vote-bar").getByRole("button").click()
+  await box.getByRole("button", { name: choice }).click()
+  await box.getByRole("button", { name: /^(Vote|Change vote)$/ }).click()
 }
 
 // A few strokes across the drawing canvas, with the mouse.

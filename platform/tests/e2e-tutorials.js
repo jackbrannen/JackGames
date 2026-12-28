@@ -1,13 +1,16 @@
 // The animated How to Play screens, on three screen sizes: everything fits
 // without scrolling, in order (count, text, animation, Replay, Next), an
 // animation plays once until Replay, Next lights up when it ends, and Back, the X and the hub's last
-// button all work. The games run side by side, each on its own phone. Then
+// button all work. The games run side by side, eight phones at a time
+// (ONLY=drawful,avalon picks some). Then
 // the same tutorial from a So Clover lobby and from its in-game menu.
 import { BASE, launch, shot, button, createRoom, joinAll, startGame } from "./e2elib.js"
 
-const GAMES = [["soclover", "So Clover"], ["typecast", "Typecast"], ["firsttoworst", "First to Worst"], ["overboard", "Overboard"], ["exquisitecorpse", "Exquisite Corpse"], ["faker", "Faker"], ["mrwhite", "Mr. White"], ["copycats", "Copycats"]]
+const GAMES = [["soclover", "So Clover"], ["typecast", "Typecast"], ["firsttoworst", "First to Worst"], ["overboard", "Overboard"], ["exquisitecorpse", "Exquisite Corpse"], ["faker", "Faker"], ["mrwhite", "Mr. White"], ["copycats", "Copycats"],
+  ["gameofwhat", "The Game of What"], ["wordbirds", "Word Birds"], ["thingsinrings", "Things in Rings"], ["soundboard", "Sound Board"], ["drawful", "Drawful"], ["whatonearth", "What On Earth"], ["secretphrase", "Secret Phrase"], ["telestrations", "Telestrations"], ["hearingvoices", "Hearing Voices"], ["samepage", "Same Page"], ["bananawars", "Banana Wars"], ["mindreader", "Mind Reader"], ["reversecharades", "Reverse Charades"], ["codenames", "Codenames"], ["avalon", "Avalon"], ["decrypto", "Decrypto"], ["fishbowl", "Fishbowl"]]
+  .filter(([id]) => !process.env.ONLY || process.env.ONLY.split(",").includes(id))
 const SIZES = [[390, 844], [360, 640], [1180, 820]]
-const { browser, phones, check, results } = await launch(GAMES.map((_, i) => ({ username: `zzTutor${i}` })))
+const { browser, phones, check, results } = await launch(Array.from({ length: 8 }, (_, i) => ({ username: `zzTutor${i}` })))
 
 async function walk(phone, game, name) {
   const { page } = phone
@@ -62,8 +65,13 @@ async function walk(phone, game, name) {
   check(`${name}: the hub's last screen starts the game`, true)
 }
 
-await Promise.all(GAMES.map(([game, name], i) =>
-  walk(phones[i], game, name).catch(e => check(`${name}: browser run finished`, false, e.message.split("\n")[0]))))
+const queue = [...GAMES]
+await Promise.all(phones.map(async phone => {
+  for (let next; (next = queue.shift());) {
+    const [game, name] = next
+    await walk(phone, game, name).catch(e => check(`${name}: browser run finished`, false, e.message.split("\n")[0]))
+  }
+}))
 
 async function inRoom() {
   const [p] = phones

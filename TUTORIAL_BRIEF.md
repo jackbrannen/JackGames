@@ -221,8 +221,8 @@ Variants: With Personal words, you write your words for specific players (each b
 3+ players · Individual scores (cooperative with exactly 3)
 1. Each round, two players are Earthlings and everyone else is an Alien.
 2. Only the Earthlings see a secret word. Everyone sees the translator card: a few random letters plus some blanks.
-3. The Earthlings spell out the word using only the letters on the card, by saying a phrase out loud where each word starts with the next letter of the secret word. For "CAT": "Cows Are Tired." A blank stands for any letter, so that word of the phrase can start with anything.
-4. The Aliens listen, take the first letter of each word, and guess the secret word out loud.
+3. The Earthlings give a clue to the word by saying a phrase out loud in which each word begins with the next letter on the card, in order. For "Pirate" with the card M S _ T G A S: "My Ship Hid The Gold At Sea." A blank stands for any letter, so that word of the phrase can be anything.
+4. The Aliens listen to the clue and guess the secret word out loud.
 5. The Earthlings get three attempts at the same word, each with a new card that's easier: 1 blank, then 2, then 4.
 6. When an Alien gets it, an Earthling taps Got it! and picks who guessed. Both Earthlings and that Alien score 3 points on the first attempt, 2 on the second, 1 on the third.
 7. Everyone is an Earthling twice, with a different partner. The highest score wins. With exactly 3 players it's one shared score, aiming for a perfect 9.

@@ -4,7 +4,8 @@
 // itself, and its animation plays once. When it's done, Next (quiet until
 // then, but always working) lights up with one soft pulse and Replay appears.
 //
-// tutorial: { bg, dark, btn, btnInk, steps: [{ text, ms, scene(t) }] }
+// tutorial: { bg, ink, dark, btn, btnInk, steps: [{ text, ms, scene(t) }] }
+//   ink    the text color on bg; white unless the game's page is light
 //   ms     how long the animation runs; its last frame is what stays up
 //   scene  draws the stage at t ms, in 340 × 400 stage coordinates
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
@@ -15,7 +16,7 @@ export const H = 400
 
 // `onFinish` and `finishLabel` are the last screen's button (the hub's Play).
 export default function Tutorial({ tutorial, onClose, onFinish = onClose, finishLabel = "Done" }) {
-  const { steps, bg, dark, btn, btnInk } = tutorial
+  const { steps, bg, ink = "#FFFFFF", dark, btn, btnInk } = tutorial
   const [i, setI] = useState(0)
   const [run, setRun] = useState(0)
   const [t, setT] = useState(0)
@@ -69,12 +70,12 @@ export default function Tutorial({ tutorial, onClose, onFinish = onClose, finish
   const nav = { flex: "1 1 0", padding: 16, fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.black }
   return (
     <div data-testid="tutorial" role="dialog" aria-label="How to play"
-      style={{ position: "fixed", inset: 0, zIndex: 210, background: bg, color: "#FFFFFF", overflow: "hidden", touchAction: "none" }}>
+      style={{ position: "fixed", inset: 0, zIndex: 210, background: bg, color: ink, overflow: "hidden", touchAction: "none" }}>
       <div style={{ height: "100%", maxWidth: 480, margin: "0 auto", padding: "0 16px 16px", boxSizing: "border-box", display: "flex", flexDirection: "column" }}>
         <div style={{ position: "relative", flexShrink: 0, height: 48, display: "flex", alignItems: "center", justifyContent: "center" }}>
           <span data-testid="tutorial-count" style={{ fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.heavy, opacity: OPACITY.moderate }}>{shownI + 1} of {steps.length}</span>
           <button onClick={onClose} aria-label="Close" data-testid="tutorial-close"
-            style={{ position: "absolute", right: -12, top: 0, width: 48, height: 48, background: "transparent", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            style={{ position: "absolute", right: -12, top: 0, width: 48, height: 48, background: "transparent", color: ink, display: "flex", alignItems: "center", justifyContent: "center" }}>
             <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden><path d="M3 3 17 17M17 3 3 17" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" /></svg>
           </button>
         </div>
@@ -94,7 +95,7 @@ export default function Tutorial({ tutorial, onClose, onFinish = onClose, finish
           </div>
         </div>
         <button data-testid="tutorial-replay" onClick={() => { setT(0); setRun(r => r + 1) }}
-          style={{ flexShrink: 0, alignSelf: "center", background: "transparent", color: "#FFFFFF", opacity: done ? OPACITY.moderate : 0, visibility: done ? "visible" : "hidden", transition: done ? "opacity 250ms" : "none", fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.bold, padding: "8px 20px", margin: "2px 0 6px" }}>Replay</button>
+          style={{ flexShrink: 0, alignSelf: "center", background: "transparent", color: ink, opacity: done ? OPACITY.moderate : 0, visibility: done ? "visible" : "hidden", transition: done ? "opacity 250ms" : "none", fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.bold, padding: "8px 20px", margin: "2px 0 6px" }}>Replay</button>
         <div style={{ flexShrink: 0, display: "flex", gap: 8 }}>
           <button data-testid="tutorial-back" onClick={() => go(i - 1)} disabled={i === 0} style={{ ...nav, background: dark, color: "#FFFFFF" }}>Back</button>
           <button ref={nextRef} data-testid="tutorial-next" onClick={() => (last ? onFinish() : go(i + 1))} style={{ ...nav, background: done ? btn : dark, color: done ? btnInk : "#FFFFFF", transition: "background-color 250ms, color 250ms" }}>{last ? finishLabel : "Next"}</button>

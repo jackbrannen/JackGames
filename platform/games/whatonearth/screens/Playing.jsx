@@ -1,5 +1,7 @@
-// An attempt. The Earthlings see the word and the translator card and spell
-// it out with those letters only; the Aliens see the card and guess out
+// An attempt. The Earthlings see the word and the translator card and say
+// a phrase as a clue, each word beginning with the card's next letter, in
+// order;
+// the Aliens see the card and guess out
 // loud. Got it! (or the clock running out) asks the Earthlings who figured
 // it out.
 import { useState } from "react"
@@ -71,7 +73,7 @@ export default function Playing() {
   const timed = view.settings.turnSeconds > 0 || !!view.timers.attempt
 
   const turn = isEarthling
-    ? { color: theme.accent, ink: theme.onAccent, who: "Earthling", what: "Spell it with these letters only" }
+    ? { color: theme.accent, ink: theme.onAccent, who: "Earthling", what: "Say a phrase as a clue. Each word begins with the card's next letter, in order." }
     : { color: theme.panel, who: "Alien", what: view.me ? "Guess the word or phrase out loud" : `${earthlingNames} are giving clues` }
 
   let footer = null

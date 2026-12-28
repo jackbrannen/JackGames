@@ -8,7 +8,7 @@ Everyone is dealt 4 keyword cards, each with a word on every edge. Drag your car
 Off by default. With the Clue-writing timer on, anyone who hasn't submitted when it runs out gets a blank board, which is skipped (once at least one real board is in).
 
 ## Solving together
-The boards are solved one at a time. Everyone except the board's author sees its clues and the loose cards, and drags the cards onto the board together, turning them to match the clues; everyone sees every move live. When you like the board, tap Ready; any change to the board un-readies everyone. Once every solver taps Ready, it's scored.
+The boards are solved one at a time. Everyone except the board's author sees its clues and the loose cards, and drags the cards onto the board together, turning them to match the clues; everyone sees every move live. When you like the board, tap Ready; any change to the board un-readies everyone. It's scored when everyone who's needed taps Ready. The Players who need to be ready setting says how many that is: about two-thirds of the players (all 3 when there are 3) unless you change it, in the lobby or during the game.
 
 ## Two tries
 Each card in the right slot, turned the right way, scores 1 point. All 4 right on the first try scores 5 (a bonus point). Otherwise the right ones lock in and anyone taps Try again for one more go at the rest. That's the last try: a board never gets more than two.

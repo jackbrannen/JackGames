@@ -1,6 +1,6 @@
 // One shared board: the group rebuilds a caster's picks while the caster
-// watches. Any change un-readies everyone; it's revealed once every guesser
-// is ready.
+// watches. Any change un-readies everyone; it's revealed once enough
+// guessers are ready.
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
 import FooterButton from "../../../app/components/FooterButton.jsx"
 import DragBoard from "../../../app/components/DragBoard.jsx"
@@ -24,7 +24,7 @@ export default function Guessing() {
   }
   return (
     <Page label={guessLabel(g)} footer={footer}>
-      <Title note={isCaster ? "Your picks stay hidden until everyone is ready." : "Work together: everyone moves the same words."}>
+      <Title note={isCaster ? "Your picks stay hidden until the group is ready." : "Work together: everyone moves the same words."}>
         {isCaster ? "Your words: watch the group guess" : <>Match the words the way <Name>{nameOf(g.caster)}</Name> did</>}
       </Title>
       {g.changed && <Box kind="secret" mb={16}><b>The board changed.</b> Take another look.</Box>}

@@ -1,5 +1,5 @@
 // One shared list: everyone but the subject moves the words (or picks the
-// favorite). Any change clears everyone's Ready; it reveals once all of
+// favorite). Any change clears everyone's Ready; it reveals once enough of
 // them are ready.
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
 import Screen from "../../../app/components/Screen.jsx"
@@ -25,7 +25,7 @@ export default function Guessing() {
       ? <FooterButton variant="secondary" onClick={() => act("setReady", { ready: false })}>Not ready</FooterButton>
       : <FooterButton onClick={() => act("setReady", { ready: true })} disabled={wyr && !g.pick}>Ready</FooterButton>
   } else if (me) {
-    footer = <FooterText>{g.ready.length} of {view.waiting.length} ready</FooterText>
+    footer = <FooterText>{g.ready.length} of {view.quorum?.needed ?? view.waiting.length} ready</FooterText>
   }
 
   return (

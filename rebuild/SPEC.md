@@ -156,7 +156,8 @@ room = {
    3.1. **Wait for Sam.** Closes the vote, and the bar stays.
    3.2. **Continue without Sam.** Shown only if this game's `continueWithout` rule allows it for Sam's role right now (decision 19). If it passes, Sam is marked *left* and the game's own skip rule runs.
    3.3. **Back to lobby.** Everyone goes back to this room's lobby, still joined.
-   3.4. **Play something else.** Opens the game picker (section 9.3).
+   3.4. **Play something else.** Opens the game picker (section 9.3); Back to the game closes it for everyone.
+   3.5. **Vote** (2026-12-28, Jack) sends your choice and closes the window on that phone; ✕ closes it without voting. A sent vote stands, and the bar shows it and leads back. Once everyone here has voted, the most votes wins and a tie changes nothing.
 4. **Coming back clears everything.** If Sam reconnects, the bar and any open vote disappear at once.
 5. **Player-count floor.** Any removal that drops the game below its minimum, or breaks a team requirement, goes straight back to the lobby and tells everyone why ("Not enough players to continue").
 6. **Removal mid-game** (decision 13): any joined player can remove another, after a confirm ("Remove Sam?"). Removing mid-game is the same as a passed "Continue without", so the same per-game rule and floor apply. If the game doesn't allow continuing without that player, removing them goes back to the lobby, and the confirm says so first.
@@ -190,7 +191,7 @@ export default {
       timer: { name: "countdown", seconds: 3, pausable: true },
       onTimer: (g, ctx) => { ... },
     },
-    confirm: { advance: "majority" },        // "majority" = 50%+ ready; "all" = everyone
+    confirm: { advance: "majority" },        // "majority" = 50%+ ready; "share" = the "need to be ready" setting
     ...
   },
 
@@ -225,9 +226,9 @@ export default {
    4.3. The "Waiting for {name} · Options" bar.
    4.4. The status bar text "Waiting for 2 players".
    A game can't forget to wire these up (decision 15).
-5. **Ready gates are a platform feature.** A phase with `advance: "majority"` or `"all"` gets a shared Ready button, a counter ("3 of 5 ready") and the advance logic. The counting rule depends on the gate:
+5. **Ready gates are a platform feature.** A phase with `advance: "majority"` or `"share"` gets a shared Ready button, a counter ("3 of 5 ready") and the advance logic. The counting rule depends on the gate:
    5.1. **"majority"** counts only players who are here, so a reading screen never stalls on someone who's away (decided, 14.4).
-   5.2. **"all"** waits for everyone and triggers the Options bar if someone's away.
+   5.2. **"share"** (2026-12-28, Jack; it replaced "all") waits for the number in the Players who need to be ready setting: by default 3 of 3, 4 of 6, 5 of 8, 7 of 10 and so on, counting away players. The Options bar shows if only away players could make up the number.
    5.3. **A "No" side** (added 2026-10-18, Jack): a phase that declares `onDecline` also gets a No button. No votes are counted the same way as Ready, and whichever side reaches its share first decides. Word Birds' round-winner confirm uses it.
 6. **The screens** are plain React components, one per phase. Each receives `{ view, me, players, act }`. `act("proposeWinner", { winner })` returns a promise that resolves on ok and rejects with the error text. The shared `FooterButton` shows loading until the reply arrives, so a button can never stay stuck on "Loading…" (AUDIT section 5, silent no-op row).
 7. **Live interactions** (drags, cursors, the So Clover shared board, the First to Worst list, Typecast/Overboard boards):

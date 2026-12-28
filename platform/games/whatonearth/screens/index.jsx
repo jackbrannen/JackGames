@@ -3,6 +3,7 @@ import Intro from "./Intro.jsx"
 import Playing from "./Playing.jsx"
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
 import { FONT_SIZE, FONT_WEIGHT } from "../../../app/components/styles.js"
+import tutorial from "../tutorial.jsx"
 
 // Menu tile: anyone can fix a score, during play or after.
 function ScorePanel() {
@@ -29,4 +30,5 @@ export default {
   phases: { ready: Ready, intro: Intro, playing: Playing },
   screenKey: view => `${view.game.ri}:${view.game.attempt}`,
   menuTiles: [{ id: "score", icon: "🏆", label: "Scores", Panel: ScorePanel }],
+  tutorial,
 }

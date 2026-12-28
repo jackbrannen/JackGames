@@ -11,7 +11,7 @@
 // Views always go out before the reply to the action that caused them.
 
 import { GAMES } from "../../games/index.js"
-import { startProblem, defaultSettings, checkSetting, clampSettings, teamsOf } from "./lobbyRules.js"
+import { startProblem, defaultSettings, checkSetting, clampSettings, teamsOf, readyNeeded } from "./lobbyRules.js"
 import "./words.js"
 import IDEAS from "../../data/random-ideas.json"
 
@@ -27,7 +27,7 @@ const IMAGE_RE = /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/
 const PLATFORM_ACTIONS = new Set([
   "join", "leave", "remove", "setTeam", "setSetting", "start",
   "pause", "resume", "ready", "decline", "openVote", "castVote",
-  "pickGame", "playAgain", "poke", "message", "idea",
+  "pickGame", "cancelPick", "playAgain", "poke", "message", "idea",
   "requestConfirm", "answerConfirm",
 ])
 export { PLATFORM_ACTIONS }
@@ -78,8 +78,8 @@ export function newRoomState({ code, gameId, isDummy = false, players = [], sett
     lobby: def.lobbySetup?.() ?? null, // a game's own lobby step (the Things in Rings Knower)
     timers: {},                  // name -> { endsAt, remainingMs }
     pause: null,                 // { by, at }
-    ready: null,                 // { ids, noIds } for phases with advance: "majority" | "all"
-    vote: null,                  // { kind, about, ballots, openedBy }
+    ready: null,                 // { ids, noIds } for phases with advance: "majority" | "share"
+    vote: null,                  // { id, kind, about, ballots, openedBy }
     picking: false,              // the room voted to play something else
     proposal: null,              // { id, kind, action, by, key }: Start game (or a game's confirmable action) waiting on everyone's phone
     spawning: null,              // { gameId, at } while Play Again is being set up
@@ -374,7 +374,8 @@ export class RoomCore {
 
   // In the lobby a change applies at once. Settings marked midGame can also
   // change during play; they're staged and the game applies them at the start
-  // of its next turn or round (SPEC 5.5.4).
+  // of its next turn or round (SPEC 5.5.4). An `instant` one (how many need
+  // to be ready) applies now, and can move the game on by itself.
   do_setSetting(conn, { key, value }) {
     const s = this.s
     this.seated(conn)
@@ -387,12 +388,28 @@ export class RoomCore {
     } catch (e) {
       throw fail(e.message)
     }
-    if (midGame) {
+    if (midGame && !meta.instant) {
       if (clean === s.settings[key]) delete s.staged[key]
       else s.staged[key] = clean
     } else {
       s.settings[key] = clean
+      if (midGame) this.recheckReady()
     }
+  }
+
+  // How many of the `among` players on a Ready screen it takes to move on.
+  readyNeeded(among) {
+    return readyNeeded(this.s.settings.readyShare, this.activeCount(), among)
+  }
+
+  // The number needed changed, so the game may already have enough: a phase
+  // with its own Ready list names its check as `onReady`.
+  recheckReady() {
+    const s = this.s
+    if (s.phase !== "playing" || s.pause) return
+    const pd = this.phaseDef()
+    if (pd?.onReady) this.runGame(null, pd.onReady)
+    else this.checkGate()
   }
 
   activeCount() {
@@ -531,7 +548,7 @@ export class RoomCore {
       if (t.endsAt == null) { t.endsAt = now + (t.remainingMs ?? 0); t.remainingMs = null }
     }
     s.pause = null
-    this.checkGate()
+    this.recheckReady()
   }
 
   do_ready(conn) {
@@ -608,9 +625,9 @@ export class RoomCore {
     if (kind === "stuck") {
       const { stuck } = this.waitingInfo()
       if (!stuck.length) throw fail("Nobody is holding the game up anymore.")
-      s.vote = { kind, about: stuck, ballots: {}, openedBy: p.id }
+      s.vote = { id: this.newId(), kind, about: stuck, ballots: {}, openedBy: p.id }
     } else if (kind === "menu") {
-      s.vote = { kind, about: [], ballots: {}, openedBy: p.id }
+      s.vote = { id: this.newId(), kind, about: [], ballots: {}, openedBy: p.id }
     } else {
       throw fail("Unknown vote.")
     }
@@ -639,11 +656,20 @@ export class RoomCore {
     // screen, half of the other players here have to say yes first.
     if (s.phase === "ended") {
       if (s.vote || s.spawning || s.next) return
-      s.vote = { kind: "switch", gameId, about: [], ballots: { [p.id]: "yes" }, openedBy: p.id }
+      s.vote = { id: this.newId(), kind: "switch", gameId, about: [], ballots: { [p.id]: "yes" }, openedBy: p.id }
       this.tallyVote()
       return
     }
     this.requestSpawn(gameId)
+  }
+
+  // Mid-game, the room voted to play something else but would rather carry on.
+  do_cancelPick(conn) {
+    const s = this.s
+    const p = this.seated(conn)
+    if (!s.picking || s.spawning || s.next) return
+    s.picking = false
+    this.toast(`${p.name} went back to the game.`)
   }
 
   do_playAgain(conn) {
@@ -738,6 +764,8 @@ export class RoomCore {
       player: actorId,
       players: this.publicPlayers(),
       settings: s.settings,
+      // Whether enough of `ids` are in `ready` to move on.
+      enoughReady: (ids, ready) => ids.length > 0 && ids.filter(id => ready.includes(id)).length >= this.readyNeeded(ids.length),
       rng: this.rng,
       now: this.now(),
       timer: {
@@ -836,7 +864,7 @@ export class RoomCore {
     const counted = this.gateCounted()
     const yes = counted.filter(p => s.ready.ids.includes(p.id)).length
     const no = counted.filter(p => s.ready.noIds.includes(p.id)).length
-    const reached = n => counted.length > 0 && n > 0 && (pd.advance === "all" ? n === counted.length : n * 2 >= counted.length)
+    const reached = n => counted.length > 0 && n > 0 && (pd.advance === "share" ? n >= this.readyNeeded(counted.length) : n * 2 >= counted.length)
     // Both sides can only cross together when someone steps away; then the
     // bigger side wins, and Agree wins a tie (someone made the call).
     if (reached(yes) && (!pd.onDecline || !reached(no) || yes >= no)) {
@@ -957,7 +985,15 @@ export class RoomCore {
       else if (no * 2 > others) { s.vote = null; this.toast(`Not enough players wanted to switch to ${GAMES[v.gameId]?.name ?? "that game"}.`) }
       return
     }
-    const winner = this.voteChoices().find(c => (counts[c] ?? 0) * 2 >= here && counts[c] > 0)
+    let winner = this.voteChoices().find(c => (counts[c] ?? 0) * 2 >= here && counts[c] > 0)
+    // Everyone here has voted and nothing reached half: the most votes wins,
+    // and a tie changes nothing. A split vote can't hang.
+    if (!winner && here > 0 && Object.values(counts).reduce((a, n) => a + n, 0) >= here) {
+      const top = Math.max(...Object.values(counts))
+      const tied = Object.keys(counts).filter(c => counts[c] === top)
+      winner = tied.length === 1 ? tied[0] : v.kind === "stuck" ? "wait" : "keep"
+      if (tied.length > 1) this.toast("The vote was a tie, so nothing changes.")
+    }
     if (!winner) return
     s.vote = null
     if (winner === "wait" || winner === "keep") return
@@ -1076,6 +1112,12 @@ export class RoomCore {
     return { waiting, stuck: [...stuck] }
   }
 
+  quorumView(waiting) {
+    const pd = this.phaseDef()
+    if (this.s.phase !== "playing" || !(pd?.onReady || pd?.advance === "share") || !waiting.length) return null
+    return { needed: this.readyNeeded(waiting.length), done: waiting.filter(w => w.done).length, of: waiting.length }
+  }
+
   viewFor(conn) {
     const s = this.s
     const def = this.def
@@ -1092,7 +1134,7 @@ export class RoomCore {
         canDecline: !!pd.onDecline,
         declined: counted.filter(p => s.ready.noIds.includes(p.id)).length,
         counted: counted.length,
-        needed: pd.advance === "all" ? counted.length : Math.ceil(counted.length / 2),
+        needed: pd.advance === "share" ? this.readyNeeded(counted.length) : Math.ceil(counted.length / 2),
         done: counted.filter(p => s.ready.ids.includes(p.id)).length,
       }
     }
@@ -1120,6 +1162,8 @@ export class RoomCore {
       phaseAt: s.phaseAt ?? null,
       pause: s.pause,
       gate,
+      // A Ready screen under the "need to be ready" setting: how many it takes.
+      quorum: this.quorumView(waiting),
       waiting,
       // The waiting list is for phases where several people each hand
       // something in: a ready gate, or a phase with waitingAmong that

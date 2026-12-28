@@ -6,6 +6,7 @@ import EndExtra from "./End.jsx"
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
 import { BOYS, GIRLS } from "./parts.jsx"
 import { FONT_SIZE, FONT_WEIGHT } from "../../../app/components/styles.js"
+import tutorial from "../tutorial.jsx"
 
 // Menu tile: anyone can fix the team scores, during play or after.
 function ScorePanel() {
@@ -31,4 +32,5 @@ export default {
   screenKey: view => view.game.round,
   menuTiles: [{ id: "score", icon: "🏆", label: "Score", Panel: ScorePanel }],
   EndExtra,
+  tutorial,
 }

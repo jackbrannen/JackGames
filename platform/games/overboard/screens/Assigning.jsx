@@ -1,5 +1,5 @@
 // One shared board: the room drags the anonymous hints onto players. Any
-// change un-readies everyone; the game moves on once everyone is ready.
+// change un-readies everyone; the game moves on once enough players are ready.
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
 import FooterButton from "../../../app/components/FooterButton.jsx"
 import DragBoard from "../../../app/components/DragBoard.jsx"

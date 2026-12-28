@@ -8,6 +8,7 @@
 //   4. Play Again and Play something else move all 4 browsers.
 //   5. Screenshots of every phase at phone width.
 import { chromium } from "playwright"
+import { vote as castVote } from "./e2elib.js"
 import { mkdirSync, existsSync } from "node:fs"
 
 const BASE = process.env.BASE ?? "http://127.0.0.1:3433"
@@ -162,8 +163,8 @@ try {
     for (const p of others) await p.page.getByTestId("vote").waitFor()
     await shot(others[1], "12-vote")
     check("the vote shows on every phone that's here", true)
-    await others[0].page.getByRole("button", { name: new RegExp(`^Wait for ${boy.username}`) }).click()
-    await others[1].page.getByRole("button", { name: new RegExp(`^Wait for ${boy.username}`) }).click()
+    await castVote(others[0], new RegExp(`^Wait for ${boy.username}`))
+    await castVote(others[1], new RegExp(`^Wait for ${boy.username}`))
     await waitFor(others[2], () => !window.__jgRoom.view.vote)
     check("'Wait' passes at 50%+ and the bar stays", (await view(others[2])).stuck.includes(m.boy))
     const t1 = Date.now()
@@ -213,8 +214,8 @@ try {
   await tile(alex, "Lobby").click()
   await button(alex, "Ask everyone").click()
   await dina.page.getByTestId("vote").waitFor()
-  await alex.page.getByTestId("vote").getByRole("button", { name: /^Play something else/ }).click()
-  await dina.page.getByTestId("vote").getByRole("button", { name: /^Play something else/ }).click()
+  await castVote(alex, /^Play something else/)
+  await castVote(dina, /^Play something else/)
   await cara.page.getByTestId("picker").waitFor()
   await shot(cara, "15-picker")
   await cara.page.getByTestId("picker").getByRole("button", { name: /Word Birds/ }).click()

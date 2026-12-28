@@ -20,6 +20,7 @@
 // `rot` turns it clockwise in quarter turns. Leaves 0-3 are the top, right,
 // bottom and left strips, each between the outward words of two cards.
 import CARDS from "../../data/soclover-cards.json"
+import { READY_SETTING } from "../../worker/room/lobbyRules.js"
 
 export { CARDS }
 export const TIMER_OPTIONS = [0, 60, 90, 120, 180, 240, 300]
@@ -82,11 +83,9 @@ function dealGuess(g, ctx, locked = [false, false, false, false]) {
   }
 }
 
-// Every solver who's here is ready, with all 4 slots filled: score it.
+// Enough solvers are ready, with all 4 slots filled: score it.
 function maybeScore(g, ctx) {
-  const who = solvers(g, ctx)
-  const ready = g.guess.ready ?? []
-  if (!who.length || g.guess.slots.some(s => !s) || !who.every(id => ready.includes(id))) return
+  if (g.guess.slots.some(s => !s) || !ctx.enoughReady(solvers(g, ctx), g.guess.ready ?? [])) return
   score(g)
 }
 
@@ -170,6 +169,7 @@ export default {
   teams: "none",
   settings: {
     clueSeconds: { type: "choice", label: "Clue-writing timer", options: TIMER_OPTIONS, default: 0, format: s => (s ? `${s / 60} min`.replace(".5 min", "½ min") : "Off") },
+    readyShare: READY_SETTING,
   },
 
   lobbyInfo(players) {
@@ -205,6 +205,7 @@ export default {
     guessing: {
       waitingAmong: (g, ctx) => solvers(g, ctx),
       waitingOn: (g, ctx) => solvers(g, ctx).filter(id => !(g.guess.ready ?? []).includes(id)),
+      onReady: maybeScore,
     },
     scored: {
       waitingList: false,   // everyone acts together; nobody is "done"
@@ -276,7 +277,7 @@ export default {
         g.guess.ready = []
       },
     },
-    // Ready when you like the board (or Not ready). Everyone ready scores it.
+    // Ready when you like the board (or Not ready). Enough of you ready scores it.
     setReady: {
       phase: ["guessing"],
       who: solver,

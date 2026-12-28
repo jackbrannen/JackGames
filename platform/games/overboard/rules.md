@@ -5,7 +5,7 @@ Everyone writes one question, a short hint and how deep it goes, from Splash pad
 Everyone sees the same board and drags at once. Drag each hint onto a player; drop one on a filled spot to swap them. Nobody can get their own question. Nobody ever finds out who wrote which question.
 
 ## Ready
-Tap Ready once every spot is filled. Any change to the board un-readies everyone, so take another look. The game moves on when everyone is ready.
+Tap Ready once every spot is filled. Any change to the board un-readies everyone, so take another look. The game moves on when enough players are ready. The Players who need to be ready setting says how many that is: about two-thirds of the players (all 3 when there are 3) unless you change it, in the lobby or during the game.
 
 ## Answer up
 Go around the room, shallow to deep, and answer your question out loud. React with the emoji as much as you like: everyone sees them float up.

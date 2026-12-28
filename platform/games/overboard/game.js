@@ -11,6 +11,7 @@
 // never reaches a phone (AUDIT bug 1): chips carry their own ids, not the
 // author's.
 import { moveChip } from "../../worker/room/board.js"
+import { READY_SETTING } from "../../worker/room/lobbyRules.js"
 
 export const DEPTHS = ["Splash pad", "Shallow end", "Diving team", "Fishing trip", "Ocean floor"]
 export const REACTIONS = ["👍", "❤️", "💀", "😵‍💫", "🤦‍♂️", "🤮"]
@@ -54,6 +55,11 @@ function startAnswering(g, ctx) {
   g.phase = "answering"
 }
 
+// Enough players are ready, with every spot filled.
+function maybeAnswer(g, ctx) {
+  if (g.board.every(c => c != null) && ctx.enoughReady(active(ctx), g.ready)) startAnswering(g, ctx)
+}
+
 export default {
   id: "overboard",
   name: "Overboard",
@@ -71,7 +77,7 @@ export default {
   },
   players: { min: 4, max: null },
   teams: "none",
-  settings: {},
+  settings: { readyShare: READY_SETTING },
 
   lobbyInfo() {
     return "Everyone writes one question"
@@ -89,6 +95,7 @@ export default {
     assigning: {
       waitingAmong: (g, ctx) => active(ctx),
       waitingOn: (g, ctx) => active(ctx).filter(id => !g.ready.includes(id)),
+      onReady: maybeAnswer,
     },
     answering: {
       advance: "majority",
@@ -144,7 +151,7 @@ export default {
         if (g.board.some(c => c == null)) throw ctx.error("Fill every slot first.")
         if (!g.ready.includes(ctx.player)) g.ready.push(ctx.player)
         g.changed = g.changed.filter(id => id !== ctx.player)
-        if (active(ctx).every(id => g.ready.includes(id))) startAnswering(g, ctx)
+        maybeAnswer(g, ctx)
       },
     },
     // Reaction presses, batched by the phone every few seconds. The floating

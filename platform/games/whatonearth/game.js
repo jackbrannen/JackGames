@@ -1,6 +1,7 @@
 // What On Earth: each round two players are co-Earthlings beaming a secret
-// word to everyone else, the Aliens. They may only use the letters on a
-// shared translator card (blanks are wildcards); the Aliens guess out loud.
+// word to everyone else, the Aliens. Their clue is a phrase in which
+// each word begins with the next letter on a shared translator card, in order
+// (a blank is any letter); the Aliens guess out loud.
 // Three attempts per word, each with more blanks. Everyone is an Earthling
 // twice. With exactly 3 players it's cooperative: one shared score.
 //

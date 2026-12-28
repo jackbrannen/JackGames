@@ -12,8 +12,11 @@
 // ftw_advance_round). Decisions applied (rebuild/AUDIT.md section 9): opt-out
 // is removed and Play Again keeps the mode (item 17.7); the room can continue
 // without someone, skipping their ranking round (item 19.8). The shared list
-// still needs everyone but the subject ready, and any change clears Ready;
+// needs enough of the players guessing ready (the "need to be ready"
+// setting, Jack 2026-12-28), and any change clears Ready;
 // the reveal moves on at 50%+.
+
+import { READY_SETTING } from "../../worker/room/lobbyRules.js"
 
 export const INTRO_MS = 2000
 export const HAND = 5
@@ -78,10 +81,9 @@ function nextRound(g, ctx) {
   startIntro(g, ctx)
 }
 
-// Everyone but the subject is ready: score the group's list.
+// Enough of the players guessing are ready: score the group's list.
 function maybeReveal(g, ctx) {
-  const who = guessers(g, ctx)
-  if (!who.length || !who.every(id => g.ready.includes(id))) return
+  if (!ctx.enoughReady(guessers(g, ctx), g.ready)) return
   const s = subject(g)
   const truth = g.rankings[s]
   if (g.mode === "wyr") {
@@ -130,6 +132,7 @@ export default {
     mode: { type: "choice", label: "Mode", options: ["classic", "wyr"], default: "classic", format: v => (v === "wyr" ? "Would you rather" : "Classic"), note: "Would you rather (a.k.a. Justin mode): write 5 would-you-rathers, and each player only picks a favorite." },
     theme: { type: "choice", label: "Theme", options: ["random", "good", "bad"], default: "random", format: v => ({ random: "Anything", good: "Good things", bad: "Bad things" })[v], note: "Classic mode only." },
     distribution: { type: "choice", label: "Word distribution", options: ["personal", "random"], default: "personal", format: v => (v === "personal" ? "Personal" : "Random"), note: "Personal tells you who each of your words is for." },
+    readyShare: READY_SETTING,
   },
 
   lobbyInfo(players, settings) {
@@ -163,6 +166,7 @@ export default {
     guessing: {
       waitingAmong: (g, ctx) => guessers(g, ctx),
       waitingOn: (g, ctx) => guessers(g, ctx).filter(id => !g.ready.includes(id)),
+      onReady: maybeReveal,
     },
     // The reveal: 50%+ of the players who are here tap Next round.
     reveal: {

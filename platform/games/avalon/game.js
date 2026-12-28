@@ -13,6 +13,8 @@
 // only reach the phones allowed to know them (AUDIT secret leaks), and only
 // the leader and the Assassin can do their parts (AUDIT bug 2).
 
+import { READY_SETTING } from "../../worker/room/lobbyRules.js"
+
 export const GOOD = "#4A8FD4"
 export const EVIL = "#AA2222"
 
@@ -88,6 +90,7 @@ export default {
   },
   players: { min: 5, max: 10 },
   teams: "none",
+  settings: { readyShare: { ...READY_SETTING, note: "At the role reveal, the game starts once this many have read their card." } },
 
   lobbyInfo(players) {
     const s = SIDES[players.length]
@@ -111,9 +114,9 @@ export default {
   },
 
   phases: {
-    // Everyone looks at their card, then taps Ready. All of them.
+    // Everyone looks at their card, then taps Ready (the "need to be ready" setting).
     reveal: {
-      advance: "all",
+      advance: "share",
       onAdvance(g) { g.phase = "propose" },
     },
     propose: {

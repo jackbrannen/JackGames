@@ -44,7 +44,37 @@ export function startProblem(def, players, lobby = null, settings = null) {
       if (n < def.teamMin) return `${t.label} need${t.singular ? "s" : ""} ${def.teamMin - n} more to start.`
     }
   }
-  return def.startCheck?.(active, lobby) ?? null
+  return def.startCheck?.(active, lobby, settings ?? defaultSettings(def)) ?? null
+}
+
+// "Players who need to be ready": on the screens where everyone taps Ready
+// (or Done), how many it takes to move on. null is the usual number for the
+// size of the room (usualReady). A number someone picked is kept as a share
+// of the room, so it still makes sense when people join or leave. Phones
+// show it as "4 of 6".
+// A game with such a screen lists this in its settings.
+export const READY_SETTING = {
+  type: "ready", label: "Players who need to be ready", default: null, midGame: true, instant: true,
+  note: "When everyone taps Ready, the game moves on once this many have.",
+}
+
+// Jack's numbers (2026-12-28): 3 of 3, 4 of 6, 5 of 8, 7 of 10. In between
+// and beyond: one more than half, or two-thirds once that's bigger.
+export function usualReady(total) {
+  return Math.min(total, Math.max(Math.ceil(total / 2) + 1, Math.round((total * 2) / 3)))
+}
+
+export function readyCount(share, total) {
+  if (share == null) return usualReady(total)
+  return Math.min(total, Math.max(1, Math.round(share * total)))
+}
+
+// How many of the `among` players on this screen it takes. The room can go
+// ahead without (total - readyCount) people, whoever they are, so when only
+// part of the room is asked (everyone but the one being guessed) 4 of 6
+// becomes 3 of 5.
+export function readyNeeded(share, total, among) {
+  return Math.min(among, Math.max(1, among - (total - readyCount(share, total))))
 }
 
 export function defaultSettings(def) {
@@ -84,6 +114,12 @@ export function checkSetting(def, key, value, playerCount = 0) {
     const { min, max } = settingRange(s, playerCount)
     if (!Number.isFinite(n) || n < min || n > max) throw new Error(`Pick a number from ${min} to ${max}.`)
     return Math.round(n)
+  }
+  if (s.type === "ready") {
+    if (value === null) return null
+    const n = Number(value)
+    if (!Number.isFinite(n) || n <= 0 || n > 1) throw new Error("Pick how many players need to be ready.")
+    return n
   }
   throw new Error("Unknown setting.")
 }

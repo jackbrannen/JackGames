@@ -2,7 +2,7 @@
 Type the words everyone else is thinking of. You need at least 3 players, and at most 10.
 
 ## Typing
-A base word appears, and everyone types words that go with it at the same time. Type as many as you like. The round ends once everyone taps Done, or when the timer runs out.
+A base word appears, and everyone types words that go with it at the same time. Type as many as you like. The round ends once everyone who's needed taps Done, or when the timer runs out. The Players who need to be ready setting says how many that is: about two-thirds of the players (all 3 when there are 3) unless you change it, in the lobby or during the game.
 
 ## Matches
 A word scores 1 point for each other player who typed it too. Plurals and other forms of a word match, but words that only mean the same thing don't: couch and sofa are different.

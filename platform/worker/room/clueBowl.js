@@ -1,13 +1,15 @@
 // The clue-writing lobby step shared by Fishbowl and Reverse Charades:
 // each joined player writes clues for the bowl, then taps I'm ready, which
-// locks their clues. The game can start once everyone is ready with at
-// least the minimum. Clues stay private to their writer until the game.
+// locks their clues. The game can start once enough players are
+// ready with at least the minimum. Clues stay private to their writer until the game.
 //
 // The game's settings name the limits: minClues, and maxClues (0 = no limit).
 // Ported from the old lobbies (AddClueForm, the "Someone already submitted
 // this clue!" check, the banned list, ready locks your clues). An added clue
 // can be removed, not edited (Jack, 2026-10-30: typing into one looked like
 // it hadn't been submitted).
+
+import { readyNeeded } from "./lobbyRules.js"
 
 const BANNED = ["hitler", "taylor swift"]
 export const CLUE_MAX_CHARS = 150
@@ -34,9 +36,14 @@ export function clueLobbyView(L, me, settings) {
   }
 }
 
-// Everyone ready, each with at least the minimum.
-export function clueStartCheck(players, lobby) {
+// Enough players ready (the "need to be ready" setting), each with at least
+// the minimum. The rest play too, with whatever clues they've added.
+export function clueStartCheck(players, lobby, settings) {
   if (!lobby) return null
+  const set = players.filter(p => lobby.ready.includes(p.id) && (lobby.counts[p.id] ?? 0) >= lobby.minClues).length
+  const left = readyNeeded(settings?.readyShare, players.length, players.length) - set
+  if (left <= 0) return null
+  if (left < players.length - set) return `Waiting for ${left} more ${left === 1 ? "player" : "players"} to be ready.`
   const short = players.find(p => (lobby.counts[p.id] ?? 0) < lobby.minClues)
   if (short) return `${short.name} needs ${lobby.minClues - (lobby.counts[short.id] ?? 0)} more clue${lobby.minClues - (lobby.counts[short.id] ?? 0) === 1 ? "" : "s"}.`
   const notReady = players.find(p => !lobby.ready.includes(p.id))

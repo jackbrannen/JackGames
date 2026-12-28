@@ -12,6 +12,7 @@
 // another phone before the reveal (AUDIT bug 1), and the score is added once,
 // by construction (bug 2).
 import { moveChip } from "../../worker/room/board.js"
+import { READY_SETTING } from "../../worker/room/lobbyRules.js"
 import IDEAS from "../../data/random-ideas.json"
 
 export const MAX_NAMES = 4
@@ -76,8 +77,7 @@ function nextBoard(g, ctx) {
 }
 
 function maybeReveal(g, ctx) {
-  const who = guessers(g, ctx)
-  if (!who.length || !who.every(id => g.ready.includes(id))) return
+  if (!ctx.enoughReady(guessers(g, ctx), g.ready)) return
   const b = board(g)
   b.correct = b.slots.filter((_, i) => b.guess[i] === b.cast[i]).length
   g.score += b.correct
@@ -105,7 +105,7 @@ export default {
   },
   players: { min: 3, max: null },
   teams: "none",
-  settings: {},
+  settings: { readyShare: READY_SETTING },
 
   lobbyInfo(players) {
     return players.length === 3 ? "With 3 players you can add a 4th name to cast onto" : "Everyone casts onto 4 names"
@@ -129,6 +129,7 @@ export default {
     guessing: {
       waitingAmong: (g, ctx) => guessers(g, ctx),
       waitingOn: (g, ctx) => guessers(g, ctx).filter(id => !g.ready.includes(id)),
+      onReady: maybeReveal,
     },
     reveal: {
       advance: "majority",

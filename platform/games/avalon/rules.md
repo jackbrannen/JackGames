@@ -2,7 +2,7 @@
 Everyone is secretly good or evil. Good is Merlin and the Loyal Servants of Arthur; evil is the Assassin and the Minions of Mordred. You need at least 5 players, and up to 10. With 5 players there are 3 good and 2 evil; 6: 4 and 2; 7: 4 and 3; 8: 5 and 3; 9: 6 and 3; 10: 6 and 4.
 
 ## Your role
-At the start, tap Reveal my role, read your card, then hide it (the menu's My role shows it again). Evil players see each other. Merlin sees who's evil, but must keep it hidden. The game starts once everyone taps I'm ready to play.
+At the start, tap Reveal my role, read your card, then hide it (the menu's My role shows it again). Evil players see each other. Merlin sees who's evil, but must keep it hidden. The game starts once enough players tap I'm ready to play. The Players who need to be ready setting says how many that is: about two-thirds of the players (all 3 when there are 3) unless you change it, in the lobby or during the game.
 
 ## Propose a team
 There are 5 quests. The proposer picks the team for each one: the number of players shown on the quest track. The proposer role passes to the next player after every proposal that's rejected, and after every quest.

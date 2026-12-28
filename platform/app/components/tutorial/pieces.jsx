@@ -33,7 +33,7 @@ export function Face({ x, y, player, face = "happy", label, size = 42, shown = 1
     <div style={{ ...at(x, y + bob, size, size), opacity: clamp01(shown), transform: `scale(${0.6 + 0.4 * clamp01(shown)})`, zIndex: 20 }}>
       <div style={{ width: size, height: size, display: "flex", alignItems: "center", justifyContent: "center", fontSize: size * 0.9, lineHeight: 1, filter: player.tint }}>{FACES[face]}</div>
       {label && (
-        <div style={{ position: "absolute", top: size, left: 0, right: 0, whiteSpace: "nowrap", textAlign: "center", fontSize: 12, fontWeight: 900, lineHeight: 1.2, color: "#FFFFFF" }}>{label}</div>
+        <div style={{ position: "absolute", top: size, left: 0, right: 0, whiteSpace: "nowrap", textAlign: "center", fontSize: 12, fontWeight: 900, lineHeight: 1.2 }}>{label}</div>
       )}
     </div>
   )

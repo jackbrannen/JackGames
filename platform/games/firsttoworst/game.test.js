@@ -137,6 +137,7 @@ describe("guessing", () => {
   it("any change clears everyone's Ready", () => {
     const room = start(4)
     toGuessing(room)
+    room.players[0].act("setSetting", { key: "readyShare", value: 1 })
     const [x, y, z] = guessersOf(room.players)
     x.act("setReady", { ready: true })
     y.act("setReady", { ready: true })

@@ -15,6 +15,7 @@
 // The clue only reaches the playing side (minus the guesser). The clue step
 // is worker/room/clueBowl.js.
 import { clueLobbySetup, clueLobbyReset, clueLobbyView, clueStartCheck, clueLobbyLeave, clueLobbyActions, bowlFrom } from "../../worker/room/clueBowl.js"
+import { READY_SETTING } from "../../worker/room/lobbyRules.js"
 
 export const SIDES = ["boys", "girls"]
 export const SIDE_NAME = { boys: "Boys", girls: "Girls" }
@@ -122,6 +123,7 @@ export default {
     skipPenalty: { type: "choice", label: "Skip penalty", options: [0, -1], default: 0, format: n => (n ? "−1 point" : "None") },
     minClues: { type: "choice", label: "Min clues per player", options: [1, 2, 3, 4, 5, 6, 7, 8], default: 4 },
     maxClues: { type: "choice", label: "Max clues per player", options: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], default: 6, format: n => (n ? n : "Unlimited") },
+    readyShare: { ...READY_SETTING, midGame: false, note: "The game can start once this many have added their clues and tapped I'm ready. Anyone still writing plays too, with the clues they've added so far." },
   },
 
   lobbyInfo(players, settings) {

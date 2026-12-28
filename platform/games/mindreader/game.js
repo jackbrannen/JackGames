@@ -11,6 +11,7 @@
 // word that starts with the base word (sand castle, sandcastle).
 import { keyOf, nextBase, afterWord, sameRoot, isGibberish } from "./words.js"
 import NOUNS from "../../data/mindreader-nouns.json"
+import { READY_SETTING } from "../../worker/room/lobbyRules.js"
 
 const CHECK_MS = 10_000            // how long the real-term check may take
 const MAX_WORDS = 150              // a round; only a stuck key gets here
@@ -168,7 +169,7 @@ function maybeFinish(g, ctx) {
 }
 
 function maybeReveal(g, ctx) {
-  if (g.phase === "typing" && g.open && active(ctx).every(id => g.done.includes(id))) toReveal(g, ctx)
+  if (g.phase === "typing" && g.open && ctx.enoughReady(active(ctx), g.done)) toReveal(g, ctx)
 }
 
 export default {
@@ -192,6 +193,7 @@ export default {
   settings: {
     seconds: { type: "choice", label: "Typing time", options: [10, 15, 20, 25, 30, 35, 40, 45], default: 20, midGame: true, format: s => `${s}s` },
     laps: { type: "choice", label: "Laps", options: [1, 2, 3], default: 1, note: "How many times each player picks the next word." },
+    readyShare: { ...READY_SETTING, note: "When everyone is typing, the round ends once this many have tapped Done." },
   },
 
   lobbyInfo(players, settings) {
@@ -213,6 +215,7 @@ export default {
     typing: {
       waitingAmong: (g, ctx) => active(ctx),
       waitingOn: (g, ctx) => active(ctx).filter(id => !g.done.includes(id)),
+      onReady: maybeReveal,
       onTimer(g, ctx, name) {
         if (name === "countdown") {
           g.open = true

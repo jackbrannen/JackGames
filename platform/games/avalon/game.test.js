@@ -69,8 +69,9 @@ describe("the deal", () => {
     }
   })
 
-  it("everyone must be ready before the first proposal", () => {
+  it("set to everyone, all must be ready before the first proposal", () => {
     const room = start(5)
+    room.players[0].act("setSetting", { key: "readyShare", value: 1 })
     for (const c of room.players.slice(0, 4)) c.act("ready")
     expect(g(room.players[0]).phase).toBe("reveal")
     room.players[4].act("ready")

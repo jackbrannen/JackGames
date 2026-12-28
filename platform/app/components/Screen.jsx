@@ -36,7 +36,10 @@ export function StatusBar({ label, right }) {
 export function idleLine(view, nameOf) {
   if (!view.me) return "You're watching"
   const pending = (view.waiting ?? []).filter(w => !w.done && w.counted && w.id !== view.me)
-  const gate = view.gate
+  // Some Ready screens move on without everyone: a count, unless it takes all of them.
+  const short = view.quorum && Math.max(0, view.quorum.needed - view.quorum.done)
+  if (short && short < pending.length) return <span>Waiting for <FooterName>{short} more</FooterName></span>
+  const gate = view.quorum ? null : view.gate
   const left = gate ? Math.max(0, gate.needed - gate.done) : pending.length
   if (!nameOf || !left || pending.length > 2 || (gate && left !== pending.length)) {
     return gate && left && pending.length > 2 ? <span>Waiting for <FooterName>{left} more</FooterName></span> : "Waiting for the others."

@@ -28,6 +28,7 @@ export default function RoomShell({ def, code }) {
   const [, rerender] = useReducer(x => x + 1, 0)
   const [showDown, setShowDown] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [closedVote, setClosedVote] = useState(null)   // the room vote closed on this phone
   const [footerH, setFooterH] = useState(FOOTER_H)
   const view = conn.view
   const status = conn.status
@@ -90,7 +91,8 @@ export default function RoomShell({ def, code }) {
     toast: text => conn.localNotify(text),
     nameOf: id => players.find(p => p.id === id)?.name ?? "?",
     serverNow: () => conn.serverNow(),
-    barH: topBar(view, showDown) ? BAR_H : 0,
+    barH: topBar(view, showDown, closedVote) ? BAR_H : 0,
+    closedVote, setClosedVote,
     menuOpen, setMenuOpen, footerH, setFooterH,
   }
 
@@ -118,7 +120,7 @@ export default function RoomShell({ def, code }) {
       <PauseModal />
       <VoteModal />
       <ProposalModal />
-      {view.picking && <Picker />}
+      {view.picking && <Picker midGame />}
       <RoomBars />
       <Notifications />
     </RoomContext.Provider>

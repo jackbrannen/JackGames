@@ -50,8 +50,9 @@ describe("the clue lobby", () => {
     expect(JSON.stringify(b.view)).not.toContain("Pizza")
   })
 
-  it("ready locks your clues; everyone ready starts it", () => {
+  it("ready locks your clues; set to everyone, all ready starts it", () => {
     const room = lobby()
+    room.players[0].act("setSetting", { key: "readyShare", value: 1 })
     const [a] = room.players
     a.act("addClue", { text: "One" }); a.act("addClue", { text: "Two" }); a.act("addClue", { text: "Three" })
     a.act("setClueReady", { ready: true })
@@ -67,6 +68,20 @@ describe("the clue lobby", () => {
     a.act("setClueReady", { ready: true })
     expect(a.act("start").ok).toBe(true)
     expect(st(room).clues.length).toBe(12)
+  })
+
+  it("starts once the usual number are ready, and the rest play with the clues they've added", () => {
+    const room = lobby()
+    const [a, b, c, d] = room.players
+    for (const p of [a, b, c]) {
+      for (let i = 0; i < 3; i++) p.act("addClue", { text: `${p.me} ${i}` })
+      if (p !== c) p.act("setClueReady", { ready: true })
+    }
+    d.act("addClue", { text: "Only one" })
+    expect(a.act("start").error).toBe("Waiting for 1 more player to be ready.")
+    c.act("setClueReady", { ready: true })
+    expect(a.act("start").ok).toBe(true)
+    expect(st(room).clues.length).toBe(10)
   })
 
   it("back to the lobby keeps everyone's clues, un-readied", () => {

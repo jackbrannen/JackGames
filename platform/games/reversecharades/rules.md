@@ -2,7 +2,7 @@
 Boys against Girls, with at least 2 on each side. You need at least 4 players. It's charades in reverse: instead of one person acting for the group, the whole side acts while one guesser calls out guesses.
 
 ## Write clues
-In the lobby, everyone writes clues: people, places, things, phrases, anything goes. Type a clue and tap Add clue; you can remove yours (with ✕) until you tap I'm ready, which locks them. The Min clues per player and Max clues per player settings say how many. The game can start once everyone is ready.
+In the lobby, everyone writes clues: people, places, things, phrases, anything goes. Type a clue and tap Add clue; you can remove yours (with ✕) until you tap I'm ready, which locks them. The Min clues per player and Max clues per player settings say how many. The game can start once enough players are ready. The Players who need to be ready setting says how many that is: about two-thirds of the players (all 3 when there are 3) unless you change it. Anyone still writing plays too, with the clues they've added so far.
 
 ## Game style
 The Game style setting says how your side may act. Catchphrase: teammates can say anything except the clue. Body cues: teammates tell the guesser what to do with their body until they figure it out. Chain reaction: teammates take turns saying one word at a time to build whole sentences.

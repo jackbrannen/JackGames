@@ -2,7 +2,7 @@
 Boys against Girls, with at least 2 on each side. You need at least 4 players.
 
 ## Write clues
-In the lobby, everyone writes clues: people, places, things, phrases, anything goes. Type a clue and tap Add clue; you can remove yours (with ✕) until you tap I'm ready, which locks them. The Min clues per player and Max clues per player settings say how many. The game can start once everyone is ready.
+In the lobby, everyone writes clues: people, places, things, phrases, anything goes. Type a clue and tap Add clue; you can remove yours (with ✕) until you tap I'm ready, which locks them. The Min clues per player and Max clues per player settings say how many. The game can start once enough players are ready. The Players who need to be ready setting says how many that is: about two-thirds of the players (all 3 when there are 3) unless you change it. Anyone still writing plays too, with the clues they've added so far.
 
 ## The rounds
 Every clue goes in the bowl, and the same clues come back each round. Round 1, describe it: say anything but the clue itself. Round 2, one word: only a single word as your clue. Round 3, act it out: no words at all. Round 4, if the Rounds setting allows it, sound effects only: make sounds, no words.

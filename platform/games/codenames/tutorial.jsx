@@ -22,7 +22,7 @@ const Grid = ({ t = 99999, at = -9999, show = [], all = 0, on }) => WORDS.map((w
   const { x, y } = cell(i)
   const p = pops(t, at, i, 35)
   const [bg, ink] = show.includes(i) || all > i / 25 ? COLOR[KEY[i]] : [T.card, T.ink]
-  return <Bar key={w} x={x} y={y} w={CW} h={CH} pad={0} center size={12} weight={900} bg={bg} ink={ink} pop={p} style={{ boxShadow: on === i ? `inset 0 0 0 3px ${T.ink}, 0 0 0 2px ${T.accent}` : "none" }}>{w}</Bar>
+  return <Bar key={w} x={x} y={y} w={CW} h={CH} pad={0} center size={12} weight={900} bg={bg} ink={ink} pop={p} style={{ boxShadow: on === i ? `inset 0 0 0 2px ${T.ink}, 0 0 0 2px ${T.accent}` : "none" }}>{w}</Bar>
 })
 const ClueBar = ({ word = "Breakfast", n = 2, color = RED, shown }) => <Bar y={18} h={40} bg={color} ink="#FFFFFF" size={17} shown={shown}><Dim>Clue</Dim><Strong>{word}</Strong><Strong>{n}</Strong></Bar>
 const pick = (who, i, face) => ({ faces: { you: face, [DAN]: face }, hands: [moves(who, [{ tap: spot(i), at: 1200 }, { tap: FOOT, at: 2300 }])], ms: 3500 })
@@ -43,7 +43,7 @@ export default film(T, PEOPLE, [
     draw: t => ({ grid: <><Grid all={1} />{[...KEY].map((c, i) => c === "T" && <Pulse key={i} {...mid(i)} t={t} start={600} dur={2100} />)}</> }),
   },
   {
-    text: "Find all your side's words. But touch the black one, and you lose!", ms: 3400, faces: { [MIA]: "shush", [LEO]: "shush" },
+    text: "Find all the words in your color. But touch the black one, and you lose!", ms: 3400, faces: { [MIA]: "shush", [LEO]: "shush" },
     draw: t => ({ grid: <><Grid all={1} /><Pulse {...mid(BLACK)} t={t} start={900} dur={2300} /></> }),
   },
   {
@@ -55,11 +55,11 @@ export default film(T, PEOPLE, [
       give: <Btn theme={T} label="Give clue" on={t > E4} pressed={pressOf(h)} />,
     }),
   },
-  { text: "Everyone else on your side picks a card together.", ...pick("you", EGG, "happy"), draw: (t, h) => guess(t, h, EGG, []) },
+  { text: "The other Red players pick a card together.", ...pick("you", EGG, "happy"), draw: (t, h) => guess(t, h, EGG, []) },
   { text: "Yours? Keep going! You get up to one more guess than the number.", ...pick(DAN, TOAST, "laugh"), draw: (t, h) => guess(t, h, TOAST, [EGG]) },
   { text: "Hit a bystander or a Blue word, and your turn's over.", ...pick("you", BACON, "think"), draw: (t, h) => guess(t, h, BACON, [EGG, TOAST]) },
   {
-    text: "Then it's the other side's turn. You can also stop early to be safe.", ms: 3600, faces: { you: "think", [DAN]: "think", [LEO]: "happy" },
+    text: "Then it's Blue's turn. You can also stop early to be safe.", ms: 3600, faces: { you: "think", [DAN]: "think", [LEO]: "happy" },
     draw: t => ({ clue2: <ClueBar word="Animal" n={3} color={BLUE} shown={prog(t, 1100, 250)} />, grid2: <Grid show={[EGG, TOAST, BACON, ...[8, 16, 19].filter((_, k) => t > 1900 + k * 450)]} /> }),
   },
   {

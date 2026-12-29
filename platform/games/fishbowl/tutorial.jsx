@@ -3,7 +3,7 @@
 // skip; 6 turns; 7 the bowl fills up again; 8 round 2, one word; 9 round 3, act it
 // out; 10 round 4, sounds; 11 the end.
 import def from "./game.js"
-import { film, squad, tap, swipe, pressOf, pops, bounce, Say, Title, Small, Dim, Strong, Bar, Btn, Input, Layer, Clock, Teams, Final, Clue, Bowl, Slip, OURS, THEIRS, YOURS_THEIRS, FOOT, TYPE, L, W } from "../../app/components/tutorial/film.jsx"
+import { film, squad, tap, swipe, pressOf, pops, bounce, Say, Title, Small, Dim, Strong, Bar, Btn, Input, Layer, Clock, Teams, Final, Clue, Bowl, Slip, OURS, THEIRS, FOOT, TYPE, L, W } from "../../app/components/tutorial/film.jsx"
 import { typed, typedEnd, prog } from "../../app/components/tutorial/motion.js"
 
 const T = def.theme
@@ -11,7 +11,7 @@ const PEOPLE = squad(["Sam", "Alex", "Jo"], [0])
 const [SAM, ALEX, JO] = [0, 1, 2]
 const ALL = { you: "happy", [SAM]: "happy", [ALEX]: "happy", [JO]: "happy" }
 const [C1, C2, C3] = ["Grandma's wig", "The Moon", "Elvis"]
-const score = (a, b = 0) => <Teams y={12} names={YOURS_THEIRS} boys={a} girls={b} />
+const score = (a, b = 0) => <Teams y={12} boys={a} girls={b} />
 const bar = left => <Clock y={44} w={W} left={left} bg={T.panel} color={T.dark} />
 const E1 = typedEnd(C1, 600, TYPE) + 800
 const S4 = swipe("you", true, 1200), S5 = swipe("you", false, 1500)
@@ -34,7 +34,7 @@ export default film(T, PEOPLE, [
     draw: (t, h) => ({ score: score(0), bowl: <Layer shown={1 - prog(t, 1550, 200)}><Bowl n={4} /></Layer>, clue: <Layer shown={prog(t, 1700, 250)}><Clue clue={C1} /></Layer>, go: <Btn theme={T} label="Start turn" shown={1 - prog(t, 1550, 200)} pressed={pressOf(h)} /> }),
   },
   {
-    text: "Round 1: say anything but the clue, so your side can guess it.", ms: 5000, faces: { you: t => (t > 3500 ? "laugh" : "happy"), [SAM]: t => (t > 3500 ? "laugh" : "think") },
+    text: "Round 1: say anything but the clue, so the Boys can guess it.", ms: 5000, faces: { you: t => (t > 3500 ? "laugh" : "happy"), [SAM]: t => (t > 3500 ? "laugh" : "think") },
     draw: t => ({ score: score(0), bar: bar(1 - 0.3 * (t / 5000)), clue: <Clue clue={C1} />, round1: <Round n={1} rule="Describe it" t={t} />, you1: <Say who="you" says="Fake hair on an old lady!" t={t} start={1700} />, sam1: <Say who={SAM} says="Grandma's wig!" t={t} start={3500} /> }),
   },
   {
@@ -46,7 +46,7 @@ export default film(T, PEOPLE, [
     draw: t => ({ score: score(1), bar: bar(0.6 - 0.1 * (t / 3400)), clue: <Clue t={t} clue={C2} next={C3} hand={S5} theme={T} />, round1: <Round n={1} rule="Describe it" /> }),
   },
   {
-    text: "Time's up? The other side goes, and so on until the bowl's empty.", ms: 4300, faces: ALL,
+    text: "Time's up? The Girls go, and so on until the bowl's empty.", ms: 4300, faces: ALL,
     draw: t => ({ score: score(t > 3300 ? 7 : t > 2000 ? 4 : 1, t > 3700 ? 6 : t > 2600 ? 3 : 0), bar: bar(1 - (t < 900 ? 0.5 + 0.5 * prog(t, 0, 800, x => x) : prog(t, 900, 3300, x => x))), up: <Bar y={104} h={44} center bg={T.dark} ink="#FFFFFF" pop={bounce(t, 850)}>{t < 1900 ? "Time's up!" : t < 3900 ? "Next up…" : "The bowl's empty!"}</Bar>, bowl2: <Bowl n={Math.max(0, 7 - Math.floor(Math.max(0, t - 1200) / 380))} /> }),
   },
   {
@@ -58,6 +58,6 @@ export default film(T, PEOPLE, [
   { text: "If you play a 4th round, it's sound effects only.", ...again(4, "Sound effects only", "Snore… fwip! Eek!", "Grandma's wig!", 18, 19) },
   {
     text: "After the last round, the side with more points wins!", ms: 2000, faces: { you: "laugh", [SAM]: "laugh", [ALEX]: "laugh", [JO]: "laugh" },
-    draw: t => ({ final: <Final t={t} theme={T} title="Your side wins!" rows={[["Your side", 25], ["Their side", 24]]} colors={[OURS, THEIRS]} /> }),
+    draw: t => ({ final: <Final t={t} theme={T} title="Boys win!" rows={[["Boys", 25], ["Girls", 24]]} colors={[OURS, THEIRS]} /> }),
   },
 ])

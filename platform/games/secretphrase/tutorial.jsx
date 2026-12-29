@@ -3,7 +3,7 @@
 // Alex asks; 4-5 you see the phrase and slip it in; 6 Sam does too; 7-8 the
 // guess and the reveal; 9 the vote; 10 how it ends.
 import def from "./game.js"
-import { film, squad, tap, everyone, pressOf, pops, Say, Small, Dim, Strong, Bar, Btn, Put, Layer, Clock, Sides, Teams, Final, Title, Checks, OURS, THEIRS, YOURS_THEIRS, FOOT, FOOT_Y, L, W } from "../../app/components/tutorial/film.jsx"
+import { film, squad, tap, everyone, pressOf, pops, Say, Small, Dim, Strong, Bar, Btn, Put, Layer, Clock, Sides, Teams, Final, Title, Checks, OURS, THEIRS, FOOT, FOOT_Y, L, W } from "../../app/components/tutorial/film.jsx"
 import { prog, easeBack } from "../../app/components/tutorial/motion.js"
 
 const T = def.theme
@@ -44,7 +44,7 @@ export default film(T, PEOPLE, [
     draw: t => ({ jobs: <Layer shown={1 - prog(t, 100, 250)}><Jobs /></Layer>, ask: <Say who={ALEX} says="How was your weekend?" t={t} start={600} /> }),
   },
   {
-    text: "Tap to see your side's secret phrase.", faces: { you: "happy" }, hands: [tap("you", FOOT, 1100)],
+    text: "Tap to see the Boys' secret phrase.", faces: { you: "happy" }, hands: [tap("you", FOOT, 1100)],
     draw: (t, h) => ({
       clock: t > 1300 && clock(1),
       phrase: <Phrase shown={prog(t, 1300, 250)} />,
@@ -60,7 +60,7 @@ export default film(T, PEOPLE, [
     draw: t => ({ clock2: clock(1 - 0.6 * prog(t, 2300, 3100, x => x)), phrase: <Phrase />, ask2: <Say who={ALEX} says="Sam, how was yours?" t={t} start={600} end={2100} />, sam: <Say who={SAM} says="Hauled a bag of wet sand uphill!" t={t} start={2500} /> }),
   },
   {
-    text: "Their side talks it over, then the guesser makes one guess.", ms: 4800, faces: { you: "shush", [SAM]: "shush", [ALEX]: t => (t > 2600 ? "happy" : "think"), [JO]: "happy" },
+    text: "The Girls talk it over, then the guesser makes one guess.", ms: 4800, faces: { you: "shush", [SAM]: "shush", [ALEX]: t => (t > 2600 ? "happy" : "think"), [JO]: "happy" },
     draw: t => ({ phrase: <Phrase />, jo: <Say who={JO} says="You both said sand!" t={t} start={500} end={2300} />, alex: <Say who={ALEX} says="It's “a bag of wet sand”!" t={t} start={2700} /> }),
   },
   {
@@ -80,12 +80,12 @@ export default film(T, PEOPLE, [
         <Checks t={t} y={138} h={40} votes={VOTERS.map(v => [v.who, v.p.taps[0]]).sort((a, b) => a[1] - b[1])} />
         <Bar y={184} h={40} bg={T.dark} ink="#FFFFFF">Incorrect</Bar>
       </>,
-      score: <Layer shown={prog(t, 2900, 250)}><Teams y={244} names={YOURS_THEIRS} boys={0} girls={t > 3500 ? 1 : 0} /></Layer>,
+      score: <Layer shown={prog(t, 2900, 250)}><Teams y={244} boys={0} girls={t > 3500 ? 1 : 0} /></Layer>,
     }),
   },
   {
     text: "The sides swap jobs. After the last turn, more points wins!", ms: 2000,
     faces: { you: "laugh", [SAM]: "laugh", [ALEX]: "laugh", [JO]: "laugh" },
-    draw: t => ({ final: <Final t={t} theme={T} title="Your side wins!" rows={[["Your side", 5], ["Their side", 3]]} colors={[OURS, THEIRS]} /> }),
+    draw: t => ({ final: <Final t={t} theme={T} title="Boys win!" rows={[["Boys", 5], ["Girls", 3]]} colors={[OURS, THEIRS]} /> }),
   },
 ])

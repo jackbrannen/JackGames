@@ -2,7 +2,7 @@
 // and Alex act. 1 writing clues; 2 the three game styles; 3 the jobs; 4 the clue; 5
 // right; 6 a skip; 7 the other side; 8 the bowl; 9 the end.
 import def from "./game.js"
-import { film, squad, tap, swipe, pressOf, pops, Say, Title, Small, Dim, Strong, Bar, Btn, Input, Layer, Clock, Teams, Final, Clue, Bowl, Slip, OURS, THEIRS, YOURS_THEIRS, FOOT, FOOT_Y, TYPE, L, W } from "../../app/components/tutorial/film.jsx"
+import { film, squad, tap, swipe, pressOf, pops, Say, Title, Small, Dim, Strong, Bar, Btn, Input, Layer, Clock, Teams, Final, Clue, Bowl, Slip, OURS, THEIRS, FOOT, FOOT_Y, TYPE, L, W } from "../../app/components/tutorial/film.jsx"
 import { typed, typedEnd, prog } from "../../app/components/tutorial/motion.js"
 
 const T = def.theme
@@ -10,7 +10,7 @@ const PEOPLE = squad(["Sam", "Alex", "Jo"], [0, 1])
 const [SAM, ALEX, JO] = [0, 1, 2]
 const [C1, C2, C3] = ["Angry flamingo", "Haunted toilet", "Birthday cake"]
 const ALL = { you: "happy", [SAM]: "happy", [ALEX]: "happy", [JO]: "happy" }
-const score = (n, m = 0) => <Teams y={12} names={YOURS_THEIRS} boys={n} girls={m} />
+const score = (n, m = 0) => <Teams y={12} boys={n} girls={m} />
 const bar = left => <Clock y={44} w={W} left={left} bg={T.dark} color={T.accent} />
 const E1 = typedEnd(C1, 600, TYPE) + 800
 const S4 = swipe("you", true, 1200), S5 = swipe("you", false, 1500)
@@ -29,7 +29,7 @@ export default film(T, PEOPLE, [
     draw: t => ({ styles: STYLES.map(([a, b], i) => { const on = !i && t >= 2800; return <Bar key={a} y={88 + i * 62} h={56} bg={on ? T.accent : T.panel} ink={on ? T.onAccent : "#FFFFFF"} pop={pops(t, 500, i, 600)}><span><span style={{ display: "block", fontSize: 16, fontWeight: 900 }}>{a}</span><span style={{ fontSize: 13 }}><Dim>{b}</Dim></span></span></Bar> }) }),
   },
   {
-    text: "On your side's turn, one person guesses and everyone else acts.", faces: { you: "happy", [SAM]: "happy", [ALEX]: "happy" }, ms: 3700, hands: [tap(SAM, FOOT, 2300)],
+    text: "On the Boys' turn, one person guesses and everyone else acts.", faces: { you: "happy", [SAM]: "happy", [ALEX]: "happy" }, ms: 3700, hands: [tap(SAM, FOOT, 2300)],
     draw: (t, h) => ({ score: score(0), jobs: [["Guessing", "Sam"], ["Acting", "You & Alex"]].map(([a, b], i) => <Bar key={a} y={92 + i * 54} h={48} bg={i ? T.panel : T.accent} ink={i ? "#FFFFFF" : T.onAccent} pop={pops(t, 500, i, 500)}><Dim>{a}</Dim><Strong>{b}</Strong></Bar>), go: <Btn theme={T} label="Start turn" shown={1 - prog(t, 2450, 200)} pressed={pressOf(h)} /> }),
   },
   {
@@ -45,7 +45,7 @@ export default film(T, PEOPLE, [
     draw: t => ({ score: score(1), bar: bar(0.6 - 0.1 * (t / 3300)), clue: <Clue t={t} clue={C2} next={C3} hand={S5} theme={T} /> }),
   },
   {
-    text: "When time runs out, the other side goes, and you just watch.", ms: 3000, faces: { you: "happy", [JO]: "happy" },
+    text: "When time runs out, the Girls go, and you just watch.", ms: 3000, faces: { you: "happy", [JO]: "happy" },
     draw: t => ({ score: score(1), bar: bar(1 - prog(t, 400, 1300, x => x)), up: <><Bar y={92} h={44} center bg={T.dark} ink="#FFFFFF" shown={prog(t, 1700, 150) }>Time's up!</Bar><Bar y={146} h={48} bg={THEIRS} ink="#FFFFFF" pop={pops(t, 2100)}><Dim>Guessing next</Dim><Strong>Jo</Strong></Bar></> }),
   },
   {
@@ -54,6 +54,6 @@ export default film(T, PEOPLE, [
   },
   {
     text: "After the last round, the side with more points wins!", ms: 2000, faces: { you: "laugh", [SAM]: "laugh", [ALEX]: "laugh", [JO]: "laugh" },
-    draw: t => ({ final: <Final t={t} theme={T} title="Your side wins!" rows={[["Your side", 13], ["Their side", 11]]} colors={[OURS, THEIRS]} /> }),
+    draw: t => ({ final: <Final t={t} theme={T} title="Boys win!" rows={[["Boys", 13], ["Girls", 11]]} colors={[OURS, THEIRS]} /> }),
   },
 ])

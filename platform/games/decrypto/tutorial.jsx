@@ -35,8 +35,8 @@ const H9 = place("you", CODE3)
 const S3 = [600, 600 + 5 * TYPE + 500, 600 + 8 * TYPE + 1000]
 const E3 = typedEnd("Keys", S3[2], TYPE) + 800
 // What Alex and Jo have written down from your last clues.
-const Heard = ({ t = 99999, whose = "Your", clues = ["Pie", "?", "Night", "Keys"] }) => (
-  <><Small y={14} size={12.5}><Dim>{whose} side's clues so far</Dim></Small>
+const Heard = ({ t = 99999, whose = "Boys'", clues = ["Pie", "?", "Night", "Keys"] }) => (
+  <><Small y={14} size={12.5}><Dim>{whose} clues so far</Dim></Small>
     {clues.map((c, i) => [i + 1, c]).map(([n, c], i) => <Bar key={n} x={L + i * 63} y={36} w={59} h={56} pad={0} center bg={T.panel} ink={T.ink} pop={pops(t, 500, i, 150)}><span style={{ textAlign: "center", lineHeight: 1.3 }}><span style={{ display: "block", fontSize: 17, fontWeight: 900 }}>{n}</span><span style={{ fontSize: 13 }}>{c}</span></span></Bar>)}</>
 )
 const Token = ({ y, n, label, bg, pop }) => <Bar y={y} h={46} bg={bg} ink="#FFFFFF" size={14.5} pop={pop}><Strong>{n}</Strong><span>{label}</span></Bar>
@@ -62,7 +62,7 @@ export default film(T, PEOPLE, [
     draw: (t, h) => ({ keys: <Keys />, rows: <Rows clues={CLUES} />, pool: <Pool out={CODE} />, drag: <Placed t={t} hand={H4} code={CODE} />, go2: <Btn theme={T} label="Lock in decode" on={t > 4200} pressed={t > 4500 ? pressOf(h) : 0} /> }),
   },
   {
-    text: "Got it! The other side heard those clues too, and that matters…", ms: 3200, faces: { you: "laugh", [SAM]: "laugh", [ALEX]: "think", [JO]: "think" },
+    text: "Got it! The Girls heard those clues too, and that matters…", ms: 3200, faces: { you: "laugh", [SAM]: "laugh", [ALEX]: "think", [JO]: "think" },
     draw: t => ({ keys: <Keys />, rows: <Rows clues={CLUES} />, drag: <Fixed code={CODE} />, yes: <Bar y={256} h={42} center bg={T.good} ink="#FFFFFF" pop={bounce(t, 700)}>You cracked the code!</Bar> }),
   },
   {
@@ -70,20 +70,20 @@ export default film(T, PEOPLE, [
     draw: t => ({ keys: <Keys />, code2: <><Small y={108}><Dim>Your code, for your eyes only</Dim></Small>{CODE2.map((n, i) => <Bar key={n} x={L + i * 63} y={134} w={56} h={56} pad={0} center size={30} weight={900} bg={T.accent} ink="#000000" pop={bounce(t, 900 + i * 350)}>{n}</Bar>)}</> }),
   },
   {
-    text: "From round 2, they try to crack your code from your old clues.", faces: { [ALEX]: "think", [JO]: "think" }, hands: [H6],
+    text: "From round 2, the Girls use your old clues to crack your code.", faces: { [ALEX]: "think", [JO]: "think" }, hands: [H6],
     draw: (t, h) => ({ heard: <Heard t={t} />, rows2: <Rows clues={CLUES2} />, pool2: <Pool out={CODE2} />, drag2: <Placed t={t} hand={H6} code={CODE2} />, go3: <Btn theme={T} label="Lock in intercept" on={t > 4200} pressed={t > 4500 ? pressOf(h) : 0} /> }),
   },
   {
     text: "Right? It's an Interception for them. Don't be too obvious!", ms: 3000, faces: { you: "think", [SAM]: "think", [ALEX]: "laugh", [JO]: "laugh" },
-    draw: t => ({ heard: <Heard />, rows2: <Rows clues={CLUES2} />, drag2: <Fixed code={CODE2} />, int: <Token y={254} n={1} label="Interception for them" bg={THEIRS} pop={bounce(t, 800)} /> }),
+    draw: t => ({ heard: <Heard />, rows2: <Rows clues={CLUES2} />, drag2: <Fixed code={CODE2} />, int: <Token y={254} n={1} label="Interception: Girls" bg={THEIRS} pop={bounce(t, 800)} /> }),
   },
   {
-    text: "On their turn, you listen in and try to crack theirs.", faces: { you: "think", [SAM]: "think" }, hands: [H9], ms: 6400,
-    draw: (t, h) => ({ heard2: <Heard t={t} whose="Their" clues={["Throne", "Deck", "Holes", "Boo"]} />, rows4: <Rows clues={CLUES3} />, pool4: <Pool out={CODE3} />, drag4: <Placed t={t} hand={H9} code={CODE3} />, go4: <Btn theme={T} label="Lock in intercept" on={t > 4200} shown={1 - prog(t, 5050, 200)} pressed={t > 4500 ? pressOf(h) : 0} />, int2: <Token y={290} n={1} label="Interception for you" bg={OURS} pop={bounce(t, 5350)} /> }),
+    text: "On the Girls' turn, you listen in and try to crack theirs.", faces: { you: "think", [SAM]: "think" }, hands: [H9], ms: 6400,
+    draw: (t, h) => ({ heard2: <Heard t={t} whose="Girls'" clues={["Throne", "Deck", "Holes", "Boo"]} />, rows4: <Rows clues={CLUES3} />, pool4: <Pool out={CODE3} />, drag4: <Placed t={t} hand={H9} code={CODE3} />, go4: <Btn theme={T} label="Lock in intercept" on={t > 4200} shown={1 - prog(t, 5050, 200)} pressed={t > 4500 ? pressOf(h) : 0} />, int2: <Token y={290} n={1} label="Interception: Boys" bg={OURS} pop={bounce(t, 5350)} /> }),
   },
   {
-    text: "But if your own side gets it wrong, that's a Miscommunication.", ms: 3400, faces: { you: "think", [SAM]: "think" },
-    draw: t => ({ keys2: <Keys />, rows3: <Rows clues={["Bite", "Dark", "Juice"]} />, drag3: <Fixed code={[1, 3, 4]} />, right: <Small y={246} shown={prog(t, 900, 200)}><Dim>The code was</Dim> <Strong>2-3-1</Strong></Small>, mis: <Token y={270} n={1} label="Miscommunication for you" bg={T.bad} pop={bounce(t, 1500)} /> }),
+    text: "But if the Boys miss their own code, it's a Miscommunication.", ms: 3400, faces: { you: "think", [SAM]: "think" },
+    draw: t => ({ keys2: <Keys />, rows3: <Rows clues={["Bite", "Dark", "Juice"]} />, drag3: <Fixed code={[1, 3, 4]} />, right: <Small y={246} shown={prog(t, 900, 200)}><Dim>The code was</Dim> <Strong>2-3-1</Strong></Small>, mis: <Token y={270} n={1} label="Miscommunication: Boys" bg={T.bad} pop={bounce(t, 1500)} /> }),
   },
   {
     text: "Two Interceptions and you win. Two Miscommunications and you lose!", ms: 3000, faces: { you: "laugh", [SAM]: "laugh", [ALEX]: "laugh", [JO]: "laugh" },

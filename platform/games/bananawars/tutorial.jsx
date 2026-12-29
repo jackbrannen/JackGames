@@ -7,7 +7,7 @@
 // word; 17 taking from their island; 18 a trade; 19 the end.
 // Every color and count here is what board.js works out for the same moves.
 import def from "./game.js"
-import { film, squad, moves, tap, dragged, pops, Bar, Btn, Put, Layer, Small, Dim, Teams, Final, OURS, THEIRS, YOURS_THEIRS, FOOT, L, W } from "../../app/components/tutorial/film.jsx"
+import { film, squad, moves, tap, dragged, pops, Bar, Btn, Put, Layer, Small, Dim, Teams, Final, OURS, THEIRS, FOOT, L, W } from "../../app/components/tutorial/film.jsx"
 import { prog } from "../../app/components/tutorial/motion.js"
 
 const T = def.theme
@@ -42,7 +42,7 @@ const Board = () => (
 )
 const Rack = ({ letters, t = 99999, start = 0 }) => [...letters].map((l, i) => l !== "_" && <Tile key={i} p={rack(i)} l={l} look="ours" shown={pops(t, start, i, 90)} />)
 const Trade = () => <Bar x={TRADE.x - 16} y={TRADE.y - 16} w={32} h={32} pad={0} center size={19} weight={900} bg={T.dark} ink="#FFFFFF">⇄</Bar>
-const left = (a, b) => <><Teams y={16} names={YOURS_THEIRS} boys={a} girls={b} /><Small y={18} x={L + 212} w={40}><Dim>left</Dim></Small></>
+const left = (a, b) => <><Teams y={16} boys={a} girls={b} /><Small y={18} x={L + 212} w={40}><Dim>left</Dim></Small></>
 
 // The words, as [letter, column, row].
 const TACO = [["T", -2, 0], ["A", -1, 0], ["C", 0, 0], ["O", 1, 0]]
@@ -102,7 +102,7 @@ export default film(T, PEOPLE, [
     draw: t => ({ left: left(t > 1400 ? 56 : 60, 60), board: <Board />, play: <><Rack letters="____TIE" /><Word letters={TACO} looks={t > 1400 ? "done" : "ours"} /></>, go: <Submit t={t} at={1200} shown={1 - inn(t, 1350)} /> }),
   },
   {
-    text: "The other side builds on the same board, all at the same time.", faces: { [ALEX]: "happy", [JO]: "happy" }, hands: [H4],
+    text: "The Girls build on the same board, all at the same time.", faces: { [ALEX]: "happy", [JO]: "happy" }, hands: [H4],
     draw: t => ({
       left: left(56, 60), board: <Board />,
       play: <><Rack letters="____TIE" /><Word letters={TACO} looks={t > up(H4) ? light("theirs", "0,0") : "done"} />{AKE.map(([l, c, r], i) => <Tile key={l} {...drag(t, H4, i, theirs(i), at(c, r))} l={l} look="theirs" shown={inn(t, 350)} />)}</>,
@@ -162,7 +162,7 @@ export default film(T, PEOPLE, [
     },
   },
   {
-    text: "Your side builds together, and can move each other's letters.", faces: US, ms: 5000, hands: H10,
+    text: "The Boys build together, and can move each other's letters.", faces: US, ms: 5000, hands: H10,
     draw: t => ({
       left: left(52, 57), board: <Board />,
       play: <><Rack letters="_L_QONI" /><Word letters={[...TACOS, ...AKE, ...ITE]} looks={t > up(H10[0]) ? light("ours", "0,0", "0,1", "0,2", "1,2", "2,2") : "done"} />
@@ -183,7 +183,7 @@ export default film(T, PEOPLE, [
     },
   },
   {
-    text: "Tiles cut off from the middle are an island. They're your side's to fix.", faces: { you: "think", [SAM]: "think" }, ms: WIG * 9, hands: [H12],
+    text: "Tiles cut off from the middle are an island. They're the Boys' to fix.", faces: { you: "think", [SAM]: "think" }, ms: WIG * 9, hands: [H12],
     draw: t => {
       const off = t > downAt(H12) + 250
       return {
@@ -260,6 +260,6 @@ export default film(T, PEOPLE, [
   },
   {
     text: "The first side with no tiles left wins!", ms: 2000, faces: { you: "laugh", [SAM]: "laugh", [ALEX]: "laugh", [JO]: "laugh" },
-    draw: t => ({ final: <><Final t={t} theme={{ ...T, accent: T.btn, onAccent: "#FFFFFF" }} title="Your side wins!" rows={[["Your side", 0], ["Their side", 14]]} colors={[OURS, THEIRS]} /><Small y={168} shown={prog(t, 900, 300)}><Dim>tiles left</Dim></Small></> }),
+    draw: t => ({ final: <><Final t={t} theme={{ ...T, accent: T.btn, onAccent: "#FFFFFF" }} title="Boys win!" rows={[["Boys", 0], ["Girls", 14]]} colors={[OURS, THEIRS]} /><Small y={168} shown={prog(t, 900, 300)}><Dim>tiles left</Dim></Small></> }),
   },
 ])

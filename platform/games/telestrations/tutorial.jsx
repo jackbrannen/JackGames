@@ -1,7 +1,7 @@
-// Telestrations' How to Play: 8 tap-through screens. 1 everyone writes a
+// Telestrations' How to Play: 7 tap-through screens. 1 everyone writes a
 // sentence; 2 they all pass on; 3 you draw the one you got; 4 you caption the
 // drawing you got next; 5 round it goes; 6-7 your own sentence comes back,
-// step by step; 8 no points, just pictures to save.
+// step by step.
 import def from "./game.js"
 import { film, cast, tap, everyone, pressOf, pops, Title, Small, Dim, Strong, Bar, Btn, Input, Fields, fieldsEnd, Put, Layer, Sketch, drawing, circle, curve, PLAYER, FOOT, FOOT_Y, TYPE, L, W } from "../../app/components/tutorial/film.jsx"
 import { typed, typedEnd, prog, mix, track } from "../../app/components/tutorial/motion.js"
@@ -82,9 +82,5 @@ export default film(T, PEOPLE, [
   {
     text: "It never ends up where it started.", ms: 3400, faces: { you: "laugh", [MIA]: "laugh", [DAN]: "laugh", [LEO]: "laugh" },
     draw: t => ({ s0: chain[0](1), s1: chain[1](1), s2: chain[2](prog(t, 700, 300)), s3: chain[3](prog(t, 1900, 300)) }),
-  },
-  {
-    text: "There aren't any points. Save your favorites as pictures!", ms: 3000, faces: { you: "laugh", [MIA]: "laugh", [DAN]: "laugh", [LEO]: "laugh" }, hands: [tap("you", { x: 222, y: 90 }, 1600)],
-    draw: (t, h) => ({ all: <><Title>All the telestrations</Title>{["Your", "Mia's", "Dan's", "Leo's"].map((n, i) => <Bar key={n} y={62 + i * 50} h={44} bg="#FFFFFF" ink={T.ink} pop={pops(t, 300, i)}><Strong>{n}</Strong><Dim>telestration</Dim>{!i && t > 1750 && <Strong color={T.nameInk}>Saved ✓</Strong>}</Bar>)}</> }),
   },
 ])

@@ -3,7 +3,7 @@
 // voice; 4 Sam picks; 5 right, and a new one; 6 wrong; 7 the other side; 8
 // the end.
 import def from "./game.js"
-import { film, squad, tap, moves, pressOf, pops, Say, Bar, Btn, Put, Layer, Clock, Sides, Teams, Final, OURS, THEIRS, YOURS_THEIRS, FOOT, L, W } from "../../app/components/tutorial/film.jsx"
+import { film, squad, tap, moves, pressOf, pops, Say, Bar, Btn, Put, Layer, Clock, Sides, Teams, Final, OURS, THEIRS, FOOT, L, W } from "../../app/components/tutorial/film.jsx"
 import { prog } from "../../app/components/tutorial/motion.js"
 
 const T = def.theme
@@ -44,7 +44,7 @@ export default film(T, PEOPLE, [
     draw: t => ({ clock: clock(1 - 0.1 * (t / 2800)), grid: <Grid emoji="🍌" secret={ROBOT} />, say: <Say who="you" says="BA. NA. NA." w={104} t={t} start={800} /> }),
   },
   {
-    text: "Your side picks who they think you were, and one person submits it.", faces: { you: "shush", [SAM]: "happy" }, hands: [moves(SAM, [{ tap: spot(ROBOT), at: 1200 }, { tap: submit, at: 2300 }])],
+    text: "The Boys pick who they think you were, and one of them submits it.", faces: { you: "shush", [SAM]: "happy" }, hands: [moves(SAM, [{ tap: spot(ROBOT), at: 1200 }, { tap: submit, at: 2300 }])],
     draw: (t, h) => ({ clock: clock(0.9 - 0.1 * (t / 2700)), grid2: <Grid emoji="🍌" pick={t >= 1200 ? ROBOT : null} />, go: <Btn theme={T} label="Submit" on={t >= 1200} pressed={t > 2000 ? pressOf(h) : 0} /> }),
   },
   {
@@ -63,11 +63,11 @@ export default film(T, PEOPLE, [
     }),
   },
   {
-    text: "Then the other side goes. Don't guess, just laugh!", ms: 3000, faces: { you: "laugh", [ALEX]: "happy", [JO]: "think" },
+    text: "Then the Girls go. Don't guess, just laugh!", ms: 3000, faces: { you: "laugh", [ALEX]: "happy", [JO]: "think" },
     draw: t => ({ clock2: clock(1 - 0.2 * (t / 3000)), grid5: <Grid emoji="🐙" />, alex: <Say who={ALEX} says="Duuude, octopus…" t={t} start={900} /> }),
   },
   {
     text: "After everyone's done voices, the side with more points wins!", ms: 2000, faces: { you: "laugh", [SAM]: "laugh", [ALEX]: "laugh", [JO]: "laugh" },
-    draw: t => ({ final: <Final t={t} theme={T} title="Your side wins!" rows={[["Your side", 17], ["Their side", 12]]} colors={[OURS, THEIRS]} /> }),
+    draw: t => ({ final: <Final t={t} theme={T} title="Boys win!" rows={[["Boys", 17], ["Girls", 12]]} colors={[OURS, THEIRS]} /> }),
   },
 ])

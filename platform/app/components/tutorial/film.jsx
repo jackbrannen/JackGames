@@ -28,14 +28,12 @@ const GREEN = { hand: "#8EDB8A", tint: "hue-rotate(62deg) saturate(1.05)" }
 const PLAYERS = [PLAYER.coral, PLAYER.blue, PLAYER.violet, GREEN]
 export const cast = (...names) => names.map((label, i) => ({ player: PLAYERS[i], label }))
 const colorOf = who => (who === "you" ? PLAYER.you : PLAYERS[who]).hand
-// For Boys vs Girls games: `ours` are on your side, the rest on the other.
-// Your side always has the blue tag and theirs the pink one, since the game
-// can't know which side you'll be on.
+// For Boys vs Girls games: `ours` are Boys with you, the rest are Girls. Call
+// the sides Boys and Girls, as the games do, never "your side" and "their side".
 export const OURS = TEAM.boys
 export const THEIRS = TEAM.girls
 const tagged = (label, bg) => <span style={{ background: bg, color: "#FFFFFF", padding: "1px 5px" }}>{label}</span>
 export const squad = (names, ours, [a, b] = [OURS, THEIRS]) => Object.assign(cast(...names).map((c, i) => ({ ...c, label: tagged(c.label, ours.includes(i) ? a : b) })), { you: tagged("You", a) })
-export const YOURS_THEIRS = ["Your side", "Their side"]
 const SPOTS = [...CREW, { x: 150, y: 369 }]
 const spotOf = who => (who === "you" ? ALONE : SPOTS[who])
 
@@ -161,7 +159,7 @@ export const Teams = ({ y = 18, x = L, boys, girls, shown, names = ["Boys", "Gir
   </Put>
 )
 // The two sides and who's on them. The people themselves are outside the screen.
-export const Sides = ({ t, theme, y = 60, names = YOURS_THEIRS, colors = [OURS, THEIRS], members }) => names.map((n, s) => (
+export const Sides = ({ t, theme, y = 60, names = ["Boys", "Girls"], colors = [OURS, THEIRS], members }) => names.map((n, s) => (
   <Layer key={n}>
     <Bar y={y} x={L + s * 128} w={122} h={36} bg={colors[s]} ink="#FFFFFF" center pop={pops(t, 300, s)}>{n}</Bar>
     {members[s].map((m, i) => <Bar key={m} y={y + 40 + i * 40} x={L + s * 128} w={122} h={36} bg={theme.panel} ink={theme.onPanel} center pop={pops(t, 700 + s * 170, i, 340)}>{m}</Bar>)}

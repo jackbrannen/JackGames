@@ -39,7 +39,7 @@ export default film(T, PEOPLE, [
   {
     text: "It's boys against girls, plus one person who's the Knower.", ms: 2600, faces: { you: "happy", [MIA]: "happy", [SAM]: "happy", [ALEX]: "happy" },
     draw: t => ({
-      jobs: [["The Knower", "Mia", T.dark, 0], ["Your side", "You & Sam", OURS, 1], ["Their side", "Alex & Jo", THEIRS, 2]].map(([a, b, bg, i]) => (
+      jobs: [["The Knower", "Mia", T.dark, 0], ["Boys", "You & Sam", OURS, 1], ["Girls", "Alex & Jo", THEIRS, 2]].map(([a, b, bg, i]) => (
         <Bar key={a} y={92 + i * 56} h={48} bg={bg} ink="#FFFFFF" pop={pops(t, 400, i, 450)}><Dim>{a}</Dim><Strong>{b}</Strong></Bar>
       )),
     }),
@@ -71,7 +71,7 @@ export default film(T, PEOPLE, [
     }),
   },
   {
-    text: "Your side gets a hand of words, and only sees the hints.", ms: 3000, faces: { you: "think", [SAM]: "think" },
+    text: "Each side gets a hand of words, and only sees the hints.", ms: 3000, faces: { you: "think", [SAM]: "think" },
     draw: t => ({ board: <Board />, hints: <Hints p={i => pops(t, 700, i)} />, hand: <Hand3 words={HAND} p={i => pops(t, 1600, i, 250)} /> }),
   },
   {
@@ -131,7 +131,7 @@ export default film(T, PEOPLE, [
     },
   },
   {
-    text: "Miss, or stop, and it's the other side's turn.", faces: { [ALEX]: "happy" },
+    text: "Miss, or stop, and it's the Girls' turn.", faces: { [ALEX]: "happy" },
     hands: [moves(ALEX, [{ tap: word(0), at: 1200 }, { tap: in_("BC"), at: 2200 }, { tap: FOOT, at: 3200 }])],
     draw: (t, h) => ({
       board: <Board on={t >= 2200 ? "BC" : null} />, hints: <Hints />, w1: <Tag at={zone("AB")}>Pickle</Tag>, w2: <Tag at={zone("OUTSIDE")}>Grandpa</Tag>,
@@ -143,6 +143,6 @@ export default film(T, PEOPLE, [
   {
     text: "The first side to get rid of all its words wins!", ms: 2000,
     faces: { you: "laugh", [MIA]: "laugh", [SAM]: "laugh", [ALEX]: "laugh" },
-    draw: t => ({ final: <><Final t={t} theme={T} title="Your side wins!" rows={[["Your side", 0], ["Their side", 2]]} colors={[OURS, THEIRS]} /><Small y={168} shown={prog(t, 900, 300)}><Dim>words left</Dim></Small></> }),
+    draw: t => ({ final: <><Final t={t} theme={T} title="Boys win!" rows={[["Boys", 0], ["Girls", 2]]} colors={[OURS, THEIRS]} /><Small y={168} shown={prog(t, 900, 300)}><Dim>words left</Dim></Small></> }),
   },
 ])

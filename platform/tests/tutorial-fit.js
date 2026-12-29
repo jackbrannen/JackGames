@@ -1,6 +1,6 @@
 // Measures every screen of every How to Play tutorial at several moments, in
 // Safari's engine and Chrome's (Safari's text is wider): no text spills out
-// of its box, and nothing but people, their hands and their speech bubbles
+// of its box or touches its border, and nothing but people, their hands and their speech bubbles
 // crosses the edge of the bordered phone screen. Needs the app running
 // (npm run dev, on 3430).
 //
@@ -23,6 +23,12 @@ const problems = () => {
   // The nearest box that cuts off what's inside it. Clip (data-clip) cuts on purpose.
   const cutter = el => { for (let e = el; e && e !== stage; e = e.parentElement) if (getComputedStyle(e).overflow === "hidden") return e }
   const solid = el => { const c = getComputedStyle(el).backgroundColor; return c !== "transparent" && c !== "rgba(0, 0, 0, 0)" }
+  // How thick a box's own border is, drawn as a border or as an inset ring.
+  const rim = el => {
+    const c = getComputedStyle(el)
+    const ring = c.boxShadow.split(/,(?![^(]*\))/).filter(s => s.includes("inset")).map(s => parseFloat(s.match(/0px 0px 0px ([\d.]+)px/)?.[1] ?? 0))
+    return Math.max(0, parseFloat(c.borderLeftWidth) || 0, ...ring)
+  }
   const past = (r, box, slack) => Math.max(box.left - r.left, r.right - box.right, box.top - r.top, r.bottom - box.bottom) / scale > slack
   for (const el of stage.querySelectorAll("div, span, img, svg")) {
     if (el.closest("[data-person]") || el.closest("svg") !== null && el.tagName !== "svg" || el.dataset.testid === "tutorial-screen") continue
@@ -41,6 +47,10 @@ const problems = () => {
       continue
     }
     if (past(r, screen, 0)) out.push(`"${what}" crosses the screen's edge`)
+    for (let e = el; text.length && e && e !== stage; e = e.parentElement) {
+      const w = rim(e), b = e.getBoundingClientRect()
+      if (w && Math.min(r.left - b.left, b.right - r.right) / scale < w + 2) { out.push(`"${what}" touches its box's border`); break }
+    }
     if (text.length) {
       let box = el
       while (box && box !== stage && !solid(box)) box = box.parentElement

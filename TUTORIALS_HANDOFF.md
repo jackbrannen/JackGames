@@ -19,7 +19,7 @@ All 25 games have a tutorial, and all 25 are live at https://games.jackbrannen.c
 
 **Changed 2026-12-28 from Jack's review, on `faker-and-tutorials`, not deployed:** every tutorial is a pop-up with a bordered phone screen, and people and text sit outside it (rule 3). The Game of What and Mind Reader were rebuilt, Word Birds says purple instead of red, and glitches were fixed in many others.
 
-**Not approved by Jack yet:** the other 17. He has given notes on The Game of What, Word Birds and Mind Reader, and hasn't seen the fixes. Each replaces its written rules on the hub, in the lobby and in the game's menu.
+**Not approved by Jack yet:** the other 17, except Same Page ("fine", 2026-12-28). He has given notes on The Game of What, Word Birds, Mind Reader, Telestrations and Sound Board, and hasn't approved the fixes. Each replaces its written rules on the hub, in the lobby and in the game's menu.
 
 | Game | Screens | File |
 |---|---|---|
@@ -30,7 +30,7 @@ All 25 games have a tutorial, and all 25 are live at https://games.jackbrannen.c
 | Drawful | 10 | `platform/games/drawful/tutorial.jsx` |
 | What On Earth | 10 | `platform/games/whatonearth/tutorial.jsx` |
 | Secret Phrase | 10 | `platform/games/secretphrase/tutorial.jsx` |
-| Telestrations | 8 | `platform/games/telestrations/tutorial.jsx` |
+| Telestrations | 7 | `platform/games/telestrations/tutorial.jsx` |
 | Hearing Voices | 8 | `platform/games/hearingvoices/tutorial.jsx` |
 | Same Page | 10 | `platform/games/samepage/tutorial.jsx` |
 | Banana Wars | 19 | `platform/games/bananawars/tutorial.jsx` |
@@ -132,6 +132,8 @@ Other lessons from his reviews:
 - **Everyone's fields look the same** (Jack, 2026-12-28): same color, real readable text, and either all named or none. Never dots, blanks or another color for the other players.
 - **Copy the game's real screen,** not an invented diagram of it. Mind Reader's scoring only made sense once it used the real reveal.
 - **Explain scoring one rule per screen,** simplest first, with the points visibly landing.
+- **Call the sides Boys and Girls** (Jack, 2026-12-28), on screen and in the text, never "your side" and "their side". Codenames' sides are Red and Blue.
+- **Words never touch a box's border.** `tutorial-fit.js` checks it.
 - **No matching bonus** in The Game of What or Drawful.
 - **Colors in the text must match the screen** (Word Birds' cards are purple, not red).
 - **Look before reporting:** check screenshots mid-animation and at the end of every screen, including the moments between screens. For anything that animates (a fold, a slide), check what's behind it, so nothing shows white or the wrong color.

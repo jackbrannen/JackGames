@@ -21,7 +21,7 @@ All 25 games have a tutorial, and all 25 are live at https://games.jackbrannen.c
 
 **Changed 2026-12-28 and 29 from Jack's review, live:** every tutorial is a pop-up with a bordered phone screen, and people and text sit outside it (rule 3). The Game of What and Mind Reader were rebuilt, Word Birds says purple instead of red, and glitches were fixed in many others.
 
-**Not approved by Jack yet:** the other 17, except Same Page ("fine", 2026-12-28). He has given notes on The Game of What, Word Birds, Mind Reader, Telestrations, Sound Board, Hearing Voices, Secret Phrase, Reverse Charades, Fishbowl, What On Earth, Things in Rings, Codenames, Decrypto, Avalon and Banana Wars, and hasn't approved the fixes. No notes on Drawful yet. Each replaces its written rules on the hub, in the lobby and in the game's menu.
+**Not approved by Jack yet:** the other 17, except Same Page ("fine", 2026-12-28) and Drawful ("fine", 2026-12-29). He has given notes on The Game of What, Word Birds, Mind Reader, Telestrations, Sound Board, Hearing Voices, Secret Phrase, Reverse Charades, Fishbowl, What On Earth, Things in Rings, Codenames, Decrypto, Avalon and Banana Wars, and hasn't approved the fixes. Each replaces its written rules on the hub, in the lobby and in the game's menu.
 
 | Game | Screens | File |
 |---|---|---|
@@ -64,7 +64,7 @@ All 25 games have a tutorial, and all 25 are live at https://games.jackbrannen.c
 - Codenames: the first side having 9 words to the other's 8, the clue timer.
 - Avalon: quest 4 needing two Fails with 7 or more players.
 - Decrypto: the clue timer, Miscommunications breaking a tie.
-- Copycats (live): matching the real answer also scores 2, anonymous mode, the writing timer.
+- Copycats (Jack, 2026-12-29: fine as it is, matching bonus screens included): matching the real answer also scores 2, anonymous mode, the writing timer.
 
 **Next:** Jack looks at the 2026-12-28 changes, then the rest of the 17.
 

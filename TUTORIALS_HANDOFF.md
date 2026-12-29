@@ -4,7 +4,7 @@ Written 2026-12-19, updated 2026-12-28, for a Claude session (possibly on anothe
 
 ## Where things stand
 
-All 25 games have a tutorial, and all 25 are live at https://games.jackbrannen.com (last deployed 2026-12-29 from `faker-and-tutorials` at `f8ec2cf`, with everything below). Jack has approved these eight:
+All 25 games have a tutorial, and all 25 are live at https://games.jackbrannen.com (last deployed 2026-12-29 from `faker-and-tutorials` at `5ec8b31`, with everything below). Jack has approved these eight:
 
 | Game | Screens | File |
 |---|---|---|
@@ -17,7 +17,7 @@ All 25 games have a tutorial, and all 25 are live at https://games.jackbrannen.c
 | Mr. White | 16 | `platform/games/mrwhite/tutorial.jsx` |
 | Copycats | 14 | `platform/games/copycats/tutorial.jsx` |
 
-**On `faker-and-tutorials` since that deploy, not live yet (2026-12-29):** Typecast's one-time word swap (up to 4 words), with its tutorial screen 3, and "How to Play" in place of the ? on the hub's cards.
+**Also live 2026-12-29:** Typecast's one-time word swap (up to 4 words), with its tutorial screen 3, and "How to Play" in place of the ? on the hub's cards.
 
 **Changed 2026-12-28 and 29 from Jack's review, live:** every tutorial is a pop-up with a bordered phone screen, and people and text sit outside it (rule 3). The Game of What and Mind Reader were rebuilt, Word Birds says purple instead of red, and glitches were fixed in many others.
 

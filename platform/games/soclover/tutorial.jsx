@@ -38,7 +38,7 @@ const CS = 76
 const ST = 24
 const BY = 46
 const POOL_Y = 288
-const SMALL = 62
+const SMALL = 58
 // A dragged card is held between its middle (where ↻ is) and its bottom
 // right corner; only a turn taps the middle.
 const GRAB = { x: 18, y: 18 }
@@ -47,7 +47,7 @@ const G = (() => {
   const cx = AREA.cx
   const bx = cx - CS - ST
   const slot = p => ({ x: bx + ST + CS / 2 + (p === 1 || p === 2 ? CS : 0), y: BY + ST + CS / 2 + (p >= 2 ? CS : 0) })
-  const pool = i => ({ x: cx + [-102, -34, 34, 102][i], y: POOL_Y })
+  const pool = i => ({ x: cx + [-94.5, -31.5, 31.5, 94.5][i], y: POOL_Y })
   const center = { x: cx, y: BY + CS + ST }
   // Strip s as a box: center and size.
   const strip = s => [

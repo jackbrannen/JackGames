@@ -6,7 +6,7 @@
 // drag handle) between FIRST and WORST with Lock it in; and the real reveal,
 // every word sliding at once from the group's order to the real one, then
 // each one's "Off by" line.
-import { Hand, Face, Crew, MockButton, Caret, PLAYER, ALONE, CREW, AREA, restOf } from "../../app/components/tutorial/pieces.jsx"
+import { Clip, Hand, Face, Crew, MockButton, Caret, PLAYER, ALONE, CREW, AREA, restOf } from "../../app/components/tutorial/pieces.jsx"
 import { prog, glove, plan, everyoneTaps, doneBy, typed, typedEnd, easeBack, easeOut, lerp, clamp01 } from "../../app/components/tutorial/motion.js"
 
 const BG = "#004F45"
@@ -87,7 +87,7 @@ const W = AREA.w
 const FOOT_Y = 308
 const YOU_REST = restOf(ALONE)
 
-const FOR = ["Sarah", "Dan", "Mia", "Leo", "Ava"]
+const FOR = ["Sam", "Dan", "Mia", "Leo", "Ava"]
 const MINE = ["Sunshine", "Mold", "Stapler", "Jazz", "Tax day"]
 const BOX_Y = i => 26 + i * 52
 
@@ -172,8 +172,10 @@ const step6 = {
     const into = prog(t, 700, 650, easeOut)
     return (
       <Solo footer={footerBtn(into > 0.5 ? "Lock it in" : "Submit", into > 0.5)}>
+        <Clip>
         {out < 1 && <Boxes t={t} texts={MINE} dx={-340 * out} />}
         {into > 0 && <RankScreen t={t} rows={DEALT.map((word, i) => ({ word, i, dy: 0, n: i + 1 }))} dx={340 * (1 - into)} />}
+        </Clip>
       </Solo>
     )
   },
@@ -292,7 +294,7 @@ const step11 = {
 // then every word slides at once to its real spot (900 ms), then each
 // shows how far off the group was, its points and who wrote it.
 const TRUTH = RANKED
-const BY = { Electricity: "Ava", Pizza: "Leo", "Rom-coms": "Sarah", Socks: "Mia", Traffic: "Dan" }
+const BY = { Electricity: "Ava", Pizza: "Leo", "Rom-coms": "Sam", Socks: "Mia", Traffic: "Dan" }
 // The same list as screens 9-11, in the same place: only the handles and
 // Ready fade out before the words slide.
 const R_H = ROW_H

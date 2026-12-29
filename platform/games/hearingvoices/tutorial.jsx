@@ -10,9 +10,9 @@ const T = def.theme
 const PEOPLE = squad(["Sam", "Alex", "Jo"], [0])
 const [SAM, ALEX, JO] = [0, 1, 2]
 const VOICES = ["goblin", "opera_singer", "nerd", "surfer", null, "robot", "santa_claus", "witch", "bored"]
-const CW = 59, CH = 79
-const cell = i => ({ x: L + (i % 3) * 63, y: 40 + Math.floor(i / 3) * 83 })
-const spot = i => ({ x: cell(i).x + 38, y: cell(i).y + 54 })
+const CW = 79, CH = 79
+const cell = i => ({ x: L + (i % 3) * 85.5, y: 40 + Math.floor(i / 3) * 83 })
+const spot = i => ({ x: cell(i).x + 52, y: cell(i).y + 54 })
 const [ROBOT, OPERA, WITCH, SURFER] = [5, 1, 7, 3]
 
 const Ring = ({ i, color }) => <Put x={cell(i).x - 4} y={cell(i).y - 4} w={CW + 8} z={9} style={{ height: CH + 8, border: `4px solid ${color}` }} />
@@ -21,20 +21,20 @@ const Grid = ({ emoji, t = 99999, at = 0, secret, pick }) => (
     {VOICES.map((v, i) => {
       const { x, y } = cell(i)
       return v
-        ? <Put key={v} x={x} y={y} w={CW} shown={pops(t, at, i, 70)} style={{ height: CH }}><img src={`/hearingvoices/voices/${v}.webp`} alt="" style={{ width: CW, height: CH, objectFit: "cover", display: "block" }} /></Put>
+        ? <Put key={v} x={x} y={y} w={CW} shown={pops(t, at, i, 70)} style={{ height: CH }}><img src={`/hearingvoices/voices/${v}.webp`} alt="" style={{ width: CW, height: CH, objectFit: "cover", objectPosition: "50% 20%", display: "block" }} /></Put>
         : <Put key="emoji" x={x} y={y} w={CW} shown={pops(t, at, i, 70)} style={{ height: CH, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 42 }}>{emoji}</Put>
     })}
     {secret != null && <Ring i={secret} color={T.good} />}
     {pick != null && <Ring i={pick} color="#FFD23F" />}
   </>
 )
-const clock = left => <Clock y={18} w={W - 10} left={left} bg={T.mid} color={T.accent} />
+const clock = left => <Clock y={18} left={left} bg={T.mid} color={T.accent} />
 const Flash = ({ t, start, right }) => <Bar x={L + 40} y={294} w={W - 80} h={36} center bg={right ? T.good : T.bad} ink="#FFFFFF" shown={prog(t, start, 150)}>{right ? "Correct +2" : "Wrong −1"}</Bar>
 const EMOJI = ["🍌", "🍕", "🐙"]
 const submit = { x: 205, y: 317 }
 
 export default film(T, PEOPLE, [
-  { text: "It's boys against girls. Each turn, one person does the voices.", ms: 2400, faces: {}, draw: t => ({ sides: <Sides t={t} theme={T} /> }) },
+  { text: "It's boys against girls. Each turn, one person does the voices.", ms: 2000, faces: { you: "happy", [SAM]: "happy", [ALEX]: "happy", [JO]: "happy" }, draw: t => ({ sides: <Sides t={t} theme={T} members={[["You", "Sam"], ["Alex", "Jo"]]} /> }) },
   {
     text: "When it's you, tap Start to see which character to be. It's a secret!", faces: { you: "shush" }, ms: 3100, hands: [tap("you", FOOT, 1300)],
     draw: (t, h) => ({ clock: t > 1500 && clock(1), grid: <Grid emoji="🍌" t={t} at={300} secret={t > 1700 ? ROBOT : null} />, start: <Btn theme={T} label="Start" shown={1 - prog(t, 1450, 200)} pressed={pressOf(h)} /> }),

@@ -255,11 +255,11 @@ const step6 = {
 // What each of them says, and where: every bubble's tail drops straight to
 // its speaker, clear of the next bubble.
 const SAYS = [
-  { says: "It's meat in a folded shell!", x: 12, y: 174, w: 206, tail: CREW[0].x, end: 334 },
-  { says: "Nobody orders a ballpark taco.", x: 50, y: 219, w: 226, tail: CREW[1].x, end: 328 },
-  { says: "Open top. Fillings. Taco!", x: 92, y: 264, w: 192, tail: CREW[2].x, end: 337 },
+  { says: "It's meat in a folded shell!", x: 12, y: 174, w: 206, tail: CREW[0].x, end: 344 },
+  { says: "Nobody orders a ballpark taco.", x: 50, y: 219, w: 226, tail: CREW[1].x, end: 338 },
+  { says: "Open top. Fillings. Taco!", x: 92, y: 264, w: 192, tail: CREW[2].x, end: 347 },
 ]
-const MY_SAYS = { says: "No tortilla, no taco!", x: 162, y: 92, w: 166, tail: 314, end: 72 }
+const MY_SAYS = { says: "No tortilla, no taco!", x: 174, y: 92, w: 166, tail: 326, end: 72 }
 const S7_AT = [700, 1700, 2700]
 const step7 = {
   text: "Everyone else argues the side they voted for, out loud.", ms: 3900,

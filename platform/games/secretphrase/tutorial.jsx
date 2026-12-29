@@ -3,7 +3,7 @@
 // Alex asks; 4-5 you see the phrase and slip it in; 6 Sam does too; 7-8 the
 // guess and the reveal; 9 the vote; 10 how it ends.
 import def from "./game.js"
-import { film, squad, tap, everyone, pressOf, pops, Say, Small, Dim, Strong, Bar, Btn, Put, Layer, Clock, Sides, Teams, Final, Title, OURS, THEIRS, YOURS_THEIRS, FOOT, FOOT_Y, L, W } from "../../app/components/tutorial/film.jsx"
+import { film, squad, tap, everyone, pressOf, pops, Say, Small, Dim, Strong, Bar, Btn, Put, Layer, Clock, Sides, Teams, Final, Title, Checks, OURS, THEIRS, YOURS_THEIRS, FOOT, FOOT_Y, L, W } from "../../app/components/tutorial/film.jsx"
 import { prog, easeBack } from "../../app/components/tutorial/motion.js"
 
 const T = def.theme
@@ -26,12 +26,14 @@ const Jobs = ({ t = 9999, up }) => {
   )
   return <>{cell("Official guesser", "Alex", L, W, 196, up === 0, 0)}{cell("First answerer", "You", L, 122, 248, up === 1, 1)}{cell("Second answerer", "Sam", L + 128, 122, 248, up === 2, 2)}</>
 }
-const clock = left => <Clock left={left} bg={T.dark} color={T.accent} w={W - 10} />
+const clock = left => <Clock left={left} bg={T.dark} color={T.accent} />
+
+const VOTERS = everyone(["you", SAM, ALEX, JO], { x: 130, y: 162 }, 1100)
 
 export default film(T, PEOPLE, [
   {
-    text: "It's boys against girls. One side has a secret phrase to hide.", ms: 2400, faces: {},
-    draw: t => ({ sides: <Sides t={t} theme={T} /> }),
+    text: "It's boys against girls. One side has a secret phrase to hide.", ms: 2000, faces: ALL,
+    draw: t => ({ sides: <Sides t={t} theme={T} members={[["You", "Sam"], ["Alex", "Jo"]]} /> }),
   },
   {
     text: "Each turn, two people on that side answer, and one rival guesses.", ms: 2600, faces: ALL,
@@ -70,11 +72,12 @@ export default film(T, PEOPLE, [
   },
   {
     text: "Everyone votes on whether they got it. If so, they score a point.", faces: ALL, ms: 4400,
-    hands: everyone(["you", SAM, ALEX, JO], { x: 180, y: 158 }, 1100),
+    hands: VOTERS,
     draw: (t, h) => ({
       open: <Phrase open />,
       vote: <>
-        <Bar y={138} h={40} bg={t > 1100 ? T.accent : T.dark} ink={t > 1100 ? T.onAccent : "#FFFFFF"}>Correct</Bar>
+        <Bar y={138} h={40} bg={T.dark} ink="#FFFFFF">Correct</Bar>
+        <Checks t={t} y={138} h={40} votes={VOTERS.map(v => [v.who, v.p.taps[0]]).sort((a, b) => a[1] - b[1])} />
         <Bar y={184} h={40} bg={T.dark} ink="#FFFFFF">Incorrect</Bar>
       </>,
       score: <Layer shown={prog(t, 2900, 250)}><Teams y={244} names={YOURS_THEIRS} boys={0} girls={t > 3500 ? 1 : 0} /></Layer>,

@@ -24,7 +24,7 @@ const Grid = ({ t = 99999, at = -9999, show = [], all = 0, on }) => WORDS.map((w
   const [bg, ink] = show.includes(i) || all > i / 25 ? COLOR[KEY[i]] : [T.card, T.ink]
   return <Bar key={w} x={x} y={y} w={CW} h={CH} pad={0} center size={12} weight={900} bg={bg} ink={ink} pop={p} style={{ boxShadow: on === i ? `inset 0 0 0 3px ${T.ink}, 0 0 0 2px ${T.accent}` : "none" }}>{w}</Bar>
 })
-const ClueBar = ({ word = "Breakfast", n = 2, color = RED, shown }) => <Bar y={18} w={W - 8} h={40} bg={color} ink="#FFFFFF" size={17} shown={shown}><Dim>Clue</Dim><Strong>{word}</Strong><Strong>{n}</Strong></Bar>
+const ClueBar = ({ word = "Breakfast", n = 2, color = RED, shown }) => <Bar y={18} h={40} bg={color} ink="#FFFFFF" size={17} shown={shown}><Dim>Clue</Dim><Strong>{word}</Strong><Strong>{n}</Strong></Bar>
 const pick = (who, i, face) => ({ faces: { you: face, [DAN]: face }, hands: [moves(who, [{ tap: spot(i), at: 1200 }, { tap: FOOT, at: 2300 }])], ms: 3500 })
 const guess = (t, h, i, before) => ({ clue: <ClueBar />, grid2: <Grid show={t > 2500 ? [...before, i] : before} on={t >= 1200 && t < 2500 ? i : null} />, go: <Btn theme={T} label="Submit guess" on={t >= 1200 && t < 2500} pressed={t > 2000 ? pressOf(h) : 0} /> })
 const S4 = 700, E4 = typedEnd("Breakfast", S4, TYPE) + 500

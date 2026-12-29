@@ -118,7 +118,7 @@ const step1 = {
 }
 
 const S2_AT = i => 700 + i * 350
-const smallCard = i => ({ x: 14 + i * 106, y: 140, w: 100, h: 66 })
+const smallCard = i => ({ x: L + i * 85, y: 140, w: 80, h: 60 })
 const TheirCards = ({ t, shown = 1 }) => CAST.map((c, i) => {
   const s = smallCard(i)
   const p = prog(t, S2_AT(i), 350, easeBack)
@@ -126,7 +126,7 @@ const TheirCards = ({ t, shown = 1 }) => CAST.map((c, i) => {
   return (
     <div key={c.label}>
       <Put x={s.x} y={s.y - 22} w={s.w} shown={on} style={{ fontSize: 13, fontWeight: 900, lineHeight: 1.3 }}>{c.label}</Put>
-      <Put x={s.x} y={s.y} w={s.w} shown={on} style={{ height: s.h, ...cardStyle, fontSize: 22, transform: `scale(${0.8 + 0.2 * p})` }}>{REAL}</Put>
+      <Put x={s.x} y={s.y} w={s.w} shown={on} style={{ height: s.h, ...cardStyle, fontSize: 18, transform: `scale(${0.8 + 0.2 * p})` }}>{REAL}</Put>
     </div>
   )
 })
@@ -163,10 +163,10 @@ const step3 = {
 
 // Each tail drops straight to its speaker, clear of the next bubble.
 const bubbles = (you, mia, dan, leo) => [
-  { x: 12, y: 174, tail: CREW[MIA].x, end: 334, says: mia[0], w: mia[1] },
-  { x: 50, y: 219, tail: CREW[DAN].x, end: 328, says: dan[0], w: dan[1] },
-  { x: 92, y: 264, tail: CREW[LEO].x, end: 337, says: leo[0], w: leo[1] },
-  { x: 328 - you[1], y: 92, tail: 314, end: 72, says: you[0], w: you[1] },
+  { x: 12, y: 174, tail: CREW[MIA].x, end: 344, says: mia[0], w: mia[1] },
+  { x: 50, y: 219, tail: CREW[DAN].x, end: 338, says: dan[0], w: dan[1] },
+  { x: 92, y: 264, tail: CREW[LEO].x, end: 347, says: leo[0], w: leo[1] },
+  { x: 340 - you[1], y: 92, tail: 326, end: 72, says: you[0], w: you[1] },
 ]
 const Talk = ({ t, says, at: times, gone = 0 }) => says.map((b, i) => <Bubble key={i} b={b} t={t} start={times[i]} gone={gone} />)
 const SAID = [0, 0, 0, 0]

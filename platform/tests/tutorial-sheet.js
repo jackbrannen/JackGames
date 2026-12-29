@@ -16,7 +16,7 @@ const times = JSON.parse(process.env.TIMES ?? "[150,1300,2400,99999]")
 mkdirSync(OUT, { recursive: true })
 
 const browser = await chromium.launch()
-const page = await browser.newPage({ viewport: { width: 390, height: 640 } })
+const page = await browser.newPage({ viewport: { width: 390, height: 720 } })
 page.setDefaultTimeout(5000)
 const errors = []
 page.on("pageerror", e => errors.push(e.message.split("\n")[0]))
@@ -29,8 +29,8 @@ const cells = []
 for (let step = from - 1; step < to; step++) {
   for (const t of times) {
     await page.evaluate(([step, t]) => { window.__tutorial = { step, t } }, [step, t])
-    await page.waitForTimeout(60)
-    cells.push((await page.screenshot({ type: "jpeg", quality: 80, clip: { x: 0, y: 20, width: 390, height: 550 } })).toString("base64"))
+    await page.waitForTimeout(40)
+    cells.push((await page.getByTestId("tutorial-box").screenshot({ type: "jpeg", quality: 80 })).toString("base64"))
   }
 }
 const cols = times.length * (to - from + 1 > 4 ? 2 : 1)

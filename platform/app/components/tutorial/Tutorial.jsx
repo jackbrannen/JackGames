@@ -1,5 +1,4 @@
-// An animated How to Play, filling the screen in the game's own color. Top
-// to bottom: a small "1 of 18" with an X in the corner, the screen's line of
+// An animated How to Play: a pop-up in the game's own color. Top to bottom: a small "1 of 18" with an X in the corner, the screen's line of
 // text, its animation, Replay, then Back and Next. A screen never advances by
 // itself, and its animation plays once. When it's done, Next (quiet until
 // then, but always working) lights up with one soft pulse and Replay appears.
@@ -8,15 +7,23 @@
 //   ink    the text color on bg; white unless the game's page is light
 //   ms     how long the animation runs; its last frame is what stays up
 //   scene  draws the stage at t ms, in 340 × 400 stage coordinates
+//   screen a bigger bordered screen { x, y, w, h }, if the usual one is too small
+// The bordered box is the phone's screen: what's in it is what players see on
+// their phones. The people, and this pop-up's text, are outside it.
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { FONT_SIZE, FONT_WEIGHT, OPACITY } from "../styles.js"
+import { modalStyle } from "../Modal.jsx"
+import { SCREEN } from "./pieces.jsx"
 
-export const W = 340
-export const H = 400
+// The stage: a little wider than the 340 the scenes are drawn in, so there is
+// room for people on both sides of the screen, with the screen in the middle.
+const LEFT = -14
+const W = 368
+const H = 412
 
 // `onFinish` and `finishLabel` are the last screen's button (the hub's Play).
 export default function Tutorial({ tutorial, onClose, onFinish = onClose, finishLabel = "Done" }) {
-  const { steps, bg, ink = "#FFFFFF", dark, btn, btnInk } = tutorial
+  const { steps, screen = SCREEN, bg, ink = "#FFFFFF", dark, btn, btnInk } = tutorial
   const [i, setI] = useState(0)
   const [run, setRun] = useState(0)
   const [t, setT] = useState(0)
@@ -70,12 +77,13 @@ export default function Tutorial({ tutorial, onClose, onFinish = onClose, finish
   const nav = { flex: "1 1 0", padding: 16, fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.black }
   return (
     <div data-testid="tutorial" role="dialog" aria-label="How to play"
-      style={{ position: "fixed", inset: 0, zIndex: 210, background: bg, color: ink, overflow: "hidden", touchAction: "none" }}>
-      <div style={{ height: "100%", maxWidth: 480, margin: "0 auto", padding: "0 16px 16px", boxSizing: "border-box", display: "flex", flexDirection: "column" }}>
+      onClick={onClose} style={{ ...modalStyle.backdrop, zIndex: 210, padding: 12, overflow: "hidden", touchAction: "none" }}>
+      <div data-testid="tutorial-box" onClick={e => e.stopPropagation()}
+        style={{ width: "100%", maxWidth: 420, maxHeight: "100%", background: bg, color: ink, padding: "0 12px 12px", boxSizing: "border-box", display: "flex", flexDirection: "column", overflow: "hidden" }}>
         <div style={{ position: "relative", flexShrink: 0, height: 48, display: "flex", alignItems: "center", justifyContent: "center" }}>
           <span data-testid="tutorial-count" style={{ fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.heavy, opacity: OPACITY.moderate }}>{shownI + 1} of {steps.length}</span>
           <button onClick={onClose} aria-label="Close" data-testid="tutorial-close"
-            style={{ position: "absolute", right: -12, top: 0, width: 48, height: 48, background: "transparent", color: ink, display: "flex", alignItems: "center", justifyContent: "center" }}>
+            style={{ position: "absolute", right: -8, top: 0, width: 48, height: 48, background: "transparent", color: ink, display: "flex", alignItems: "center", justifyContent: "center" }}>
             <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden><path d="M3 3 17 17M17 3 3 17" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" /></svg>
           </button>
         </div>
@@ -87,9 +95,10 @@ export default function Tutorial({ tutorial, onClose, onFinish = onClose, finish
               style={{ gridArea: "1 / 1", visibility: k === shownI ? "visible" : "hidden", textWrap: "balance" }}>{s.text}</div>
           ))}
         </div>
-        <div ref={areaRef} style={{ flex: "1 1 0", minHeight: 0, marginTop: 8, display: "flex", alignItems: "flex-start", justifyContent: "center" }}>
+        <div ref={areaRef} style={{ width: "100%", aspectRatio: `${W} / ${H}`, flexShrink: 1, minHeight: 0, marginTop: 8, display: "flex", alignItems: "flex-start", justifyContent: "center" }}>
           <div data-testid="tutorial-stage" data-playing={!done} style={{ position: "relative", flexShrink: 0, width: W * scale, height: H * scale }}>
-            <div style={{ position: "absolute", left: 0, top: 0, width: W, height: H, transform: `scale(${scale})`, transformOrigin: "0 0", pointerEvents: "none" }}>
+            <div style={{ position: "absolute", left: 0, top: 0, width: 340, height: 400, transform: `scale(${scale}) translateX(${-LEFT}px)`, transformOrigin: "0 0", pointerEvents: "none" }}>
+              <div data-testid="tutorial-screen" style={{ position: "absolute", left: screen.x, top: screen.y, width: screen.w, height: screen.h, boxSizing: "border-box", border: "2.5px solid currentColor", borderRadius: 14, opacity: 0.6 }} />
               {step.scene(hold ? hold.t : t)}
             </div>
           </div>

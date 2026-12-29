@@ -180,9 +180,9 @@ const step3 = {
   },
 }
 
-// Screen 4: you, Dan and Leo all write at once. Theirs show as dots, since you
-// can't read them, and all three hands submit.
-const THEIRS = [{ i: DAN, n: 11, start: 1150, per: 85 }, { i: LEO, n: 14, start: 1000, per: 80 }]
+// Screen 4: you, Dan and Leo all write at once. All three fields look the
+// same, and all three hands submit.
+const THEIRS = [{ text: "Paper route", start: 1150 }, { text: "Ice cream shop", start: 1000 }]
 const S4_START = 900
 const S4_TAP = 2900
 const S4 = everyoneTaps([YOU_REST, restOf(CREW[DAN]), restOf(CREW[LEO])], { x: AREA.cx, y: FOOT_Y }, S4_TAP)
@@ -201,12 +201,7 @@ const step4 = {
         <Layer shown={prog(t, 400, 300) * (1 - prog(t, S4_SENT, 200))}>
           <Small y={92}><Dim>Write something that sounds like Mia.</Dim></Small>
           <Input y={118} t={t} text={text} hint="Fake Mia's answer…" live={t >= S4_START && t < S4_TAP} />
-          {THEIRS.map((w, row) => (
-            <Put key={w.i} y={172 + row * 46} style={{ height: 40, background: MID, display: "flex", alignItems: "center", gap: 12, padding: "0 14px", fontSize: 14, whiteSpace: "nowrap" }}>
-              <Strong>{CAST[w.i].label}</Strong>
-              <span style={{ fontSize: 17, letterSpacing: "1px", opacity: 0.75 }}>{typed("•".repeat(w.n), t, w.start, w.per)}{t >= w.start && t < S4_TAP && <Caret t={t} color={WHITE} h={16} />}</span>
-            </Put>
-          ))}
+          {THEIRS.map((w, row) => <Input key={w.text} y={172 + row * 54} t={t} text={typed(w.text, t, w.start, TYPE)} hint="Fake Mia's answer…" live={t >= w.start && t < S4_TAP} />)}
           {footer("Submit answer", { shown: text ? 1 : 0.4, pressed: Math.max(a.press, b.press, c.press) })}
         </Layer>
         <Answered text={FAKE} shown={prog(t, S4_SENT + 200, 250)} />
@@ -331,7 +326,7 @@ const Card = ({ t, i, start, c }) => {
               <span style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 15.5, fontWeight: 800, lineHeight: 1.3 }}>
                 {c.text}{c.twin && <span style={{ background: YELLOW, color: BLACK, fontSize: 12, fontWeight: 900, padding: "0 5px" }}>matched +1</span>}
               </span>
-              <span style={{ display: "block", fontSize: 11.5, lineHeight: 1.35 }}>
+              <span style={{ display: "block", fontSize: 11, lineHeight: 1.35 }}>
                 {c.real ? <Dim>The truth</Dim> : <><Dim>by </Dim><Strong>{c.by}</Strong></>}
                 {c.chose && <><Dim> · chosen by </Dim><Strong>{c.chose}</Strong></>}
               </span>

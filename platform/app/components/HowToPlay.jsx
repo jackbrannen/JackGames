@@ -1,4 +1,4 @@
-// How to play: the game's animated walkthrough, full screen, when it has
+// How to play: the game's animated walkthrough when it has
 // one. A game without one still gets its written rules in a pop-up.
 import Tutorial from "./tutorial/Tutorial.jsx"
 import RulesList from "./RulesList.jsx"

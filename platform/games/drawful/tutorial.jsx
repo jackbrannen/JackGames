@@ -1,10 +1,10 @@
-// Drawful's How to Play: 11 tap-through screens. 1 everyone draws a secret
+// Drawful's How to Play: 10 tap-through screens. 1 everyone draws a secret
 // prompt; 2-7 Mia's drawing comes up, so you write a fake title, vote and see
-// the points; 8-10 yours comes up, so you keep quiet while the others write
-// and vote, and two fakes match; 11 the final scores.
+// the points; 8-9 yours comes up, so you keep quiet while the others write
+// and vote; 10 the final scores.
 import def from "./game.js"
-import { film, cast, tap, moves, everyone, pressOf, bounce, Title, Small, Dim, Strong, Bar, Btn, Input, Ballot, Cards, Final, Sketch, drawing, circle, curve, FOOT, FOOT_Y, TYPE, L, W } from "../../app/components/tutorial/film.jsx"
-import { typed, typedEnd, prog } from "../../app/components/tutorial/motion.js"
+import { film, cast, everyone, voting, pressOf, bounce, Title, Small, Dim, Bar, Btn, Fields, fieldsEnd, Ballot, Cards, Final, Sketch, drawing, circle, curve, FOOT_Y, L, W } from "../../app/components/tutorial/film.jsx"
+import { prog } from "../../app/components/tutorial/motion.js"
 
 const T = def.theme
 const PEOPLE = cast("Mia", "Dan", "Leo")
@@ -34,12 +34,18 @@ const mid = list => list.map(pts => pts.map(([x, y]) => [x + 87, y]))
 const mia = <><Title><span style={{ color: T.nameInk }}>Mia's</span> drawing</Title><Pic strokes={mid(SNOW)} inks={SNOW_INK} /></>
 const mine = <><Title>Your drawing</Title><Pic strokes={mid(CAT)} inks={CAT_INK} /></>
 
-const S3 = typedEnd(FAKE, 900, TYPE) + 900
-const Row = ({ t, y, who, n, start, end = 9999 }) => (
-  <Bar y={y} h={36} bg={T.panel} ink={T.onPanel} size={14}>{who}<span style={{ fontSize: 17, letterSpacing: "1px", opacity: 0.75 }}>{typed("•".repeat(n), Math.min(t, end), start, 80)}</span></Bar>
-)
-const rowY = i => 156 + i * 34
-const ballot = (t, pick, at) => <Ballot t={t} at={at} theme={T} y={156} gap={34} h={30} options={OPTIONS} mine={FAKE} pick={pick} />
+const FAKES = [{ text: FAKE, start: 900 }, { text: "Bad skydive", start: 1300 }, { text: "Tomato stack", start: 1080 }]
+const FAKES_2 = [{ text: "Cat at work", start: 1000 }, { text: "Lawyer cat", start: 1500 }, { text: "Mayor of Catville", start: 1200 }]
+const S3 = fieldsEnd(FAKES) + 700
+const S8 = fieldsEnd(FAKES_2) + 700
+const fields = (t, list, end) => <Fields theme={T} t={t} y={157} gap={44} h={39} hint="Your fake title…" list={list} end={end} />
+const TOP = 156, GAP = 34, ROW_H = 30
+const middle = options => o => TOP + options.indexOf(o) * GAP + ROW_H / 2
+const ballot = (t, options, more) => <Ballot t={t} theme={T} y={TOP} gap={GAP} h={ROW_H} options={options} {...more} />
+const VOTES = { [REAL]: [["you", 1100]], [FAKE]: [[DAN, 1450]], "Bad skydive": [[LEO, 1800]] }
+const OPTIONS_2 = ["Cat at work", "Cat's job interview", "Mayor of Catville", "Lawyer cat"]
+const VOTES_2 = { "Mayor of Catville": [[MIA, 1500]], "Cat's job interview": [[DAN, 1850]], "Cat at work": [[LEO, 2200]] }
+const voteBtn = (t, h, first, lock) => <Btn theme={T} label={t >= first ? "Lock in vote" : "Pick a title"} on={t >= first} pressed={t > lock - 150 ? pressOf(h) : 0} />
 const CARDS_1 = [
   { text: "Tomato stack", by: "Leo", pts: 0 },
   { text: "Bad skydive", by: "Dan", pts: 1, chose: "Leo" },
@@ -47,12 +53,6 @@ const CARDS_1 = [
   { text: REAL, real: true, pts: 1, chose: "You" },
 ]
 const cards = (t, starts) => <Cards t={t} theme={T} good={T.good} y={154} gap={42} h={39} cards={CARDS_1} starts={starts} />
-const TITLES_2 = ["Cat at work", "Cat's job interview", "Mayor of Catville"]
-const CARDS_2 = [
-  { text: "Mayor of Catville", by: "Mia", pts: 1, chose: "Leo" },
-  { text: "Cat at work", by: "Dan & Leo", pts: 1, chose: "Mia", twin: true },
-  { text: "Cat's job interview", real: true, pts: 1, chose: "Dan" },
-]
 
 export default film(T, PEOPLE, [
   {
@@ -73,16 +73,15 @@ export default film(T, PEOPLE, [
     faces: { you: "think", [DAN]: "think", [LEO]: "think" }, hands: everyone(["you", DAN, LEO], { x: 170, y: FOOT_Y }, S3),
     draw: (t, h) => ({
       pic: mia,
-      fake: <><Input theme={T} y={158} h={42} t={t} text={typed(FAKE, t, 900, TYPE)} hint="Your fake title…" live={t >= 900 && t < S3} />
-        <Row t={t} y={206} who="Dan" n={11} start={1300} end={S3} /><Row t={t} y={246} who="Leo" n={12} start={1050} end={S3} /></>,
+      fake: fields(t, FAKES, S3),
       go: <Btn theme={T} label="Submit" on={t > 1000} pressed={pressOf(h)} />,
     }),
   },
-  { text: "The real title gets mixed in with the fakes.", ms: 2700, faces: ALL, draw: t => ({ pic: mia, ballot: ballot(t, null, 600) }) },
+  { text: "The real title gets mixed in with the fakes.", ms: 2700, faces: ALL, draw: t => ({ pic: mia, ballot: ballot(t, OPTIONS, { at: 600 }) }) },
   {
     text: "Vote for the title you think is real.",
-    faces: { you: "happy", [DAN]: "think", [LEO]: "think" }, hands: [moves("you", [{ tap: { x: L + 130, y: rowY(1) + 18 }, at: 1100 }, { tap: FOOT, at: 2200 }]), ...everyone([DAN, LEO], { x: 170, y: FOOT_Y }, 1900)], ms: 3500,
-    draw: (t, h) => ({ pic: mia, ballot: ballot(99999, t >= 1100 ? REAL : null), go: <Btn theme={T} label={t >= 1100 ? "Lock in vote" : "Pick a title"} on={t >= 1100} shown={1 - prog(t, 2900, 250)} pressed={t > 1700 ? pressOf(h) : 0} /> }),
+    faces: { you: "think", [DAN]: "think", [LEO]: "think" }, hands: voting(VOTES, middle(OPTIONS), 2700),
+    draw: (t, h) => ({ pic: mia, ballot: ballot(t, OPTIONS, { votes: VOTES }), go: voteBtn(t, h, 1100, 2700) }),
   },
   {
     text: "The fakes turn over first. Each vote yours gets is 1 point.", ms: 3400, faces: ALL,
@@ -93,23 +92,18 @@ export default film(T, PEOPLE, [
     faces: { you: t => (t > 1000 ? "laugh" : "happy"), [MIA]: t => (t > 1600 ? "laugh" : "happy"), [DAN]: "happy", [LEO]: "happy" },
     draw: t => ({
       pic: mia, cards: cards(t, [-9999, -9999, -9999, 600]),
-      artist: <Bar y={326} x={132} w={163} h={32} bg={T.accent} ink={T.onAccent} size={14} gap={5} center pop={bounce(t, 1600)} shown={prog(t, 1600, 200)}><Strong>Mia</Strong><Dim>gets</Dim><Strong>+1</Strong></Bar>,
+      artist: <Bar y={16} x={L + 164} w={42} h={28} pad={0} bg={T.accent} ink={T.onAccent} size={16} weight={900} center pop={bounce(t, 1600)} shown={prog(t, 1600, 200)}>+1</Bar>,
     }),
   },
   {
-    text: "When it's your drawing, sit back while everyone writes fakes.", ms: 3200,
-    faces: { you: "shush", [MIA]: "think", [DAN]: "think", [LEO]: "think" },
-    draw: t => ({ pic2: mine, coming: ["Mia", "Dan", "Leo"].map((who, i) => <Row key={who} t={t} y={160 + i * 42} who={who} n={[14, 11, 11][i]} start={[1000, 1500, 1900][i]} />) }),
+    text: "When it's your drawing, sit back while everyone writes fakes.",
+    faces: { you: "shush", [MIA]: "think", [DAN]: "think", [LEO]: "think" }, hands: everyone([MIA, DAN, LEO], { x: 170, y: FOOT_Y }, S8),
+    draw: (t, h) => ({ pic2: mine, fake2: fields(t, FAKES_2, S8), go2: <Btn theme={T} label="Submit" on={t > 1100} pressed={pressOf(h)} /> }),
   },
   {
-    text: "Then they vote for the real title. Don't give it away!", ms: 3600,
-    faces: { you: "shush", [MIA]: "think", [DAN]: "think", [LEO]: "think" }, hands: everyone([MIA, DAN, LEO], { x: 170, y: FOOT_Y }, 2300),
-    draw: (t, h) => ({ pic2: mine, ballot2: <Ballot t={t} at={600} theme={T} y={160} gap={40} h={36} options={TITLES_2} />, go2: <Btn theme={T} label="Lock in vote" shown={prog(t, 1500, 250)} pressed={pressOf(h)} /> }),
-  },
-  {
-    text: "Dan and Leo wrote the same fake, so each gets a bonus point.", ms: 4200,
-    faces: { you: "happy", [MIA]: "happy", [DAN]: t => (t > 2100 ? "laugh" : "happy"), [LEO]: t => (t > 2100 ? "laugh" : "happy") },
-    draw: t => ({ pic2: mine, cards2: <Cards t={t} theme={T} good={T.good} y={160} gap={44} h={40} cards={CARDS_2} starts={[700, 1700, 2900]} /> }),
+    text: "Then they vote for the real title. Don't give it away!",
+    faces: { you: "shush", [MIA]: "think", [DAN]: "think", [LEO]: "think" }, hands: voting(VOTES_2, middle(OPTIONS_2), 3100),
+    draw: (t, h) => ({ pic2: mine, ballot2: ballot(t, OPTIONS_2, { votes: VOTES_2, at: 400 }), go3: voteBtn(t, h, 1500, 3100) }),
   },
   {
     text: "After every drawing has had a turn, the highest score wins!", ms: 2200,

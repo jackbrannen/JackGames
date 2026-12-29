@@ -28,6 +28,10 @@ async function walk(phone, game, name) {
       return [Math.round(r.top), Math.round(r.bottom)]
     }))
     check(`${at}: in order and all on screen`, order.every(([top, bottom], i) => bottom <= h && (i === 0 || top >= order[i - 1][1])), JSON.stringify(order))
+    const pop = await id("tutorial-box").boundingBox()
+    const edge = await id("tutorial-screen").boundingBox()
+    check(`${at}: a pop-up with the game's page around it, and the phone's edge inside it`, pop.x >= 8 && pop.y >= 8 && pop.x + pop.width <= w - 8 && pop.y + pop.height <= h - 8
+      && edge.x > pop.x && edge.x + edge.width < pop.x + pop.width && edge.y + edge.height < pop.y + pop.height, JSON.stringify([pop, edge]))
     const spots = new Set()
     for (let k = 1; k <= total; k++) {
       await page.getByText(`${k} of ${total}`, { exact: true }).waitFor()

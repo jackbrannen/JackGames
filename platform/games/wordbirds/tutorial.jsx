@@ -52,11 +52,11 @@ export default film(T, PEOPLE, [
     }),
   },
   {
-    text: "Find a word that uses every white letter and no red ones.", ms: 4000, faces: ALL,
+    text: "Find a word that uses every white letter and no purple ones.", ms: 4000, faces: ALL,
     draw: t => ({ score: score(0, 0), cards: <><Cards list={ONE} /><Glow i={0} t={t} start={500} dur={1500} /><Glow i={1} t={t} start={500} dur={1500} /><Glow i={2} t={t} start={2200} dur={1500} /></> }),
   },
   {
-    text: "Shout it out! Everyone else judges. This one has the red S.", ms: 4300,
+    text: "Shout it out! Everyone else judges. This one has the purple S.", ms: 4300,
     faces: { you: "think", [MIA]: "happy", [DAN]: "think", [LEO]: "think" },
     draw: t => ({ score: score(0, 0), cards: <><Cards list={ONE} /><Glow i={2} t={t} start={1500} dur={1600} /></>, mia: <Say who={MIA} says="Stamp!" t={t} start={600} end={2000} />, leo: <Say who={LEO} says="Nope, there's an S!" t={t} start={2300} /> }),
   },
@@ -86,7 +86,7 @@ export default film(T, PEOPLE, [
     }),
   },
   {
-    text: "A reverse card flips it: use the red letters, not the white ones.", ms: 4600,
+    text: "A reverse card flips it: use the purple letters, not the white ones.", ms: 4600,
     faces: { you: "happy", [MIA]: t => (t > 3000 ? "laugh" : "think"), [DAN]: "think", [LEO]: "happy" },
     draw: t => ({
       score: score(1, 0),

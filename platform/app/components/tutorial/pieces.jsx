@@ -1,8 +1,8 @@
 // The tutorials' shared cast: each player's face and hand in that player's
 // own color, the soft highlight pulse, the typing caret and the mock button.
 // Every piece is placed by its center (the hand by its fingertip) in the
-// stage's own 340 × 400 coordinates. There's no phone frame: what's on
-// screen floats on the game's color, and stays put from screen to screen.
+// stage's own 340 × 400 coordinates. What's on the phones is inside the
+// bordered SCREEN; people stand outside it and their hands reach in.
 import { caretOn, clamp01, easeBack, prog } from "./motion.js"
 
 // One color per player: the hand's fill, and the filter that turns the
@@ -16,12 +16,21 @@ export const PLAYER = {
 
 // Where what you'd see on a phone sits: its left edge, width and middle.
 export const AREA = { x: 45, w: 250, cx: 170 }
-// Whoever sits out is always top right; everyone working together is
-// always clustered bottom left.
-export const ALONE = { x: 317, y: 34 }
-export const CREW = [{ x: 28, y: 364 }, { x: 69, y: 358 }, { x: 109, y: 367 }]
+// The bordered phone screen around it.
+export const SCREEN = { x: 36, y: 6, w: 268, h: 336 }
+// Outside it: you are always top right; everyone else is always clustered
+// bottom left.
+export const ALONE = { x: 329, y: 34 }
+export const CREW = [{ x: 28, y: 374 }, { x: 69, y: 368 }, { x: 109, y: 377 }]
 // Where a player's hand waits, beside their face.
 export const restOf = p => (p.y > 200 ? { x: p.x + 14, y: p.y - 8 } : { x: p.x - 18, y: p.y + 52 })
+
+// For anything that slides on or off the phone: cut off at the screen's edge.
+export const Clip = ({ children }) => (
+  <div data-clip style={{ position: "absolute", left: SCREEN.x + 2, top: SCREEN.y + 2, width: SCREEN.w - 4, height: SCREEN.h - 4, borderRadius: 12, overflow: "hidden" }}>
+    <div style={{ position: "absolute", left: -SCREEN.x - 2, top: -SCREEN.y - 2, width: 340, height: 400 }}>{children}</div>
+  </div>
+)
 
 export const at = (x, y, w, h) => ({ position: "absolute", left: x - w / 2, top: y - h / 2, width: w, height: h })
 
@@ -30,7 +39,7 @@ const FACES = { happy: "🙂", think: "🤔", shush: "🤫", laugh: "😆" }
 export function Face({ x, y, player, face = "happy", label, size = 42, shown = 1, bob = 0 }) {
   if (shown <= 0) return null
   return (
-    <div style={{ ...at(x, y + bob, size, size), opacity: clamp01(shown), transform: `scale(${0.6 + 0.4 * clamp01(shown)})`, zIndex: 20 }}>
+    <div data-person style={{ ...at(x, y + bob, size, size), opacity: clamp01(shown), transform: `scale(${0.6 + 0.4 * clamp01(shown)})`, zIndex: 20 }}>
       <div style={{ width: size, height: size, display: "flex", alignItems: "center", justifyContent: "center", fontSize: size * 0.9, lineHeight: 1, filter: player.tint }}>{FACES[face]}</div>
       {label && (
         <div style={{ position: "absolute", top: size, left: 0, right: 0, whiteSpace: "nowrap", textAlign: "center", fontSize: 12, fontWeight: 900, lineHeight: 1.2 }}>{label}</div>
@@ -49,7 +58,7 @@ export function Bubble({ b, t, start, gone = 0, ink = "#1D1D1D" }) {
   if (shown <= 0) return null
   const base = b.end < b.y ? b.y + 2 : b.y + BUBBLE_H - 2
   return (
-    <div style={{ position: "absolute", inset: 0, opacity: shown, zIndex: 15, transformOrigin: `${b.tail}px ${b.end}px`, transform: `scale(${0.8 + 0.2 * p})` }}>
+    <div data-person style={{ position: "absolute", inset: 0, opacity: shown, zIndex: 15, transformOrigin: `${b.tail}px ${b.end}px`, transform: `scale(${0.8 + 0.2 * p})` }}>
       <svg width="340" height="400" style={{ position: "absolute", left: 0, top: 0, overflow: "visible" }}>
         <path d={`M${b.tail - 6} ${base}L${b.tail} ${b.end}L${b.tail + 6} ${base}Z`} fill="#FFFFFF" />
       </svg>
@@ -66,7 +75,7 @@ export function Hand({ x, y, player, press = 0, shown = 1 }) {
   if (shown <= 0) return null
   const line = "#1D1D1D"
   return (
-    <div style={{ position: "absolute", left: x - 12, top: y - 2, width: 40, height: 47, opacity: shown, zIndex: 40, pointerEvents: "none" }}>
+    <div data-person style={{ position: "absolute", left: x - 12, top: y - 2, width: 40, height: 47, opacity: shown, zIndex: 40, pointerEvents: "none" }}>
       {press > 0 && (
         <div style={{ position: "absolute", left: 12 - 14, top: 2 - 14, width: 28, height: 28, borderRadius: "50%", border: `3px solid ${player.hand}`, opacity: press * 0.9, transform: `scale(${0.5 + 0.6 * press})` }} />
       )}
@@ -92,7 +101,7 @@ export function Crew({ t, players, face = "think", shown = [1, 1, 1], bob = 0, h
 
 // A player's raised hand, voting in the room.
 export const RaisedHand = ({ x, y, player, shown = 1 }) => shown > 0 && (
-  <div style={{ ...at(x, y + 14 * (1 - shown), 36, 36), display: "flex", alignItems: "center", justifyContent: "center", fontSize: 30, lineHeight: 1, filter: player.tint, opacity: clamp01(shown), zIndex: 22 }}>✋</div>
+  <div data-person style={{ ...at(x, y + 14 * (1 - shown), 36, 36), display: "flex", alignItems: "center", justifyContent: "center", fontSize: 30, lineHeight: 1, filter: player.tint, opacity: clamp01(shown), zIndex: 22 }}>✋</div>
 )
 
 // A soft glow around a spot, breathing while it's on.
@@ -102,7 +111,7 @@ export function Pulse({ x, y, w, h, t, start, dur, color = "#FFF3A8", round = 4 
   const fade = Math.min(1, d / 180, (dur - d) / 180)
   const breath = 0.55 + 0.45 * Math.sin((d / 650) * Math.PI * 2 - Math.PI / 2)
   return (
-    <div style={{ ...at(x, y, w, h), borderRadius: round, zIndex: 30, pointerEvents: "none", opacity: fade,
+    <div data-person style={{ ...at(x, y, w, h), borderRadius: round, zIndex: 30, pointerEvents: "none", opacity: fade,
       background: `rgba(255,243,168,${0.18 + 0.14 * breath})`, boxShadow: `0 0 0 ${2 + 2 * breath}px ${color}, 0 0 ${10 + 10 * breath}px ${4 + 4 * breath}px rgba(255,236,140,0.55)` }} />
   )
 }

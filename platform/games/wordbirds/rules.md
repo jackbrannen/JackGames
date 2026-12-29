@@ -5,7 +5,7 @@ Everyone joins a side. Each round pits one boy against one girl, and everyone el
 Everyone on the bigger side competes once (twice each with 6 or fewer players). The smaller side takes turns to fill the matchups.
 
 ## The cards
-Every round shows 3 to 6 cards: letters you must work into a single word, red letters that are forbidden, and sometimes a reverse card (then only the red letters count, and everything else is forbidden). Later rounds deal more cards, and reverse cards get more likely.
+Every round shows 3 to 6 cards: letters you must work into a single word, purple letters that are forbidden, and sometimes a reverse card (then only the purple letters count, and everything else is forbidden). Later rounds deal more cards, and reverse cards get more likely.
 
 ## Ready
 Both players tap I'm ready. The cards appear after a 3-second countdown.

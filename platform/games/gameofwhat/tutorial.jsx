@@ -1,21 +1,27 @@
-// The Game of What's How to Play: 10 tap-through screens. 1 everyone writes a
-// question; 2-6 Mia's comes up first, so you answer, vote, like and see the
-// points; 7-9 yours comes up, so you only vote, and two people match; 10 the
-// final scores. You sit top right; Mia, Dan and Leo cluster bottom left.
+// The Game of What's How to Play: 9 tap-through screens. 1 everyone writes a
+// question; 2-6 Mia's comes up first, so you all answer, vote, like and see
+// the points; 7-8 yours comes up, so you only vote; 9 the final scores. You
+// sit top right; Mia, Dan and Leo cluster bottom left.
 import def from "./game.js"
-import { film, cast, tap, moves, everyone, pressOf, pops, bounce, Title, Small, Dim, Strong, Bar, Btn, Input, Ballot, Cards, Final, Layer, FOOT, FOOT_Y, TYPE, L } from "../../app/components/tutorial/film.jsx"
-import { typed, typedEnd, prog } from "../../app/components/tutorial/motion.js"
+import { film, cast, moves, everyone, voting, pressOf, Title, Small, Dim, Strong, Bar, Btn, Fields, fieldsEnd, Ballot, Cards, Final, FOOT_Y, L } from "../../app/components/tutorial/film.jsx"
+import { prog } from "../../app/components/tutorial/motion.js"
 
 const T = def.theme
 const PEOPLE = cast("Mia", "Dan", "Leo")
 const [MIA, DAN, LEO] = [0, 1, 2]
-const ALL = { you: "happy", [MIA]: "happy", [DAN]: "happy", [LEO]: "happy" }
+const faces = (you, mia, dan = mia, leo = mia) => ({ you, [MIA]: mia, [DAN]: dan, [LEO]: leo })
+const ALL = faces("happy", "happy")
+const SUBMIT = { x: 170, y: FOOT_Y }
 
 const MY_Q = "What's a terrible baby name?"
 const MIA_Q = "What shouldn't a pilot say?"
+const QUESTIONS = [{ text: MY_Q, start: 500 }, { text: MIA_Q, start: 750 }, { text: "What ruins a wedding?", start: 1000 }, { text: "What's in Grandma's purse?", start: 620 }]
 const MINE = "Who wants to drive?"
-const ANSWERS = ["Oops!", MINE, "Anyone smell that?"]
-const NOTA = "None of the above"
+const ANSWERS = [{ text: MINE, start: 900 }, { text: "Oops!", start: 1500 }, { text: "Anyone smell that?", start: 1100 }]
+const NAMES = [{ text: "Wi-Fi", start: 1000 }, { text: "Soup", start: 1500 }, { text: "Kevin Two", start: 1250 }]
+const S1 = fieldsEnd(QUESTIONS) + 700
+const S2 = fieldsEnd(ANSWERS) + 700
+const S7 = fieldsEnd(NAMES) + 700
 
 const Question = ({ by, text }) => (
   <>
@@ -25,103 +31,78 @@ const Question = ({ by, text }) => (
 )
 const first = <Question by="Mia's" text={MIA_Q} />
 const second = <Question by="Your" text={MY_Q} />
+const note = <Small y={96}><Dim>Vote for your favorite.</Dim></Small>
 
-const S1 = typedEnd(MY_Q, 500, TYPE) + 800
-const S2 = typedEnd(MINE, 900, TYPE) + 900
-const Dots = ({ t, row, who, n, start, per, end }) => (
-  <Bar y={166 + row * 46} bg={T.panel} ink={T.onPanel} size={14}>
-    {who}<span style={{ fontSize: 17, letterSpacing: "1px", opacity: 0.75 }}>{typed("•".repeat(n), Math.min(t, end), start, per)}</span>
-  </Bar>
-)
-const vote = (t, at, pick) => (t >= at ? pick : null)
-const ballot = (t, pick, more) => <Ballot t={t} theme={T} y={118} gap={43} h={38} options={[...ANSWERS, NOTA]} mine={MINE} pick={pick} {...more} />
-const note = text => <Small y={91}><Dim>{text}</Dim></Small>
-const row = i => 118 + i * 43 + 22
+const TOP = 124, GAP = 50, ROW_H = 44
+const middle = options => o => TOP + options.indexOf(o) * GAP + ROW_H / 2
+const ballot = (t, options, more) => <Ballot t={t} theme={T} y={TOP} gap={GAP} h={ROW_H} options={options} {...more} />
+const LOCK = 2700
+const voteBtn = (t, h) => <Btn theme={T} label={t >= 1000 ? "Lock in vote" : "Pick your favorite"} on={t >= 1000} pressed={t > LOCK - 150 ? pressOf(h) : 0} />
 
-const CARDS_1 = [
-  { text: "Anyone smell that?", by: "Leo", pts: 0, likes: 1 },
-  { text: "Oops!", by: "Dan", pts: 2, chose: "You & Leo" },
-  { text: MINE, by: "You", pts: 2, chose: "Mia & Dan" },
+const SHUFFLED = ["Oops!", MINE, "Anyone smell that?"]
+const VOTES_1 = { "Oops!": [["you", 1000], [LEO, 1900]], [MINE]: [[MIA, 1300], [DAN, 1600]] }
+const VOTED_1 = { "Oops!": [["you", -999], [LEO, -999]], [MINE]: [[MIA, -999], [DAN, -999]] }
+const LIKES = { "Anyone smell that?": [900, 1500], [MINE]: [1200], "Oops!": [1800] }
+const thumb = (who, o, at) => moves(who, [{ tap: { x: L + 240, y: middle(SHUFFLED)(o) + 3 }, at }])
+const CARDS = [
+  { text: "Anyone smell that?", by: "Leo", pts: 0, likes: 2 },
+  { text: "Oops!", by: "Dan", pts: 2, chose: "You & Leo", likes: 1 },
+  { text: MINE, by: "You", pts: 2, chose: "Mia & Dan", likes: 1 },
 ]
-const CARDS_2 = [
-  { text: "Soup", by: "Dan", pts: 1, chose: "Leo" },
-  { text: "Wi-Fi", by: "Mia & Leo", pts: 1, chose: "You", twin: true },
-]
+const SHUFFLED_2 = ["Soup", "Kevin Two", "Wi-Fi"]
+const VOTES_2 = { "Wi-Fi": [["you", 1300], [DAN, 1900]], Soup: [[MIA, 1600], [LEO, 2200]] }
 
 export default film(T, PEOPLE, [
   {
     text: "First, everyone writes a question that invites funny answers.",
-    faces: { you: "think", [MIA]: "think", [DAN]: "think", [LEO]: "think" }, hands: everyone(["you", MIA, DAN, LEO], { x: 170, y: FOOT_Y }, S1),
+    faces: faces("think", "think"), hands: everyone(["you", MIA, DAN, LEO], SUBMIT, S1),
     draw: (t, h) => ({
-      write: <>
-        <Title>Write a question</Title>
-        <Input theme={T} y={56} t={t} text={typed(MY_Q, t, 500, TYPE)} size={15} hint="Write a question for everyone…" live={t >= 500 && t < S1} />
-        {["Mia", "Dan", "Leo"].map((who, i) => <Dots key={who} t={t} row={i - 1} who={who} n={[20, 16, 22][i]} start={[900, 600, 1200][i]} per={70} end={S1} />)}
-      </>,
+      write: <><Title>Write a question</Title><Fields theme={T} t={t} y={56} gap={56} h={48} hint="Write a question…" list={QUESTIONS} end={S1} /></>,
       go: <Btn theme={T} label="Submit question" on={t > 600} pressed={pressOf(h)} />,
     }),
   },
   {
     text: "Each question gets a round. Everyone but its writer answers it.",
-    faces: { you: "think", [DAN]: "think", [LEO]: "think" }, hands: everyone(["you", DAN, LEO], { x: 170, y: FOOT_Y }, S2),
+    faces: { you: "think", [DAN]: "think", [LEO]: "think" }, hands: everyone(["you", DAN, LEO], SUBMIT, S2),
     draw: (t, h) => ({
       q: first,
-      answer: <>
-        <Input theme={T} y={110} t={t} text={typed(MINE, t, 900, TYPE)} hint="Your answer…" live={t >= 900 && t < S2} />
-        <Dots t={t} row={0} who="Dan" n={5} start={1300} per={130} end={S2} />
-        <Dots t={t} row={1} who="Leo" n={18} start={1000} per={70} end={S2} />
-      </>,
+      answer: <Fields theme={T} t={t} y={104} gap={56} h={48} hint="Your answer…" list={ANSWERS} end={S2} />,
       go: <Btn theme={T} label="Submit answer" on={t > 1000} pressed={pressOf(h)} />,
     }),
   },
   {
-    text: "Then the answers show up without names.", ms: 2600,
-    faces: ALL,
-    draw: t => ({ q: first, note: note("Vote for your favorite."), ballot: ballot(t, null, { at: 700 }) }),
+    text: "Then the answers show up without names.", ms: 2200, faces: ALL,
+    draw: t => ({ q: first, note, ballot: ballot(t, SHUFFLED, { at: 700 }) }),
   },
   {
-    text: "Everyone votes for a favorite, even Mia. You can't pick your own.",
-    faces: ALL, hands: [moves("you", [{ tap: { x: L + 130, y: row(0) }, at: 1200 }, { tap: FOOT, at: 2300 }]), ...everyone([MIA, DAN, LEO], { x: 170, y: FOOT_Y }, 2000)], ms: 3700,
-    draw: (t, h) => ({ q: first, note: note("Vote for your favorite."), ballot: ballot(99999, vote(t, 1200, "Oops!")), go: <Btn theme={T} label={t >= 1200 ? "Lock in vote" : "Pick your favorite"} on={t >= 1200} shown={1 - prog(t, 3100, 250)} pressed={t > 1800 ? pressOf(h) : 0} /> }),
+    text: "Everyone votes for a favorite, but not their own.", faces: faces("think", "think"), hands: voting(VOTES_1, middle(SHUFFLED), LOCK),
+    draw: (t, h) => ({ q: first, note, ballot: ballot(t, SHUFFLED, { votes: VOTES_1 }), go: voteBtn(t, h) }),
   },
   {
-    text: "Like any other answers you enjoy. Likes are just for fun!",
-    faces: ALL, hands: [tap("you", { x: L + 240, y: row(2) }, 1000)],
-    draw: t => ({ q: first, note: note("Vote for your favorite."), ballot: ballot(99999, "Oops!", { liked: vote(t, 1000, ANSWERS[2]) }) }),
+    text: "Like any answers you enjoy, too. Likes are just for fun!", faces: faces("laugh", "laugh"),
+    hands: [thumb("you", "Anyone smell that?", 900), thumb(MIA, MINE, 1200), thumb(DAN, "Anyone smell that?", 1500), thumb(LEO, "Oops!", 1800)],
+    draw: t => ({ q: first, note, ballot: ballot(t, SHUFFLED, { votes: VOTED_1, likes: LIKES }) }),
   },
   {
     text: "Every vote is a point for whoever wrote that answer.", ms: 3300,
-    faces: { you: t => (t > 2600 ? "laugh" : "happy"), [MIA]: "happy", [DAN]: "happy", [LEO]: "happy" },
-    draw: t => ({ q: first, cards: <Cards t={t} theme={T} y={98} cards={CARDS_1} starts={[800, 1600, 2400]} /> }),
+    faces: { you: t => (t > 2600 ? "laugh" : "happy"), [MIA]: "happy", [DAN]: t => (t > 1800 ? "laugh" : "happy"), [LEO]: "happy" },
+    draw: t => ({ q: first, cards: <Cards t={t} theme={T} y={98} gap={56} h={50} cards={CARDS} starts={[800, 1600, 2400]} /> }),
   },
   {
-    text: "When it's your question, sit back while everyone else answers.", ms: 3300,
-    faces: { you: "happy", [MIA]: "think", [DAN]: "think", [LEO]: "think" },
-    draw: t => ({
-      q: second,
-      dots: <>{["Mia", "Dan", "Leo"].map((who, i) => <Layer key={who}><Dots t={t} row={i - 1} who={who} n={[5, 4, 5][i]} start={[1000, 1500, 1900][i]} per={150} end={9999} /></Layer>)}</>,
-    }),
-  },
-  {
-    text: "Then everyone votes, and that includes you.",
-    faces: ALL, hands: [moves("you", [{ tap: { x: L + 130, y: row(1) }, at: 1500 }, { tap: FOOT, at: 2600 }]), ...everyone([MIA, DAN, LEO], { x: 170, y: FOOT_Y }, 2300)], ms: 4000,
+    text: "When it's your question, sit back while everyone else answers.",
+    faces: faces("happy", "think"), hands: everyone([MIA, DAN, LEO], SUBMIT, S7),
     draw: (t, h) => ({
-      q: second, note: note("Vote for your favorite."),
-      ballot2: <Ballot theme={T} y={118} gap={43} h={38} options={["Soup", "Wi-Fi", NOTA]} pick={vote(t, 1500, "Wi-Fi")} />,
-      go: <Btn theme={T} label={t >= 1500 ? "Lock in vote" : "Pick your favorite"} on={t >= 1500} shown={1 - prog(t, 3400, 250)} pressed={t > 2100 ? pressOf(h) : 0} />,
+      q: second,
+      answer2: <Fields theme={T} t={t} y={104} gap={56} h={48} hint="Your answer…" list={NAMES} end={S7} />,
+      go2: <Btn theme={T} label="Submit answer" on={t > 1100} pressed={pressOf(h)} />,
     }),
   },
   {
-    text: "Mia and Leo match! They both get its votes, plus a bonus.", ms: 3400,
-    faces: { you: "happy", [MIA]: t => (t > 1900 ? "laugh" : "happy"), [DAN]: "happy", [LEO]: t => (t > 1900 ? "laugh" : "happy") },
-    draw: t => ({
-      q: second, cards: <Cards t={t} theme={T} y={98} cards={CARDS_2} starts={[800, 1600]} />,
-      bonus: <Bar y={212} bg={T.accent} ink={T.onAccent} size={14} gap={5} pop={bounce(t, 2500)} shown={prog(t, 2500, 200)}><Strong>Mia</Strong><Dim>and</Dim><Strong>Leo</Strong><Dim>get</Dim><Strong>+2 each</Strong></Bar>,
-    }),
+    text: "Then everyone votes, and that includes you.", faces: faces("think", "think"), hands: voting(VOTES_2, middle(SHUFFLED_2), LOCK + 300),
+    draw: (t, h) => ({ q: second, note, ballot2: ballot(t, SHUFFLED_2, { votes: VOTES_2, at: 400 }), go: voteBtn(t - 300, h) }),
   },
   {
-    text: "After every question has had a turn, the highest score wins!", ms: 2200,
-    faces: { you: "laugh", [MIA]: "laugh", [DAN]: "laugh", [LEO]: "laugh" },
+    text: "After every question has had a turn, the highest score wins!", ms: 2200, faces: faces("laugh", "laugh"),
     draw: t => ({ final: <Final t={t} theme={T} rows={[["You", 9], ["Leo", 7], ["Mia", 6], ["Dan", 5]]} /> }),
   },
 ])

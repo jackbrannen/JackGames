@@ -12,8 +12,8 @@
 //          a new one fades in and a dropped one fades out. So a name that
 //          carries over must start exactly how the last screen left it.
 //   ms     how long it runs; left out, it ends when the hands are done.
-import { AREA, ALONE, CREW, Bubble, Caret, Face, Hand, MockButton, PLAYER, restOf } from "./pieces.jsx"
-import { carried, clamp01, doneBy, easeBack, everyoneTaps, glove, linear, plan, prog } from "./motion.js"
+import { AREA, ALONE, CREW, Bubble, Clip, Caret, Face, Hand, MockButton, PLAYER, restOf } from "./pieces.jsx"
+import { carried, clamp01, doneBy, easeBack, everyoneTaps, glove, linear, plan, prog, typed, typedEnd } from "./motion.js"
 import { ThumbsUpIcon } from "../Selections.jsx"
 import { TEAM } from "../styles.js"
 
@@ -25,7 +25,9 @@ export const FOOT = { x: AREA.cx + 40, y: FOOT_Y + 5 }
 
 // Four names at most; the fourth (Avalon's fifth player) is green.
 const GREEN = { hand: "#8EDB8A", tint: "hue-rotate(62deg) saturate(1.05)" }
-export const cast = (...names) => names.map((label, i) => ({ player: [PLAYER.coral, PLAYER.blue, PLAYER.violet, GREEN][i], label }))
+const PLAYERS = [PLAYER.coral, PLAYER.blue, PLAYER.violet, GREEN]
+export const cast = (...names) => names.map((label, i) => ({ player: PLAYERS[i], label }))
+const colorOf = who => (who === "you" ? PLAYER.you : PLAYERS[who]).hand
 // For Boys vs Girls games: `ours` are on your side, the rest on the other.
 // Your side always has the blue tag and theirs the pink one, since the game
 // can't know which side you'll be on.
@@ -34,7 +36,7 @@ export const THEIRS = TEAM.girls
 const tagged = (label, bg) => <span style={{ background: bg, color: "#FFFFFF", padding: "1px 5px" }}>{label}</span>
 export const squad = (names, ours, [a, b] = [OURS, THEIRS]) => Object.assign(cast(...names).map((c, i) => ({ ...c, label: tagged(c.label, ours.includes(i) ? a : b) })), { you: tagged("You", a) })
 export const YOURS_THEIRS = ["Your side", "Their side"]
-const SPOTS = [...CREW, { x: 150, y: 359 }]
+const SPOTS = [...CREW, { x: 150, y: 369 }]
 const spotOf = who => (who === "you" ? ALONE : SPOTS[who])
 
 // ─── Hands ────────────────────────────────────────────────────────────────
@@ -110,7 +112,7 @@ export const Put = ({ y, x = L, w = W, shown = 1, z = 7, style, children }) => s
   <div style={{ position: "absolute", left: x, top: y, width: w, boxSizing: "border-box", opacity: clamp01(shown), zIndex: z, ...style }}>{children}</div>
 )
 export const Layer = ({ shown = 1, children }) => shown > 0 && <div style={{ position: "absolute", inset: 0, opacity: clamp01(shown) }}>{children}</div>
-export const Title = ({ y = 18, w = W - 8, shown, children }) => <Put y={y} w={w} shown={shown} style={{ fontSize: 21, fontWeight: 900, lineHeight: 1.2, letterSpacing: "-0.4px" }}>{children}</Put>
+export const Title = ({ y = 18, w = W, shown, children }) => <Put y={y} w={w} shown={shown} style={{ fontSize: 21, fontWeight: 900, lineHeight: 1.2, letterSpacing: "-0.4px" }}>{children}</Put>
 export const Small = ({ y, x, w, shown, size = 13, children }) => <Put y={y} x={x} w={w} shown={shown} style={{ fontSize: size, lineHeight: 1.4 }}>{children}</Put>
 // A filled box with one line in it. `pop` (0 to 1) drops it in.
 export const Bar = ({ y, x, w, h = 40, bg, ink, size = 15, weight = 800, shown = 1, pop = 1, center, gap = 10, pad = 13, z, style, children }) => (
@@ -124,6 +126,18 @@ export const Input = ({ theme, y, x, w, h = 46, t, text, hint, live, shown, size
     {text || <span style={{ opacity: 0.65 }}>{hint}</span>}{live && <Caret t={t} color={theme.onInput} h={17} />}
   </Bar>
 )
+// Everyone writing at once, each in the same field: { text, start }. All the
+// same look, readable and without names, or yours seems to be the odd one out.
+export const Fields = ({ theme, t, y, gap, h = 46, size = 15, hint, list, end }) => list.map((f, i) => (
+  <Input key={i} theme={theme} y={y + i * gap} h={h} t={t} size={size} hint={hint} text={typed(f.text, t, f.start, TYPE)} live={t >= f.start && t < end} />
+))
+export const fieldsEnd = list => Math.max(...list.map(f => typedEnd(f.text, f.start, TYPE)))
+// Who picked a row: a check in each player's color, at the row's right end.
+export const Checks = ({ t = 99999, y, h, right = L + W, votes = [] }) => votes.map(([who, at], i) => (
+  <Layer key={who} shown={prog(t, at, 140)}>
+    <Bar x={right - 30 - i * 25} y={y + h / 2 - 10.5} w={21} h={21} pad={0} center size={13} weight={900} z={9} bg={colorOf(who)} ink="#1A1A1A" style={{ borderRadius: "50%", transform: `scale(${0.6 + 0.4 * prog(t, at, 260, easeBack)})` }}>✓</Bar>
+  </Layer>
+))
 export const pops = (t, start, i = 0, every = 160) => prog(t, start + i * every, 320)
 export const bounce = (t, start) => prog(t, start, 350, easeBack)
 
@@ -132,12 +146,12 @@ export const bounce = (t, start) => prog(t, start, 350, easeBack)
 export function Say({ who, says, t, start, end = Infinity, y, w = says.length * 7.4 + 28, x }) {
   const s = spotOf(who)
   const mine = who === "you"
-  const b = { says, w, tail: mine ? 314 : s.x, end: mine ? 72 : s.y - 28, y: y ?? (mine ? 82 : s.y - 76), x: x ?? (mine ? 332 - w : Math.max(6, s.x - 24)) }
+  const b = { says, w, tail: mine ? 326 : s.x, end: mine ? 72 : s.y - 28, y: y ?? (mine ? 82 : s.y - 76), x: x ?? (mine ? 344 - w : Math.max(6, s.x - 24)) }
   return <Bubble b={b} t={t} start={start} gone={prog(t, end, 220)} />
 }
 
 // A countdown bar, as under the status bar.
-export const Clock = ({ y = 18, left, bg, color, w = W - 8 }) => (
+export const Clock = ({ y = 18, left, bg, color, w = W }) => (
   <Put y={y} w={w} style={{ height: 8, background: bg }}><div style={{ width: `${clamp01(left) * 100}%`, height: 8, background: color }} /></Put>
 )
 // Boys and Girls scores, as in the status bar.
@@ -146,14 +160,11 @@ export const Teams = ({ y = 18, x = L, boys, girls, shown, names = ["Boys", "Gir
     {[[names[0], boys, colors[0]], [names[1], girls, colors[1]]].map(([n, v, c]) => <span key={n} style={{ background: c, color: "#FFFFFF", padding: "4px 9px", fontSize: 13, fontWeight: 900, lineHeight: 1.2 }}>{n}{v != null && ` ${v}`}</span>)}
   </Put>
 )
-// Two sides' faces under their names.
-export const Sides = ({ t, theme, y = 40, names = ["Boys", "Girls"], colors = [TEAM.boys, TEAM.girls] }) => names.map((n, s) => (
+// The two sides and who's on them. The people themselves are outside the screen.
+export const Sides = ({ t, theme, y = 60, names = YOURS_THEIRS, colors = [OURS, THEIRS], members }) => names.map((n, s) => (
   <Layer key={n}>
-    <Bar y={y} x={L + s * 128} w={122} h={34} bg={colors[s]} ink="#FFFFFF" center pop={pops(t, 300, s)}>{n}</Bar>
-    <Put y={y + 34} x={L + s * 128} w={122} shown={pops(t, 300, s)} style={{ height: 116, background: theme.panel }} />
-    {[0, 1, 2].map(i => (
-      <Face key={i} x={L + s * 128 + [35, 87, 61][i]} y={y + [64, 64, 114][i]} player={[PLAYER.coral, PLAYER.blue, PLAYER.violet][(i + s) % 3]} shown={prog(t, 700 + (i * 2 + s) * 170, 260)} />
-    ))}
+    <Bar y={y} x={L + s * 128} w={122} h={36} bg={colors[s]} ink="#FFFFFF" center pop={pops(t, 300, s)}>{n}</Bar>
+    {members[s].map((m, i) => <Bar key={m} y={y + 40 + i * 40} x={L + s * 128} w={122} h={36} bg={theme.panel} ink={theme.onPanel} center pop={pops(t, 700 + s * 170, i, 340)}>{m}</Bar>)}
   </Layer>
 ))
 
@@ -187,11 +198,11 @@ export function Clue({ t = 0, clue, next, hand, right, theme }) {
   const at = dragged(t, hand, 0, CLUE, { x: CLUE.x + (right ? 190 : -190), y: CLUE.y })
   const dx = at.x - CLUE.x
   return (
-    <>
+    <Clip>
       {t > down && t < up + 500 && <Bar y={CLUE.y - CLUE.h / 2} h={CLUE.h} bg={right ? theme.good : theme.skip} ink="#FFFFFF" size={18} weight={900} shown={1 - prog(t, up + 260, 200)} style={{ justifyContent: right ? "flex-start" : "flex-end" }}>{right ? "✓ Correct" : "Skip ✕"}</Bar>}
       {t < up + 220 && <ClueCard x={CLUE.x + dx} turn={dx / 22} shown={1 - prog(t, up + 40, 170)}>{clue}</ClueCard>}
       {next && <ClueCard shown={prog(t, up + 320, 220)}>{next}</ClueCard>}
-    </>
+    </Clip>
   )
 }
 // The bowl with `n` slips of paper in it, and any slips on their way in.
@@ -218,36 +229,42 @@ const Like = ({ theme, y, h, n, on }) => (
     {n > 0 && <span style={{ fontSize: 12, fontWeight: 800, lineHeight: 1 }}>{n}</span>}
   </Put>
 )
-// Pick rows with likes beside them. `mine` is your own answer, faded.
-export const Ballot = ({ t = 99999, theme, y, gap = 45, h = 40, options, pick, liked, mine, likes = true, at = -9999 }) => options.map((o, i) => {
-  const on = pick === o
+// The answers with likes beside them, and everybody's votes on them at once:
+// `votes` is { answer: [[who, when], ...] }, `likes` is { answer: [when, ...] }.
+export const Ballot = ({ t = 99999, theme, y, gap = 45, h = 40, options, votes = {}, likes = {}, at = -9999 }) => options.map((o, i) => {
+  const n = (likes[o] ?? []).filter(a => t >= a).length
   return (
-    <Layer key={o} shown={(o === mine ? 0.65 : 1) * pops(t, at, i, 250)}>
-      <Bar y={y + i * gap} w={likes ? ROW_W : W} h={h} bg={on ? theme.accent : theme.panel} ink={on ? theme.onAccent : theme.onPanel} weight={on ? 900 : 700} pad={12} size={14.5}>
-        <span style={{ width: 18, height: 18, boxSizing: "border-box", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 900, flexShrink: 0,
-          background: on ? theme.onAccent : "transparent", color: theme.accent, border: on ? "none" : "2px solid currentColor", opacity: on ? 1 : 0.75 }}>{on ? "✓" : ""}</span>
-        {o}{o === mine && <span style={{ fontSize: 12 }}><Dim>yours</Dim></span>}
-      </Bar>
-      {likes && o !== "None of the above" && <Like theme={theme} y={y + i * gap} h={h} on={liked === o} n={liked === o ? 1 : 0} />}
+    <Layer key={o} shown={pops(t, at, i, 250)}>
+      <Bar y={y + i * gap} w={ROW_W} h={h} bg={theme.panel} ink={theme.onPanel} weight={700} pad={12} size={14.5}>{o}</Bar>
+      <Checks t={t} y={y + i * gap} h={h} right={L + ROW_W} votes={votes[o]} />
+      <Like theme={theme} y={y + i * gap} h={h} on={n > 0} n={n} />
     </Layer>
   )
 })
-// Answers turning over one by one: { text, by, chose, pts, twin, real, likes }.
+// The hands for those votes: everyone taps their pick, then the button.
+export const voting = (votes, rowY, start) => {
+  const order = Object.values(votes).flat().sort((a, b) => a[1] - b[1])
+  return order.map(([who, at], k) => {
+    const row = rowY(Object.keys(votes).find(o => votes[o].some(v => v[0] === who)))
+    return moves(who, [{ tap: { x: L + [150, 70, 180, 110][k], y: row + 5 }, at }, { tap: { x: AREA.cx + [44, -36, 72, 4][k], y: FOOT_Y + [5, 6, 3, -3][k] }, at: start + k * 330 }])
+  })
+}
+// Answers turning over one by one: { text, by, chose, pts, real, likes }.
 export const Cards = ({ t = 99999, theme, y, gap = 55, h = 50, cards, starts, good }) => cards.map((c, i) => {
   const turn = prog(t, starts[i], 360, linear)
   const up = turn >= 0.5
   return (
     <Layer key={c.text}>
-      <Bar y={y + i * gap} w={ROW_W} h={h} pad={9} bg={!up ? theme.dark : c.real ? good : theme.panel} ink={c.real ? "#FFFFFF" : theme.onPanel}
+      <Bar y={y + i * gap} w={ROW_W} h={h} pad={8} gap={8} bg={!up ? theme.dark : c.real ? good : theme.panel} ink={c.real ? "#FFFFFF" : theme.onPanel}
         style={{ transform: turn > 0 && turn < 1 ? `scaleY(${Math.abs(Math.cos(turn * Math.PI))})` : undefined }}>
         {up && (
           <>
             <span style={{ width: 34, flexShrink: 0, textAlign: "center", padding: "5px 0", fontSize: 16, fontWeight: 900, lineHeight: 1.2, background: c.pts ? theme.accent : theme.wl, color: c.pts ? theme.onAccent : theme.onWl }}>{c.pts ? `+${c.pts}` : "0"}</span>
             <span>
               <span style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 14.5, fontWeight: 800, lineHeight: 1.3 }}>
-                {c.text}{c.twin && <span style={{ background: theme.accent, color: theme.onAccent, fontSize: 12, fontWeight: 900, padding: "0 5px" }}>matched +1</span>}
+                {c.text}
               </span>
-              <span style={{ display: "block", fontSize: 11.5, lineHeight: 1.35 }}>
+              <span style={{ display: "block", fontSize: 11, lineHeight: 1.35 }}>
                 {c.real ? <Dim>The real title</Dim> : <><Dim>by </Dim><Strong>{c.by}</Strong></>}
                 {c.chose && <><Dim> · picked by </Dim><Strong>{c.chose}</Strong></>}
               </span>

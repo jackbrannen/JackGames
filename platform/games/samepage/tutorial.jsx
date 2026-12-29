@@ -45,7 +45,7 @@ const R1 = [["You", "Sand"], ["Mia", "Sand"], ["Dan", "Sunburn"], ["Leo", "Sand"
 const R2 = [["You", "Pepperoni"], ["Mia", "Pineapple"], ["Dan", "Pepperoni"], ["Leo", "Peppers"]]
 const R3 = [["You", "🤷"], ["Mia", "Quiche"], ["Dan", "Quincy"], ["Leo", "Quasimodo"]]
 const Banks = ({ y = 18, need = 2, bank, pop = 0 }) => [["matches needed", need], ["banked", bank]].map(([k, v], i) => (
-  <Put key={k} x={L + i * 122} y={y} w={118} style={{ height: 52, background: i ? T.dark : T.panel, color: i ? "#FFFFFF" : T.ink, padding: "5px 10px", transform: i && pop ? `scale(${1 + 0.12 * Math.sin(Math.PI * pop)})` : undefined }}>
+  <Put key={k} x={L + i * 128} y={y} w={122} style={{ height: 52, background: i ? T.dark : T.panel, color: i ? "#FFFFFF" : T.ink, padding: "5px 10px", transform: i && pop ? `scale(${1 + 0.12 * Math.sin(Math.PI * pop)})` : undefined }}>
     <div style={{ fontSize: 22, fontWeight: 900, lineHeight: 1.1 }}>{v}</div><div style={{ fontSize: 12 }}><Dim>{k}</Dim></div>
   </Put>
 ))

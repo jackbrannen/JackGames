@@ -3,7 +3,7 @@
 // drawing you got next; 5 round it goes; 6-7 your own sentence comes back,
 // step by step; 8 no points, just pictures to save.
 import def from "./game.js"
-import { film, cast, tap, everyone, pressOf, pops, Title, Small, Dim, Strong, Bar, Btn, Input, Put, Layer, Sketch, drawing, circle, curve, PLAYER, FOOT, FOOT_Y, TYPE, L, W } from "../../app/components/tutorial/film.jsx"
+import { film, cast, tap, everyone, pressOf, pops, Title, Small, Dim, Strong, Bar, Btn, Input, Fields, fieldsEnd, Put, Layer, Sketch, drawing, circle, curve, PLAYER, FOOT, FOOT_Y, TYPE, L, W } from "../../app/components/tutorial/film.jsx"
 import { typed, typedEnd, prog, mix, track } from "../../app/components/tutorial/motion.js"
 
 const T = def.theme
@@ -25,12 +25,12 @@ const HORSE = [[[60, 74], [60, 34], [76, 34], [76, 52], [174, 52], [174, 34], [1
 const HORSE_INK = HORSE.map((_, i) => (i ? "#1A1A1A" : "#1E63C9"))
 
 const CANVAS = { x: L, y: 84 }
-const E1 = typedEnd(MINE, 500, TYPE) + 900
+const SENTENCES = [{ text: MINE, start: 500 }, { text: "Grandma on a skateboard", start: 800 }, { text: "A spider having a party", start: 650 }, { text: "A snowman riding a bike", start: 1000 }]
+const E1 = fieldsEnd(SENTENCES) + 700
 const S3 = drawing("you", BIKE, CANVAS, 900, { speed: 0.5, then: FOOT })
 const GUESS = "A spider's birthday party"
 const E4 = typedEnd(GUESS, 1000, TYPE) + 900
 const Page_ = ({ y, h = 46, children, shown }) => <Bar y={y} h={h} bg="#FFFFFF" ink={T.ink} size={15} shown={shown}>{children}</Bar>
-const Row = ({ t, y, who, n, start }) => <Bar y={y} h={38} bg={T.panel} ink={T.ink} size={14}>{who}<span style={{ fontSize: 17, letterSpacing: "1px", opacity: 0.75 }}>{typed("•".repeat(n), t, start, 70)}</span></Bar>
 
 // Everyone's page goes to the next person: you → Mia → Dan → Leo → you.
 const SPOTS = [{ x: 262, y: 92 }, { x: 72, y: 250 }, { x: 140, y: 200 }, { x: 208, y: 250 }]
@@ -55,8 +55,7 @@ export default film(T, PEOPLE, [
   {
     text: "Everyone starts by writing a sentence.", faces: { you: "think", [MIA]: "think", [DAN]: "think", [LEO]: "think" }, hands: everyone(["you", MIA, DAN, LEO], { x: 170, y: FOOT_Y }, E1),
     draw: (t, h) => ({
-      write: <><Title>Write a sentence</Title><Input theme={T} y={78} h={46} t={t} size={15} text={typed(MINE, t, 500, TYPE)} live={t < E1} />
-        <Row t={t} y={136} who="Mia" n={15} start={700} /><Row t={t} y={180} who="Dan" n={18} start={500} /><Row t={t} y={224} who="Leo" n={13} start={1000} /></>,
+      write: <><Title>Write a sentence</Title><Fields theme={T} t={t} y={56} gap={56} h={48} list={SENTENCES} end={E1} /></>,
       go: <Btn theme={T} label="Lock it in" on={t > 700} pressed={pressOf(h)} />,
     }),
   },

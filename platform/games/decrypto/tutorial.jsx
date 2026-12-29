@@ -16,7 +16,7 @@ const CLUES2 = ["Howl", "Fin", "Cider"], CODE2 = [3, 2, 1]
 const GRAB = { x: 9, y: 10 }
 
 const Keys = ({ t = 99999 }) => WORDS.map((w, i) => (
-  <Bar key={w} x={L + (i % 2) * 122} y={16 + Math.floor(i / 2) * 40} w={118} h={36} pad={0} gap={9} size={15} bg={T.panel} ink={T.ink} pop={pops(t, 500, i, 220)}>
+  <Bar key={w} x={L + (i % 2) * 128} y={16 + Math.floor(i / 2) * 40} w={122} h={36} pad={0} gap={9} size={15} bg={T.panel} ink={T.ink} pop={pops(t, 500, i, 220)}>
     <span style={{ width: 30, height: 36, lineHeight: "36px", textAlign: "center", background: T.dark, color: "#FFFFFF", fontWeight: 900 }}>{i + 1}</span>{w}
   </Bar>
 ))

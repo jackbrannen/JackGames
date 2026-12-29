@@ -25,7 +25,7 @@ export default film(T, PEOPLE, [
   {
     text: "It's boys against girls. First, everyone writes clues for the bowl.", ms: E1 + 2300, faces: ALL, hands: [tap("you", { x: L + W - 20, y: 92 }, E1)],
     draw: t => ({
-      write: <><Title y={18}>Write clues</Title><Input theme={T} y={62} w={W - 66} h={42} size={15} t={t} text={t > E1 + 100 ? "" : typed(C1, t, 600, TYPE)} hint="A person, place, thing…" live={t < E1} /><Bar x={L + W - 60} y={62} w={60} h={42} pad={0} center bg={T.btn} ink={T.btnText}>Add</Bar></>,
+      write: <><Title y={18}>Write clues</Title><Input theme={T} y={62} w={W - 66} h={42} size={15} t={t} text={t > E1 + 100 ? "" : typed(C1, t, 600, TYPE)} hint="A person, place…" live={t < E1} /><Bar x={L + W - 60} y={62} w={60} h={42} pad={0} center bg={T.btn} ink={T.btnText}>Add</Bar></>,
       bowl: <><Bowl n={(t > E1 + 850) + (t > 2050) + (t > 2850) + (t > 3650)} /><Slip t={t} from={{ x: 150, y: 84 }} start={E1 + 200}>{C1}</Slip><Slip t={t} from={{ x: 60, y: 320 }} start={1400}>{C2}</Slip><Slip t={t} from={{ x: 84, y: 316 }} start={2200}>{C3}</Slip><Slip t={t} from={{ x: 109, y: 322 }} start={3000}>Pizza</Slip></>,
     }),
   },

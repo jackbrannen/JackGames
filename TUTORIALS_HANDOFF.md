@@ -1,10 +1,10 @@
 # How to Play tutorials: hand-off
 
-Written 2026-12-19, updated 2026-12-23, for a Claude session (possibly on another account) picking up the animated How to Play tutorials. Read this, then `CLAUDE.md`, `platform/README.md` and `TUTORIAL_BRIEF.md`. Everything you need is in the repo and here; you don't need the earlier conversation.
+Written 2026-12-19, updated 2026-12-28, for a Claude session (possibly on another account) picking up the animated How to Play tutorials. Read this, then `CLAUDE.md`, `platform/README.md` and `TUTORIAL_BRIEF.md`. Everything you need is in the repo and here; you don't need the earlier conversation.
 
 ## Where things stand
 
-Eight games have a tutorial, all approved by Jack and live at https://games.jackbrannen.com:
+All 25 games have a tutorial, and all 25 are live at https://games.jackbrannen.com (deployed 2026-12-28, before the changes just below). Jack has approved these eight:
 
 | Game | Screens | File |
 |---|---|---|
@@ -17,22 +17,24 @@ Eight games have a tutorial, all approved by Jack and live at https://games.jack
 | Mr. White | 16 | `platform/games/mrwhite/tutorial.jsx` |
 | Copycats | 14 | `platform/games/copycats/tutorial.jsx` |
 
-**Built 2026-12-21, improved 2026-12-23 (missing steps added, everyone shown when everyone acts), not live, and not reviewed by Jack yet:** the other 17, so every game now has one. Each replaces its written rules on the hub, in the lobby and in the game's menu.
+**Changed 2026-12-28 from Jack's review, on `faker-and-tutorials`, not deployed:** every tutorial is a pop-up with a bordered phone screen, and people and text sit outside it (rule 3). The Game of What and Mind Reader were rebuilt, Word Birds says purple instead of red, and glitches were fixed in many others.
+
+**Not approved by Jack yet:** the other 17. He has given notes on The Game of What, Word Birds and Mind Reader, and hasn't seen the fixes. Each replaces its written rules on the hub, in the lobby and in the game's menu.
 
 | Game | Screens | File |
 |---|---|---|
-| The Game of What | 10 | `platform/games/gameofwhat/tutorial.jsx` |
+| The Game of What | 9 | `platform/games/gameofwhat/tutorial.jsx` |
 | Word Birds | 9 | `platform/games/wordbirds/tutorial.jsx` |
 | Things in Rings | 12 | `platform/games/thingsinrings/tutorial.jsx` |
 | Sound Board | 9 | `platform/games/soundboard/tutorial.jsx` |
-| Drawful | 11 | `platform/games/drawful/tutorial.jsx` |
+| Drawful | 10 | `platform/games/drawful/tutorial.jsx` |
 | What On Earth | 10 | `platform/games/whatonearth/tutorial.jsx` |
 | Secret Phrase | 10 | `platform/games/secretphrase/tutorial.jsx` |
 | Telestrations | 8 | `platform/games/telestrations/tutorial.jsx` |
 | Hearing Voices | 8 | `platform/games/hearingvoices/tutorial.jsx` |
 | Same Page | 10 | `platform/games/samepage/tutorial.jsx` |
 | Banana Wars | 19 | `platform/games/bananawars/tutorial.jsx` |
-| Mind Reader | 7 | `platform/games/mindreader/tutorial.jsx` |
+| Mind Reader | 8 | `platform/games/mindreader/tutorial.jsx` |
 | Reverse Charades | 9 | `platform/games/reversecharades/tutorial.jsx` |
 | Codenames | 10 | `platform/games/codenames/tutorial.jsx` |
 | Avalon | 11 | `platform/games/avalon/tutorial.jsx` |
@@ -43,7 +45,7 @@ Eight games have a tutorial, all approved by Jack and live at https://games.jack
 
 **Rules the new tutorials leave out**, besides pausing, leaving and fixing scores:
 
-- The Game of What: the answer timer, random ideas.
+- The Game of What: the answer timer, random ideas, the matching bonus (Jack, 2026-12-28: leave it out).
 - Word Birds: more cards appearing as rounds go on, how many matchups there are.
 - Sound Board: topping up the words when they run low, the settings.
 - Secret Phrase: Done answering, how many votes it takes.
@@ -54,7 +56,7 @@ Eight games have a tutorial, all approved by Jack and live at https://games.jack
 - Hearing Voices: Collaborative mode, the point settings.
 - Same Page: the timer and settings.
 - Banana Wars: taking one letter back out of a stuck group (tap it twice), zooming and moving the board, dropping a letter between others. It's 19 screens because Jack asked for locked tiles, sticking letters together, tapping twice and islands (2026-12-24).
-- Mind Reader: timer and laps settings.
+- Mind Reader: timer and laps settings, ending early with Done (Jack: just let the timer run out).
 - Reverse Charades: turn length and round settings, not being able to skip the last clue, the actor with the controls being picked at random.
 - Fishbowl: passing the turn, time carrying over to the next round.
 - Codenames: the first side having 9 words to the other's 8, the clue timer.
@@ -62,12 +64,12 @@ Eight games have a tutorial, all approved by Jack and live at https://games.jack
 - Decrypto: the clue timer, Miscommunications breaking a tie.
 - Copycats (live): matching the real answer also scores 2, anonymous mode, the writing timer.
 
-**Next:** Jack reviews the 17, then ship the ones he approves. Mind Reader and Banana Wars can't ship before the games themselves do.
+**Next:** Jack looks at the 2026-12-28 changes, then the rest of the 17.
 
 ## Branches and deploying
 
 - `faker-and-tutorials`: all work, including unreleased games (Banana Wars). Commit tutorial work here.
-- `soclover-tutorial-live`: exactly what's live. Deploy only from this branch, so unreleased games don't go out. To ship a tutorial, cherry-pick its commits onto it.
+- `soclover-tutorial-live`: out of date since the 2026-12-28 deploy, which put everything live. Before deploying, check what's live and which branch it came from; the steps below are how it worked until then.
 - **Other sessions work in the same checkout and deploy from the same branch.** One is working on Banana Wars (uncommitted files under `platform/games/bananawars/`); never commit, stash or revert those. Before deploying, `git fetch` and build on the latest `origin/soclover-tutorial-live`. If a session messages you that it's deploying, wait for its "done".
 - **Deploy only when Jack says so in that message.**
 
@@ -100,6 +102,8 @@ Then wait until both https://games.jackbrannen.com and https://jackgames.jackbra
 - A game whose page is light needs `ink` (its text color) in the tutorial; `film()` sets it from the theme.
 - Copy the game's real look. Run `SHOTS=<dir> node tests/e2e-<game>.js` against the dev server for screenshots of the real screens, and read its `screens/*.jsx` for colors and layout.
 - Check by eye every time. With the app running (`npm run dev`, port 3430), `GAME="Overboard" node tests/tutorial-shots.js '[[0,99999],[6,1500]]'` saves frames to `/tmp/tutorial-shots`. `GAME="Overboard" OUT=<dir> node tests/tutorial-sheet.js` puts every screen at four moments on one picture (`TIMES='[900,1450,2900,99999]'` picks the moments), the quickest way to look over a whole tutorial. In the browser console, `window.__tutorial = { step, t }` freezes a frame.
+- `node tests/tutorial-fit.js` measures every screen in Safari's and Chrome's engines: text that spills out of its box or is cut off, and anything but people crossing the border. Run it after any change (`ONLY="Drawful"` for one game).
+- The browser tests load the built site, so finish `npx vite build` before starting them.
 - Jack can try tutorials locally at http://localhost:3430: tap "How to play" on a game. Never ask him to start the dev server; start it yourself.
 
 ## Jack's tutorial rules
@@ -108,7 +112,7 @@ These are his corrections; follow all of them in every tutorial.
 
 1. The animation replaces the written rules: no "All the rules", no "Got it". X top right, Back and Next at the bottom.
 2. A small centered "1 of 18" at the very top, then the text, then the animation right under it.
-3. Full screen in the game's own color. No phone outline or frame; the pieces float.
+3. A pop-up in the game's own color, never full screen, with a rounded border that stands for the phone's screen (Jack, 2026-12-28; this replaced "full screen, no frame"). Everything the game shows is inside the border. The people and the text are outside it, and their hands reach in and out. Only hands and speech bubbles cross the border; anything else that slides goes in `Clip`.
 4. Hands are one traditional outline, all in the player's color (yellow for you). They drag from between the middle and the bottom right corner of what they hold, and touch the exact middle only to rotate. Exception: First to Worst's rows are dragged by their ≡ handle, just below and right of its middle. Use a real grab handle where the game has one.
 5. Faces look like familiar emoji. You are top right; the other players are clustered bottom left. When others need to be named (a board with their names), label their faces.
 6. UI elements look the same and stay in the same place on every screen. **Moving from one screen to the next must not make anything jump.** First to Worst's reveal had to start on exactly the list the screen before ended on.
@@ -124,13 +128,19 @@ Other lessons from his reviews:
 - **Where the story allows, follow your own thing through.** In First to Worst the group guesses your own ranking, and in Exquisite Corpse it's your drawing that goes around.
 - **Write the script yourself:** one idea per screen, concrete and slightly funny examples, and the last screen says how the game ends. List the screens to Jack in your report.
 - **Don't skip over a step of play.** If the story has a second round, show what happens in it, even briefly (Mr. White's round 2 clues).
-- **When everyone does something, show everyone doing it,** not just you. What you can't read shows as dots (Copycats' screen 4).
+- **When everyone does something, show everyone doing it,** not just you: everyone's typing, everyone's votes (`Fields`, `Ballot` with `voting`, and `Checks` in `film.jsx`).
+- **Everyone's fields look the same** (Jack, 2026-12-28): same color, real readable text, and either all named or none. Never dots, blanks or another color for the other players.
+- **Copy the game's real screen,** not an invented diagram of it. Mind Reader's scoring only made sense once it used the real reveal.
+- **Explain scoring one rule per screen,** simplest first, with the points visibly landing.
+- **No matching bonus** in The Game of What or Drawful.
+- **Colors in the text must match the screen** (Word Birds' cards are purple, not red).
 - **Look before reporting:** check screenshots mid-animation and at the end of every screen, including the moments between screens. For anything that animates (a fold, a slide), check what's behind it, so nothing shows white or the wrong color.
 - **No left/right label gulfs.** Data and connecting words are styled differently (see Jack's global UI rules).
 
 ## Open items
 
-1. Jack's review of the 17 new tutorials, then shipping them.
+1. Jack's review of the 17 new tutorials, and deploying the 2026-12-28 changes.
 2. Unanswered question from earlier: should So Clover's real solving board get white clue boxes to match its tutorial? It uses yellow text on green now.
-3. None of the tutorials has been tried on a real phone yet.
-4. The DVV To-Dos note in Jack's Obsidian vault (`DVV To-Dos.md`, `## Games`) is the running hand-off for the whole Games project. Update its tutorial lines when you ship.
+3. Copycats' screens 11-13 (approved) still teach its matching bonus, and only You is shown voting on its screen 6. Asked Jack 2026-12-28.
+4. None of the tutorials has been tried on a real phone yet.
+5. The DVV To-Dos note in Jack's Obsidian vault (`DVV To-Dos.md`, `## Games`) is the running hand-off for the whole Games project. Update its tutorial lines when you ship.

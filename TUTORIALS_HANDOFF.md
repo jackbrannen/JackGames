@@ -38,7 +38,7 @@ All 25 games have a tutorial, and all 25 are live at https://games.jackbrannen.c
 | Reverse Charades | 8 | `platform/games/reversecharades/tutorial.jsx` |
 | Codenames | 10 | `platform/games/codenames/tutorial.jsx` |
 | Avalon | 11 | `platform/games/avalon/tutorial.jsx` |
-| Decrypto | 12 | `platform/games/decrypto/tutorial.jsx` |
+| Decrypto | 14 | `platform/games/decrypto/tutorial.jsx` |
 | Fishbowl | 11 | `platform/games/fishbowl/tutorial.jsx` |
 
 **What On Earth's rule, settled by Jack 2026-12-24:** the Earthlings' phrase is a clue to the secret word, and each word begins with the next letter **on the card**, in order (Pirate, card M S _ T G A S: My Ship Hid The Gold At Sea). It does not spell the secret word: cards are random letters. The banner, `rules.md`, the brief and the tutorial all say so.

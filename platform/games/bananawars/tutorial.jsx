@@ -20,7 +20,7 @@ const ALL = { you: "happy", [SAM]: "happy", [ALEX]: "happy", [JO]: "happy" }
 // words and anything not locked. Light: holding a word in place. White: done.
 const LOOK = { ours: ["#2B4F74", "#FFFFFF"], oursLoose: [OURS, "#FFFFFF"], oursLight: ["#C9DDF1", T.ink], theirs: ["#7A2F6C", "#FFFFFF"], theirsLoose: [THEIRS, "#FFFFFF"], theirsLight: ["#F3D2ED", T.ink], done: [T.tile, T.onTile] }
 const S = 30, STUCK = 29
-const at = (c, r = 0) => ({ x: 170 + c * S, y: 62 + r * S })   // the middle is 0, 0
+const at = (c, r = 0) => ({ x: 160 + c * S, y: 62 + r * S })   // the middle is 0, 0; a little left, so column 4 fits
 const RACK_Y = 268
 const rack = i => ({ x: 61 + i * 32, y: RACK_Y })
 const TRADE = { x: 283, y: RACK_Y }
@@ -40,7 +40,7 @@ const Tile = ({ p, l, look = "done", center, shake = 0, turn = 0, pop = 0, sel, 
 const Board = ({ sam = "SAPSGLU" }) => (
   <>
     <Put y={36} style={{ height: 193, background: T.panel, overflow: "hidden" }}>
-      {Array.from({ length: 6 }, (_, r) => Array.from({ length: 9 }, (_, c) => <div key={`${r}${c}`} style={{ position: "absolute", left: 125 + (c - 4) * S - 14, top: 26 + r * S - 14, width: 28, height: 28, borderRadius: 5, background: c === 4 && !r ? "rgba(42,31,0,0.28)" : "rgba(42,31,0,0.06)" }} />))}
+      {Array.from({ length: 6 }, (_, r) => Array.from({ length: 10 }, (_, c) => <div key={`${r}${c}`} style={{ position: "absolute", left: 115 + (c - 4) * S - 14, top: 26 + r * S - 14, width: 28, height: 28, borderRadius: 5, background: c === 4 && !r ? "rgba(42,31,0,0.28)" : "rgba(42,31,0,0.06)" }} />))}
     </Put>
     <Small y={231} w={32} size={12.5}><Strong>Sam</Strong></Small>
     {[...sam].map((l, i) => l !== "_" && <Bar key={i} x={sams(i).x - 7} y={sams(i).y - 8} w={14} h={16} pad={0} center size={10} weight={900} bg={LOOK.ours[0]} ink="#FFFFFF" style={{ borderRadius: 3 }}>{l}</Bar>)}
@@ -64,6 +64,7 @@ const drag = (t, h, k, home, dest) => { const p = dragged(t, h, k, home, dest); 
 // Loose tiles wiggle. Screens with one last a whole number of wiggles, so
 // the next picks up level.
 const WIG = 420
+const KITES = light("theirs", "0,0", "0,1", "0,2", "1,2", "2,2", "3,2")   // what holds the Girls' S on KITES
 const wig = t => 4 * Math.sin((t / WIG) * 2 * Math.PI)
 const no = (t, start) => (t > start && t < start + 380 ? 4 * Math.sin(((t - start) / 380) * 4 * Math.PI) : 0)   // it won't budge
 const blip = (t, start) => (t > start && t < start + 380 ? Math.sin(((t - start) / 380) * Math.PI) : 0)
@@ -82,11 +83,11 @@ const H8 = moves("you", [{ from: T_AT, to: at(2, 2), at: 1300, dur: 900 }], GRAB
 const H10 = [moves("you", [{ from: rack(0), to: at(2, 3), at: 1000, dur: 600 }, { from: at(3, 4), to: at(2, 4), at: 3900, dur: 700 }, { from: rack(2), to: at(2, 5), at: 5400, dur: 600 }], GRAB), moves(SAM, [{ from: sams(1), to: at(3, 4), at: 2300, dur: 700 }], GRAB)]
 const H11 = moves("you", [{ tap: { x: at(2, 4).x + GRAB.x, y: at(2, 4).y + GRAB.y }, at: 1200 }, { tap: { x: at(2, 4).x + GRAB.x, y: at(2, 4).y + GRAB.y }, at: 1900 }, { from: at(2, 4), to: at(-2, 2), at: 3000, dur: 1000 }, { tap: FOOT, at: 5200 }], GRAB)
 const H12 = moves("you", [{ from: at(-2, 1), to: rack(0), at: 1300, dur: 800 }], GRAB)
-const H14 = [moves(SAM, [{ from: sams(3), to: at(0, 4), at: 1000, dur: 700 }], GRAB), moves(ALEX, [{ from: at(0, 4), to: away(0, 4), at: 2900, dur: 700 }], GRAB)]
+const H14 = [moves(SAM, [{ from: sams(3), to: at(0, 4), at: 1000, dur: 700 }], GRAB), moves(ALEX, [{ from: at(0, 4), to: at(4, 2), at: 2900, dur: 900 }], GRAB)]
 const H15 = moves("you", [{ from: rack(0), to: at(-2, 1), at: 1200, dur: 800 }, { tap: FOOT, at: 3200 }], GRAB)
 const H16 = moves("you", [{ from: at(0, 3), to: rack(0), at: 1200, dur: 700 }, { from: rack(0), to: at(0, 3), at: 3600, dur: 700 }, { tap: FOOT, at: 5300 }], GRAB)
-const H17 = [moves(JO, [{ from: at(1, 2), to: away(1, 2), at: 1100, dur: 700 }], GRAB), moves("you", [{ from: at(3, 2), to: rack(2), at: 3400, dur: 800 }], GRAB)]
-const H18 = moves("you", [{ tap: on(at(2, 2)), at: 1300 }, { tap: { x: TRADE.x + 4, y: TRADE.y + 4 }, at: 2500 }])
+const H17 = [moves(JO, [{ from: at(1, 2), to: away(1, 2), at: 1100, dur: 700 }], GRAB), moves("you", [{ from: at(4, 2), to: at(-1, 2), at: 3000, dur: 1100 }], GRAB)]
+const H18 = moves("you", [{ tap: on(rack(3)), at: 1300 }, { tap: { x: TRADE.x + 4, y: TRADE.y + 4 }, at: 2500 }])
 const up = (h, k = 0) => h.p.holds[k][1]
 const downAt = (h, k = 0) => h.p.holds[k][0]
 // Sam's tile, small in Sam's hand and full size once it's picked up.
@@ -242,21 +243,21 @@ export default film(T, PEOPLE, [
   {
     text: "And while you have one, new words aren't locked. They can take them!", faces: { you: "think", [SAM]: "think", [ALEX]: "laugh", [JO]: "laugh" }, ms: WIG * 11, hands: H14,
     draw: t => {
-      const taken = t > downAt(H14[1])
-      const s = t < 2600 ? { ...drag(t, H14[0], 0, sams(3), at(0, 4)), ...picked(t, H14[0]) } : drag(t, H14[1], 0, at(0, 4), away(0, 4))
+      const taken = t > up(H14[1])
+      const s = t < 2600 ? { ...drag(t, H14[0], 0, sams(3), at(0, 4)), ...picked(t, H14[0]) } : drag(t, H14[1], 0, at(0, 4), at(4, 2))
       return {
         left: left(taken ? 51 : 52, taken ? 58 : 57), board: <Board sam={t >= downAt(H14[0]) ? "__P_GLU" : "__PSGLU"} />,
-        play: <><Rack letters="EL_QONI" /><Word letters={[...TACOS, ...AKE, ...ITE]} /><Word letters={EAR2.slice(1)} looks="oursLoose" turn={wig(t)} /><Clip><Tile {...s} l="S" look={taken ? "theirs" : t > up(H14[0]) ? "oursLoose" : "ours"} /></Clip></>,
+        play: <><Rack letters="EL_QONI" /><Word letters={[...TACOS, ...AKE, ...ITE]} looks={taken ? KITES : "done"} /><Word letters={EAR2.slice(1)} looks="oursLoose" turn={wig(t)} /><Tile {...s} l="S" look={taken ? "theirs" : t > up(H14[0]) ? "oursLoose" : "ours"} /></>,
       }
     },
   },
   {
     text: "To fix an island, join it back to the middle. Then you can Submit.", faces: ALL, ms: 4100, hands: [H15],
     draw: t => {
-      const back = t > up(H15), done = t > 3400
+      const back = t > up(H15), done = t > 3400, theirs = t < 700   // the Girls finish KITES first
       return {
-        left: left(done ? 48 : 51, 58), board: <Board sam="__P_GLU" />,
-        play: <><Rack letters="_L_QONI" /><Word letters={[...TACOS, ...AKE, ...ITE]} looks={back && !done ? light("ours", "0,0", "-1,0", "-2,0") : "done"} /><Tile {...drag(t, H15, 0, rack(0), at(-2, 1))} l="E" look={done ? "done" : "ours"} /><Word letters={EAR2.slice(1)} looks={done ? "done" : back ? "ours" : "oursLoose"} turn={back ? 0 : wig(t)} /></>,
+        left: left(done ? 48 : 51, theirs ? 58 : 57), board: <Board sam="__P_GLU" />,
+        play: <><Rack letters="_L_QONI" /><Word letters={[...TACOS, ...AKE, ...ITE]} looks={theirs ? KITES : back && !done ? light("ours", "0,0", "-1,0", "-2,0") : "done"} /><Tile p={at(4, 2)} l="S" look={theirs ? "theirs" : "done"} /><Tile {...drag(t, H15, 0, rack(0), at(-2, 1))} l="E" look={done ? "done" : "ours"} /><Word letters={EAR2.slice(1)} looks={done ? "done" : back ? "ours" : "oursLoose"} turn={back ? 0 : wig(t)} /></>,
         go: <Submit t={t} at={3200} shown={1 - inn(t, 3350)} />,
       }
     },
@@ -264,21 +265,21 @@ export default film(T, PEOPLE, [
   {
     text: "Take a tile from the other team's island, and you inherit the whole thing.", faces: { you: "happy", [SAM]: "happy", [ALEX]: t => (t > 4300 ? "laugh" : "think"), [JO]: t => (t > 4300 ? "laugh" : "think") }, ms: WIG * 13, hands: H17,
     draw: t => {
-      const off = t > downAt(H17[0]) + 250, mine = t > downAt(H17[1]) + 250
+      const off = t > downAt(H17[0]) + 250, mine = t > up(H17[1])
       return {
-        left: left(mine ? 50 : 48, mine ? 59 : off ? 61 : 58), board: <Board sam="__P_GLU" />,
+        left: left(mine ? 51 : 48, mine ? 58 : off ? 61 : 57), board: <Board sam="__P_GLU" />,
         play: <><Rack letters="_L_QONI" /><Word letters={[...TACOS, ...AKE, ...EAR2]} /><Clip><Tile {...drag(t, H17[0], 0, at(1, 2), away(1, 2))} l="I" look={off ? "theirs" : "done"} /></Clip>
-          <Tile p={at(2, 2)} l="T" look={mine ? "oursLoose" : off ? "theirsLoose" : "done"} turn={off ? wig(t) : 0} /><Tile {...drag(t, H17[1], 0, at(3, 2), rack(2))} l="E" look={mine ? "ours" : off ? "theirsLoose" : "done"} turn={off && t < downAt(H17[1]) ? wig(t) : 0} /></>,
+          <Word letters={ITE.slice(1)} looks={mine ? "oursLoose" : off ? "theirsLoose" : "done"} turn={off ? wig(t) : 0} /><Tile {...drag(t, H17[1], 0, at(4, 2), at(-1, 2))} l="S" look={mine ? "oursLoose" : off ? "theirsLoose" : "done"} turn={off && t < downAt(H17[1]) ? wig(t) : 0} /></>,
       }
     },
   },
   {
-    text: "Stuck? Tap a tile in your hand or an island, then the arrows, for 3 new ones.", faces: ALL, ms: 4800, hands: [H18],
+    text: "Stuck? Tap a tile in your hand or an island, then the arrows, for 3 new ones.", faces: ALL, ms: WIG * 11, hands: [H18],
     draw: t => {
       const gone = t > 2650, off = prog(t, 2650, 420)
       return {
-        left: left(gone ? 52 : 50, 59), board: <Board sam="__P_GLU" />,
-        play: <><Rack letters="_LEQONI" /><Word letters={[...TACOS, ...AKE, ...EAR2]} /><Clip><Tile p={mix(at(2, 2), away(2, 2), off)} l="T" look="oursLoose" sel={t > 1300 && !gone} turn={t < 1300 ? wig(t) : 0} /></Clip>{[..."ASM"].map((l, i) => <Tile key={l} p={i ? { x: rack(i - 1).x, y: RACK_Y + 34 } : rack(0)} l={l} look="ours" shown={pops(t, 3150, i, 250)} />)}</>,
+        left: left(gone ? 53 : 51, 58), board: <Board sam="__P_GLU" />,
+        play: <><Rack letters="_L__ONI" /><Word letters={[...TACOS, ...AKE, ...EAR2]} /><Word letters={[["S", -1, 2]]} looks="oursLoose" /><Word letters={ITE.slice(1)} looks="oursLoose" turn={wig(t)} /><Clip><Tile p={mix(rack(3), { x: 10, y: RACK_Y }, off)} l="Q" look="ours" sel={t > 1300 && !gone} /></Clip>{[..."ASM"].map((l, i) => <Tile key={l} p={rack([0, 2, 3][i])} l={l} look="ours" shown={pops(t, 3150, i, 250)} />)}</>,
         trade: <Trade on={t > 1300 && !gone} pressed={tapped(t, 2500)} />,
       }
     },

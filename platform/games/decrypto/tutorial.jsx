@@ -1,8 +1,9 @@
-// Decrypto's How to Play: 12 tap-through screens, each with a bar saying who's
+// Decrypto's How to Play: 14 tap-through screens, each with a bar saying who's
 // doing what, in their side's color. 1 the sides; 2 your keywords; 3-4 Sam
-// gets a code and writes clues; 5 you decode them; 6 the result; 7 next it's
-// your code; 8-9 Alex and Jo use your old clues to crack it; 10 you do the
-// same to them; 11 a wrong decode; 12 the end.
+// gets a code and writes clues; 5 you decode them; 6 the result; 7 the Girls
+// were listening; 8 next it's your code; 9 now both sides guess it; 10-11
+// Alex and Jo use your old clues to crack it; 12 you do the same to them; 13
+// a wrong decode; 14 the end.
 import def from "./game.js"
 import { film, squad, US, moves, tap, pressOf, dragged, pops, bounce, Title, Small, Dim, Strong, Bar, Btn, Put, Layer, Sides, OURS, THEIRS, FOOT, TYPE, L, W } from "../../app/components/tutorial/film.jsx"
 import { Caret } from "../../app/components/tutorial/pieces.jsx"
@@ -44,6 +45,21 @@ const Heard = ({ t = 99999, whose = "Boys", clues = ["Pie", "?", "Night", "Keys"
   <><Small y={45} size={12}><Dim>{whose}' clues so far, by number</Dim></Small>
     {clues.map((c, i) => <Bar key={i} x={L + i * 63} y={64} w={61} h={48} pad={0} center bg={T.panel} ink={T.ink} pop={pops(t, 500, i, 150)}><span style={{ textAlign: "center", lineHeight: 1.25 }}><span style={{ display: "block", fontSize: 15, fontWeight: 900 }}>{i + 1}</span><span style={{ fontSize: 13 }}>{c}</span></span></Bar>)}</>
 )
+// One set of clues, two sides guessing: a column of guesses for each.
+const COLS = [["Sam", OURS, 116], ["Girls", THEIRS, 186]]
+const Both = ({ t }) => (
+  <>
+    <Small y={62} w={110}><Dim>Your clues</Dim></Small>
+    {COLS.map(([who, c, x], k) => <Bar key={who} x={L + x} y={56} w={W - 186} h={30} pad={0} center size={14} weight={900} bg={c} ink="#FFFFFF" pop={pops(t, 500 + k * 1900)}>{who}</Bar>)}
+    {CLUES2.map((c, i) => (
+      <Layer key={c}>
+        <Bar y={94 + i * 46} w={108} h={40} bg="#FFFFFF" ink={T.ink}>{c}</Bar>
+        {COLS.map(([who, bg, x], k) => <Layer key={who}><Bar x={L + x} y={94 + i * 46} w={W - 186} h={40} pad={0} bg={T.wl} /><Bar x={L + x + (W - 186) / 2 - 17} y={98 + i * 46} w={34} h={32} pad={0} center size={18} weight={900} bg={bg} ink="#FFFFFF" pop={pops(t, 900 + k * 1900, i, 350)}>{k ? "?" : CODE2[i]}</Bar></Layer>)}
+      </Layer>
+    ))}
+    <Bar y={244} h={40} center bg={T.dark} ink="#FFFFFF" shown={prog(t, 3900, 250)}>All at the same time</Bar>
+  </>
+)
 const Token = ({ y, n, label, bg, pop }) => <Bar y={y} h={42} bg={bg} ink="#FFFFFF" size={13.5} pop={pop}><Strong>{n}</Strong><span>{label}</span></Bar>
 // The one the Boys get wrong: "Scales" was Piano, not Shark.
 const WRONG = [3, 1, 2], RIGHT = [3, 1, 4]
@@ -73,19 +89,27 @@ export default film(T, PEOPLE, [
     draw: (t, h) => ({ doing4: doing("You decode Sam's clues"), keys: <Keys />, rows: <Rows clues={CLUES} />, pool: <Pool out={CODE} />, drag: <Placed t={t} hand={H4} code={CODE} />, go2: <Btn theme={T} label="Lock in decode" on={t > 4200} pressed={t > 4500 ? pressOf(h) : 0} /> }),
   },
   {
-    text: "Got it! But the Girls heard those clues too, and that matters…", ms: 3200, faces: { you: "laugh", [SAM]: "laugh", [ALEX]: "think", [JO]: "think" },
+    text: "Got it!", ms: 2200, faces: { ...ALL, you: "laugh", [SAM]: "laugh" },
     draw: t => ({ doing4: doing("You decode Sam's clues"), keys: <Keys />, rows: <Rows clues={CLUES} />, drag: <Fixed code={CODE} bg={() => (t > 700 ? T.good : OURS)} />, yes: <Bar y={256} h={40} center bg={T.good} ink="#FFFFFF" pop={bounce(t, 700)}>You cracked Sam's code!</Bar> }),
+  },
+  {
+    text: "But the Girls heard those clues too, and that matters…", ms: 2800, faces: { ...ALL, [ALEX]: "think", [JO]: "think" },
+    draw: t => ({ doingG: doing("Alex and Jo were listening", THEIRS), heard: <Heard t={t} />, rows: <Rows clues={CLUES} />, drag: <Fixed code={CODE} bg={() => T.good} /> }),
   },
   {
     text: "Next round, you send Sam a code. New code, but the same keywords.", ms: 3000, faces: { you: "shush" },
     draw: t => ({ doing6: doing("You send Sam a code"), keys: <Keys />, code2: <Code t={t} code={CODE2} start={900} /> }),
   },
   {
-    text: "From round 2, the Girls try to crack it too, using your old clues.", faces: { ...ALL, [ALEX]: "think", [JO]: "think" }, hands: [H6],
+    text: "Sam still has to guess your code. But from round 2, the Girls guess it too!", ms: 4600, faces: { ...ALL, [SAM]: "think", [ALEX]: "think", [JO]: "think" },
+    draw: t => ({ doingB: doing("Both sides guess your code", T.dark), both: <Both t={t} /> }),
+  },
+  {
+    text: "The Girls can't see your keywords, so they go by your old clues.", faces: { ...ALL, [ALEX]: "think", [JO]: "think" }, hands: [H6],
     draw: (t, h) => ({ doing7: doing("Alex and Jo try to crack your code", THEIRS), heard: <Heard t={t} />, rows2: <Rows clues={CLUES2} />, pool2: <Pool out={CODE2} bg={THEIRS} />, drag2: <Placed t={t} hand={H6} code={CODE2} bg={THEIRS} />, go3: <Btn theme={T} label="Lock in intercept" on={t > 4200} pressed={t > 4500 ? pressOf(h) : 0} /> }),
   },
   {
-    text: "If they get it, the Girls earn an Interception. Don't be too obvious!", ms: 3000, faces: { you: "think", [SAM]: "think", [ALEX]: "laugh", [JO]: "laugh" },
+    text: "If they get it, the Girls earn an Interception. So don't be too obvious!", ms: 3000, faces: { you: "think", [SAM]: "think", [ALEX]: "laugh", [JO]: "laugh" },
     draw: t => ({ doing7: doing("Alex and Jo try to crack your code", THEIRS), heard: <Heard />, rows2: <Rows clues={CLUES2} />, drag2: <Fixed code={CODE2} bg={() => (t > 700 ? T.good : THEIRS)} />, int: <Token y={256} n={1} label="Interception: Girls" bg={THEIRS} pop={bounce(t, 800)} /> }),
   },
   {

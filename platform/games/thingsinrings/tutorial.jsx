@@ -47,7 +47,7 @@ const Glow = ({ on, t, start, dur }) => {
 }
 // Each ring's label sits beside its own ring, clear of your hand below.
 const LABEL = [[218, 16], [226, 184], [L, 184]]
-const Labels = ({ list, p = () => 1 }) => list.map((l, i) => <Bar key={i} x={LABEL[i][0]} y={LABEL[i][1]} w={69} h={26} pad={0} center size={12} weight={900} bg={ZONE_COLORS[RINGS[i][0]]} ink="#FFFFFF" pop={p(i)}>{l}</Bar>)
+const Labels = ({ list, p = () => 1 }) => list.map((l, i) => <Bar key={i} x={LABEL[i][0]} y={LABEL[i][1]} w={69} h={26} pad={0} center size={12} weight={900} z={9} bg={ZONE_COLORS[RINGS[i][0]]} ink="#FFFFFF" pop={p(i)}>{l}</Bar>)
 const Hints = ({ p }) => <Labels list={RINGS.map(r => r[2])} p={p} />
 const Rules = ({ p }) => <Labels list={["Rule 1", "Rule 2", "Rule 3"]} p={p} />
 const HX = i => L + 9 + i * 78.5
@@ -77,11 +77,11 @@ export default film(T, PEOPLE, [
   {
     text: "Where rings overlap, all of those rings' rules have to fit.", ms: 6400, faces: ALL,
     draw: t => ({ board: <><Board />{["AB", "BC", "AC", "ABC"].map((z, i) => <Glow key={z} on={z} t={t} start={600 + i * 1400} dur={1300} />)}</>, rules2: <Rules />,
-      say: [["Rules 1 and 2", 600], ["Rules 2 and 3", 2000], ["Rules 1 and 3", 3400], ["All three rules", 4800]].map(([s, a], i) => <Bar key={s} y={236} h={40} center bg={T.dark} ink="#FFFFFF" shown={prog(t, a, 200) * (i < 3 ? 1 - prog(t, a + 1250, 150) : 1)}>{s}</Bar>) }),
+      say: [["Rules 1 and 2", 600, "AB"], ["Rules 2 and 3", 2000, "BC"], ["Rules 1 and 3", 3400, "AC"], ["All three rules", 4800, "ABC"]].map(([s, a, z], i) => <Bar key={s} y={236} h={40} center weight={900} bg={ZONE_COLORS[z]} ink={z === "AC" ? "#FFFFFF" : T.ink} shown={prog(t, a, 200) * (i < 3 ? 1 - prog(t, a + 1250, 150) : 1)}>{s}</Bar>) }),
   },
   {
     text: "The big dark area around the rings is for words that fit none of the rules.", ms: 4200, faces: ALL,
-    draw: t => ({ board: <><Board /><Glow on="OUTSIDE" t={t} start={600} dur={3300} /></>, rules2: <Rules />, out: <Bar y={236} h={40} center bg={T.dark} ink="#FFFFFF" shown={prog(t, 700, 200)}>No rules fit</Bar> }),
+    draw: t => ({ board: <><Board /><Glow on="OUTSIDE" t={t} start={600} dur={3300} /></>, rules2: <Rules />, out: <Bar y={236} h={40} center bg={ZONE_COLORS.OUTSIDE} ink="#FFFFFF" shown={prog(t, 700, 200)}>No rules fit</Bar> }),
   },
   {
     text: "The Knower writes a secret rule for each ring, plus a vague hint.", ms: H1(2) + 1900, faces: { [MIA]: "think" },

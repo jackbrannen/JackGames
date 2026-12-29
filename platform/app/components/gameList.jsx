@@ -97,7 +97,7 @@ export function GameCard({ game: g, onClick, disabled, label, side, testId = "hu
   return (
     <div style={{ position: "relative" }}>
       <button data-testid={testId} onClick={onClick} disabled={disabled}
-        style={{ display: "block", width: "100%", background: g.theme.bg, color: g.theme.ink, padding: side ? "16px 52px 16px 20px" : "16px 20px", textAlign: "left" }}>
+        style={{ display: "block", width: "100%", background: g.theme.bg, color: g.theme.ink, padding: side ? "16px 84px 16px 20px" : "16px 20px", textAlign: "left" }}>
         <div style={{ fontSize: 20, fontWeight: FONT_WEIGHT.black, lineHeight: 1.2, marginBottom: 6 }}>{label ?? g.name}</div>
         <Tags list={[playersLabel(g), ...typesOf(g)]} />
         <div style={{ fontSize: FONT_SIZE.note, fontWeight: FONT_WEIGHT.semibold, opacity: OPACITY.normal }}>{g.tagline}</div>

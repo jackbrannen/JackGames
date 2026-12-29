@@ -16,6 +16,7 @@ import { READY_SETTING } from "../../worker/room/lobbyRules.js"
 import IDEAS from "../../data/random-ideas.json"
 
 export const MAX_NAMES = 4
+export const MAX_SWAP = 4   // words you can trade in, once a game (Jack, 2026-12-29)
 
 function shuffle(rng, arr) {
   const a = arr.slice()
@@ -49,6 +50,7 @@ function deal(g, ctx) {
       words: words.slice(i * 2 * per, (i + 1) * 2 * per),
       cast: slots.map(() => null),
       submitted: false,
+      swapped: null,   // the new words, once you've used your one swap
     }
   })
   g.phase = "casting"
@@ -175,6 +177,27 @@ export default {
         }
       },
     },
+    // Once a game: trade up to 4 of your words for new random ones, each in
+    // the old one's place. A word already on a name comes off it.
+    swapWords: {
+      phase: ["casting"],
+      run(g, ctx, { words }) {
+        const b = g.boards[ctx.player]
+        if (!b) throw ctx.error("You don't have a board this game.")
+        if (b.submitted) throw ctx.error("Your casting is in.")
+        if (b.swapped) throw ctx.error("You already swapped your words.")
+        const out = Array.isArray(words) ? [...new Set(words)] : []
+        if (!out.length || out.some(w => !b.words.includes(w))) throw ctx.error("Pick the words to swap first.")
+        if (out.length > MAX_SWAP) throw ctx.error(`You can swap up to ${MAX_SWAP} words.`)
+        // Never a word anyone has, or one that was already traded in.
+        const seen = new Set([...Object.values(g.boards).flatMap(x => x.words), ...(g.traded ?? [])])
+        const fresh = shuffle(ctx.rng, [...new Set(IDEAS)].filter(w => !seen.has(w))).slice(0, out.length)
+        g.traded = [...(g.traded ?? []), ...out]
+        b.words = b.words.map(w => (out.includes(w) ? fresh[out.indexOf(w)] : w))
+        b.cast = b.cast.map(w => (out.includes(w) ? null : w))
+        b.swapped = fresh
+      },
+    },
     submitCasting: {
       phase: ["casting"],
       run(g, ctx) {
@@ -226,7 +249,7 @@ export default {
     const v = { phase: g.phase, names: g.names, score: g.score, played: g.played, total: g.order.length, gi: g.gi }
     if (g.phase === "casting") {
       const b = me && g.boards[me]
-      v.mine = b ? { slots: b.slots, words: b.words, cast: b.cast, submitted: b.submitted } : null
+      v.mine = b ? { slots: b.slots, words: b.words, cast: b.cast, submitted: b.submitted, swapped: b.swapped ?? null } : null
     }
     if (g.phase === "guessing" || g.phase === "reveal") {
       const b = board(g)

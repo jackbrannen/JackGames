@@ -53,7 +53,7 @@ for (const def of Object.values(GAMES)) {
         mrwhite: { eliminateMe: "i've been eliminated", guessWord: "one guess" },
         faker: { submitTake: "writes one hot take", side: "agree or disagree", accuse: "who's the faker", okay: "tap okay", endEarly: "end game" },
         overboard: { submitQuestion: "lock it in", move: "drag each hint", setReady: "tap ready", react: "react with the emoji" },
-        typecast: { addName: "add a name", removeName: "remove", lockRoster: "lock in the list", castMove: "drag one word", submitCasting: "submit your casting", guessMove: "dragging the words", setReady: "tap ready" },
+        typecast: { addName: "add a name", removeName: "remove", lockRoster: "lock in the list", castMove: "drag one word", swapWords: "tap swap words", submitCasting: "submit your casting", guessMove: "dragging the words", setReady: "tap ready" },
         secretphrase: { startAnswer: "start my answer", endAnswer: "done answering", revealPhrase: "guess the phrase", vote: "everyone votes" },
         thingsinrings: { becomeKnower: "be the knower", stepDown: "step down", setRings: "writes a secret rule", addPrefill: "starter words", removePrefill: "starter words", setKnowerReady: "taps ready", submitWords: "writes 5 words", submitMore: "writes 3 more", select: "picks a word", guess: "place it", resolve: "really belongs", keepGoing: "keep going", setHandSize: "how many words each team holds", moveWord: "move a word" },
         soclover: { submitBoard: "submit my board", moveCard: "drags the cards", rotateCard: "turn", setReady: "taps ready", secondAttempt: "try again" },

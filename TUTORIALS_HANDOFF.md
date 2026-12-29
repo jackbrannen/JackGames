@@ -4,12 +4,12 @@ Written 2026-12-19, updated 2026-12-28, for a Claude session (possibly on anothe
 
 ## Where things stand
 
-All 25 games have a tutorial, and all 25 are live at https://games.jackbrannen.com (deployed 2026-12-28, before the changes just below). Jack has approved these eight:
+All 25 games have a tutorial, and all 25 are live at https://games.jackbrannen.com (last deployed 2026-12-29 from `faker-and-tutorials` at `f8ec2cf`, with everything below). Jack has approved these eight:
 
 | Game | Screens | File |
 |---|---|---|
 | So Clover | 18 | `platform/games/soclover/tutorial.jsx` |
-| Typecast | 10 | `platform/games/typecast/tutorial.jsx` |
+| Typecast | 11 | `platform/games/typecast/tutorial.jsx` |
 | First to Worst | 12 | `platform/games/firsttoworst/tutorial.jsx` |
 | Overboard | 13 | `platform/games/overboard/tutorial.jsx` |
 | Exquisite Corpse | 8 | `platform/games/exquisitecorpse/tutorial.jsx` |
@@ -17,7 +17,9 @@ All 25 games have a tutorial, and all 25 are live at https://games.jackbrannen.c
 | Mr. White | 16 | `platform/games/mrwhite/tutorial.jsx` |
 | Copycats | 14 | `platform/games/copycats/tutorial.jsx` |
 
-**Changed 2026-12-28 from Jack's review, on `faker-and-tutorials`, not deployed:** every tutorial is a pop-up with a bordered phone screen, and people and text sit outside it (rule 3). The Game of What and Mind Reader were rebuilt, Word Birds says purple instead of red, and glitches were fixed in many others.
+**On `faker-and-tutorials` since that deploy, not live yet (2026-12-29):** Typecast's one-time word swap (up to 4 words), with its tutorial screen 3, and "How to Play" in place of the ? on the hub's cards.
+
+**Changed 2026-12-28 and 29 from Jack's review, live:** every tutorial is a pop-up with a bordered phone screen, and people and text sit outside it (rule 3). The Game of What and Mind Reader were rebuilt, Word Birds says purple instead of red, and glitches were fixed in many others.
 
 **Not approved by Jack yet:** the other 17, except Same Page ("fine", 2026-12-28). He has given notes on The Game of What, Word Birds, Mind Reader, Telestrations, Sound Board, Hearing Voices, Secret Phrase, Reverse Charades, Fishbowl, What On Earth, Things in Rings, Codenames, Decrypto, Avalon and Banana Wars, and hasn't approved the fixes. No notes on Drawful yet. Each replaces its written rules on the hub, in the lobby and in the game's menu.
 
@@ -103,6 +105,7 @@ Then wait until both https://games.jackbrannen.com and https://jackgames.jackbra
 - Copy the game's real look. Run `SHOTS=<dir> node tests/e2e-<game>.js` against the dev server for screenshots of the real screens, and read its `screens/*.jsx` for colors and layout.
 - Check by eye every time. With the app running (`npm run dev`, port 3430), `GAME="Overboard" node tests/tutorial-shots.js '[[0,99999],[6,1500]]'` saves frames to `/tmp/tutorial-shots`. `GAME="Overboard" OUT=<dir> node tests/tutorial-sheet.js` puts every screen at four moments on one picture (`TIMES='[900,1450,2900,99999]'` picks the moments), the quickest way to look over a whole tutorial. In the browser console, `window.__tutorial = { step, t }` freezes a frame.
 - `node tests/tutorial-fit.js` measures every screen in Safari's and Chrome's engines: text that spills out of its box or is cut off, and anything but people crossing the border. Run it after any change (`ONLY="Drawful"` for one game).
+- If a test says "Unknown action.", the server on 3433 is running old game code (seen 2026-12-29). Start your own (`npx wrangler dev --port 3633 --inspector-port 9439`) and run the tests with `BASE=http://127.0.0.1:3633`.
 - The browser tests load the built site, so finish `npx vite build` before starting them.
 - Jack can try tutorials locally at http://localhost:3430: tap "How to play" on a game. Never ask him to start the dev server; start it yourself.
 

@@ -168,8 +168,8 @@ export default function Hub() {
               <GameCard key={g.id} game={g} onClick={() => navigate(`/${g.id}`)}
                 side={
                   <button onClick={() => setInfo(g)} aria-label={`How to play ${g.name}`}
-                    style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: 44, background: "rgba(0,0,0,0.2)", color: g.theme.ink, fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.black, opacity: OPACITY.normal }}>
-                    ?
+                    style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: 72, padding: 0, background: "rgba(0,0,0,0.2)", color: g.theme.ink, fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.black, lineHeight: 1.25, opacity: OPACITY.normal }}>
+                    How to<br />Play
                   </button>
                 } />
             ))}

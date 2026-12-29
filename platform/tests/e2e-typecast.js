@@ -35,6 +35,19 @@ const failed = await finish(env, async () => {
   await button(phones[0], "Start").click()
   await waitAll(phones, () => window.__jgRoom.view.game?.phase === "casting")
 
+  // Ana trades in 2 of her words, one time only.
+  const ana = phones[0], old = (await view(ana)).game.mine.words
+  await shot(ana, "tc-02b-before-swap")
+  await button(ana, "Swap words").click()
+  for (const i of [1, 3]) await ana.page.getByTestId("swap-word").nth(i).click()
+  await shot(ana, "tc-02c-swap")
+  await button(ana, "Swap 2 words").click()
+  await ana.page.getByTestId("new-words").waitFor()
+  const now = (await view(ana)).game.mine
+  check("swapping changes only the picked words", now.words.every((w, i) => (w === old[i]) === ![1, 3].includes(i)) && now.swapped.length === 2)
+  check("the swap can't be used twice", await button(ana, "Swap words").count() === 0)
+  await shot(ana, "tc-02d-swapped")
+
   // Everyone casts on their own board by dragging.
   for (const [i, p] of phones.entries()) {
     for (let s = 0; s < 4; s++) {

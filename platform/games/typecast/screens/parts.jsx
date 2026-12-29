@@ -25,11 +25,11 @@ export const chipsFor = words => words.map(w => ({ id: `w:${w}`, label: cap(w), 
 export const chipOf = w => (w ? `w:${w}` : null)
 
 // `hold` keeps points out of the score while they're being revealed.
-export function Page({ label, footer, hold = 0, children }) {
+export function Page({ label, footer, footerH, hold = 0, children }) {
   const { view, theme } = useRoomCtx()
   const g = view.game
   const right = g.phase === "roster" ? null : <ScoreChip color={theme.btn} ink={theme.btnText}>Score {g.score - hold}</ScoreChip>
-  return <Screen status={{ label, right }} footer={footer}>{children}</Screen>
+  return <Screen status={{ label, right }} footer={footer} footerH={footerH}>{children}</Screen>
 }
 
 export const guessLabel = g => `Guess ${g.gi + 1} of ${g.total}`

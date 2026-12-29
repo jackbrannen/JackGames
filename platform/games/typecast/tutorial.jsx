@@ -1,5 +1,5 @@
-// Typecast's How to Play: 10 tap-through screens. Screens 1-6 are you
-// casting; 7-10 are the group guessing your casting on the same board while
+// Typecast's How to Play: 11 tap-through screens. Screens 1-7 are you
+// casting (3 is your one swap); 8-11 are the group guessing your casting on the same board while
 // you keep quiet. The look copies the real casting board (DragBoard): the
 // orange page, a dark tray of dark word chips with cream text above a
 // two-column grid of cream panels, each a name over a dashed drop zone; and
@@ -16,6 +16,8 @@ const GREEN = "#1F8A4C"
 
 const NAMES = ["Mom", "Dave", "Sarah", "Grandpa"]
 const WORDS = ["Coffee", "Football", "Yoga", "Submarine", "Glitter", "Tornado", "Cactus", "Trampoline"]
+// What you're dealt before you swap: same lengths, so the tray never moves.
+const OLD = { Yoga: "Fork", Glitter: "Blanket", Cactus: "Carpet" }
 const CASTING = ["Coffee", "Football", "Yoga", "Submarine"]   // your picks, name by name
 const GUESS = ["Coffee", "Football", "Glitter", "Submarine"]  // the group's
 
@@ -49,10 +51,10 @@ const B = (() => {
 })()
 const FOOT_Y = B.bottom + 30
 
-function Chip({ w, x, y, lifted = 0, fade = 1, shown = 1 }) {
+function Chip({ w, x, y, lifted = 0, fade = 1, shown = 1, picked }) {
   if (shown <= 0) return null
   return (
-    <div style={{ ...at(x, y, chipW(w), CHIP_H), background: INK, color: CREAM, borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center",
+    <div style={{ ...at(x, y, chipW(w), CHIP_H), background: picked ? CREAM : INK, color: picked ? INK : CREAM, borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center",
       fontSize: 12, fontWeight: 800, whiteSpace: "nowrap", opacity: clamp01(shown) * fade, zIndex: lifted > 0 ? 25 : 12,
       boxShadow: lifted > 0 ? `0 ${6 * lifted}px ${16 * lifted}px rgba(0,0,0,0.4)` : "none", transform: `scale(${1 + 0.06 * lifted})` }}>
       {w}
@@ -88,7 +90,7 @@ const trayChips = (list, fade = 1) => list.map(w => <Chip key={w} w={w} {...B.tr
 // The chips sitting on names.
 const seated = picks => picks.map((w, i) => w && <Chip key={w} w={w} {...B.inSlot(i, w)} />)
 
-// ─── You (screens 1-6) ────────────────────────────────────────────────────
+// ─── You (screens 1-7) ────────────────────────────────────────────────────
 
 const YOU_REST = restOf(ALONE)
 // A dragged word is held low and to the right, so it can still be read.
@@ -120,15 +122,38 @@ const step2 = {
     <Solo footer={unfilled}
       chips={WORDS.map((w, i) => {
         const p = prog(t, 250 + i * 110, 380, easeBack)
-        return <Chip key={w} w={w} x={B.tray[w].x} y={B.tray[w].y - 14 * (1 - p)} shown={prog(t, 250 + i * 110, 160)} />
+        return <Chip key={w} w={OLD[w] ?? w} x={B.tray[w].x} y={B.tray[w].y - 14 * (1 - p)} shown={prog(t, 250 + i * 110, 160)} />
       })} />
   ),
+}
+
+// Your one swap: tap the words you don't want, and new ones take their places.
+const SWAPS = Object.keys(OLD)
+const SWAP_AT = [900, 1600, 2300], SWAP_GO = 3400
+const SWP = plan(YOU_REST, [...SWAPS.map((w, i) => ({ tap: { x: B.tray[w].x + 6, y: B.tray[w].y + 5 }, at: SWAP_AT[i] })), { tap: { x: AREA.cx + 30, y: FOOT_Y + 4 }, at: SWAP_GO }])
+const stepSwap = {
+  text: "Don't like some of them? You can swap up to 4, but only once.", ms: SWAP_GO + 1900,
+  scene: t => {
+    const g = glove(t, { ...SWP, from: 150 }), gone = SWAP_GO + 200
+    const n = SWAP_AT.filter(at => t >= at).length
+    return (
+      <Solo g={g}
+        footer={t > gone ? unfilled : <Footer label={n ? `Swap ${n} ${n === 1 ? "word" : "words"}` : "Tap words to swap"} shown={n ? 1 : 0.4} pressed={t > SWAP_GO - 300 ? g.press : 0} />}
+        chips={WORDS.map(w => {
+          const i = SWAPS.indexOf(w)
+          if (i < 0) return <Chip key={w} w={w} {...B.tray[w]} />
+          if (t < gone + 250) return <Chip key={w} w={OLD[w]} {...B.tray[w]} picked={t >= SWAP_AT[i]} shown={1 - prog(t, gone, 200)} />
+          const at = gone + 300 + i * 200
+          return <Chip key={w} w={w} x={B.tray[w].x} y={B.tray[w].y - 14 * (1 - prog(t, at, 380, easeBack))} shown={prog(t, at, 160)} />
+        })} />
+    )
+  },
 }
 
 // What's still in the tray once those three are placed.
 const LEFT = WORDS.filter(w => !CASTING.slice(0, 3).includes(w))
 
-// Screen 3: Coffee, Football and Yoga onto Mom, Dave and Sarah.
+// Screen 4: Coffee, Football and Yoga onto Mom, Dave and Sarah.
 const S3_AT = [700, 1900, 3100]
 const S3_MOVES = CASTING.slice(0, 3).map((w, k) => ({ word: w, from: B.tray[w], to: B.inSlot(k, w), at: S3_AT[k] }))
 const S3P = plan(YOU_REST, S3_MOVES, GRAB)
@@ -183,7 +208,7 @@ const step6 = {
   },
 }
 
-// ─── The group (screens 7-10) ─────────────────────────────────────────────
+// ─── The group (screens 8-11) ─────────────────────────────────────────────
 
 const TEAM = [{ player: PLAYER.coral }, { player: PLAYER.blue }, { player: PLAYER.violet }]
 const REST = CREW.map(restOf)
@@ -213,7 +238,7 @@ const step7 = {
   ),
 }
 
-// Screen 8: each teammate moves words.
+// Screen 9: each teammate moves words.
 const S8_MOVES = [["Coffee", 600, 0], ["Football", 1100, 1], ["Glitter", 1600, 2], ["Submarine", 2700, 0]]
   .map(([w, when, who]) => ({ word: w, who, from: B.tray[w], to: B.inSlot(GUESS.indexOf(w), w), at: when }))
 const UNUSED = WORDS.filter(w => !GUESS.includes(w))
@@ -246,7 +271,7 @@ const step9 = {
   },
 }
 
-// Screen 10: the reveal, on the same board. The tray goes and every panel
+// Screen 11: the reveal, on the same board. The tray goes and every panel
 // turns face down; then, as the game plays it, two beats a name, 250 ms
 // apart after a 200 ms lead: the panel turns over (320 ms), then its ✓ or ✗.
 const FLIP_MS = 320
@@ -303,5 +328,5 @@ const step10 = {
 
 export default {
   bg: BG, dark: DARK, btn: INK, btnInk: CREAM,
-  steps: [step1, step2, step3, step4, step5, step6, step7, step8, step9, step10],
+  steps: [step1, step2, stepSwap, step3, step4, step5, step6, step7, step8, step9, step10],
 }

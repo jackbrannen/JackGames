@@ -102,6 +102,38 @@ describe("casting", () => {
   })
 })
 
+describe("swapping words", () => {
+  it("trades up to 4 words for new ones in the same places, and clears them off names", () => {
+    const { players } = start(4)
+    const [a] = players
+    const before = g(a).mine.words
+    a.act("castMove", { chip: `w:${before[0]}`, to: 0, from: null })
+    a.act("castMove", { chip: `w:${before[5]}`, to: 1, from: null })
+    const dealt = new Set(Object.values(state(players).boards).flatMap(b => b.words))
+    expect(a.act("swapWords", { words: [before[0], before[2], before[3]] }).ok).toBe(true)
+    const m = g(a).mine
+    expect(m.words).toHaveLength(8)
+    for (const i of [1, 4, 5, 6, 7]) expect(m.words[i]).toBe(before[i])
+    expect([m.words[0], m.words[2], m.words[3]]).toEqual(m.swapped)
+    for (const w of m.swapped) expect(dealt.has(w)).toBe(false)
+    expect(m.cast).toEqual([null, before[5], null, null])
+    for (const c of players.slice(1)) for (const w of m.swapped) expect(JSON.stringify(c.view)).not.toContain(`"${w}"`)
+  })
+
+  it("only works once, for 1 to 4 of your own words, before you submit", () => {
+    const { players } = start(4)
+    const [a, b] = players
+    const words = g(a).mine.words
+    expect(a.act("swapWords", { words: [] }).error).toBe("Pick the words to swap first.")
+    expect(a.act("swapWords", { words: [g(b).mine.words[0]] }).error).toBe("Pick the words to swap first.")
+    expect(a.act("swapWords", { words: words.slice(0, 5) }).error).toBe("You can swap up to 4 words.")
+    expect(a.act("swapWords", { words: words.slice(0, 4) }).ok).toBe(true)
+    expect(a.act("swapWords", { words: [g(a).mine.words[0]] }).error).toBe("You already swapped your words.")
+    castAll(players.slice(1, 2))
+    expect(b.act("swapWords", { words: ["x"] }).error).toBe("Your casting is in.")
+  })
+})
+
 describe("guessing", () => {
   it("doesn't show anyone the caster's picks until the reveal", () => {
     const { players } = start(4)
@@ -196,11 +228,12 @@ describe("fuzz and duplicates", () => {
         const s = state(players)
         const mine = s.boards[c.me]
         const b = s.phase === "guessing" || s.phase === "reveal" ? s.boards[s.order[s.gi]] : null
-        const action = pick(["addName", "removeName", "lockRoster", "castMove", "castMove", "submitCasting", "guessMove", "guessMove", "setReady", "ready"])
+        const action = pick(["addName", "removeName", "lockRoster", "castMove", "castMove", "swapWords", "submitCasting", "guessMove", "guessMove", "setReady", "ready"])
         c.act(action, {
           addName: { name: pick(["Zed", "", "P1"]) },
           removeName: { id: s.names[0]?.id },
           castMove: { chip: `w:${pick(mine?.words ?? ["x"])}`, to: pick([null, 0, 1, 2, 3, 5]) },
+          swapWords: { words: (mine?.words ?? []).slice(0, 1 + Math.floor(rng() * 5)) },
           guessMove: { chip: `w:${pick(b?.pool ?? ["x"])}`, to: pick([null, 0, 1, 2, 3]) },
           setReady: { ready: rng() < 0.8 },
         }[action] ?? {})

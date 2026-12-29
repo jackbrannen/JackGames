@@ -6,7 +6,9 @@ import { launch, finish, createRoom, joinAll, shot, button, waitFor, waitAll, ph
 const env = await launch([{ username: "Ana", lastName: "Lopez" }, { username: "Bo" }, { username: "Cy" }])
 const { browser, phones, check } = env
 const [ana] = phones
-const logged = async () => (await (await fetch(`${BASE}/api/logs`)).json()).items
+// Only games from this run: a random room code can match an old test game's.
+const since = Date.now()
+const logged = async () => (await (await fetch(`${BASE}/api/logs`)).json()).items.filter(e => e.at >= since)
 
 const failed = await finish(env, async () => {
   // A real game.

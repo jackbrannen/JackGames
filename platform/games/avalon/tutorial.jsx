@@ -26,7 +26,6 @@ const Track = ({ done = "", now, pop = 1 }) => [2, 3, 2, 3, 3].map((n, i) => (
 const Names = ({ on = [], y = 78, list = NAMES, gap = 42, h = 37, color = T.accent, ink = "#000000" }) => list.map((n, i) => <Bar key={n} y={y + i * gap} h={h} bg={on.includes(n) ? color : T.panel} ink={on.includes(n) ? ink : T.ink}>{n}</Bar>)
 const name = i => ({ x: L + 160, y: 78 + i * 42 + 26 })
 const Who = ({ y, n, role, evil, pop }) => <Bar y={y} h={42} bg={evil ? EVIL : GOOD} ink="#FFFFFF" pop={pop}><Strong>{n}</Strong><Dim>{role}</Dim></Bar>
-const PLAY = ["succeed-1", "fail-1"]
 const QX = i => L + i * 86
 
 export default film(T, PEOPLE, [
@@ -43,7 +42,7 @@ export default film(T, PEOPLE, [
   },
   {
     text: "Merlin is good, and knows who's evil too, but can't let on!", faces: { [MIA]: "shush" }, ms: 3500,
-    draw: t => ({ merlin: <><Card x={122} y={20} w={96} src="roles/merlin" ring={GOOD} shown={prog(t, 500, 300)} /><Small y={152} shown={prog(t, 1200, 250)}><Strong>Mia</Strong> <Dim>is Merlin, and sees them</Dim></Small>{["Dan", "Leo"].map((n, i) => <Bar key={n} y={180 + i * 48} h={42} bg={EVIL} ink="#FFFFFF" pop={pops(t, 1500, i, 350)}>{n}</Bar>)}</> }),
+    draw: t => ({ merlin: <><Card x={L} y={20} w={96} src="roles/merlin" ring={GOOD} shown={prog(t, 500, 300)} /><Small y={152} shown={prog(t, 1200, 250)}><Strong>Mia</Strong> <Dim>is Merlin, and sees them</Dim></Small><Small y={184} shown={prog(t, 1200, 250)} size={12.5}><Dim>The evil players</Dim></Small>{[["assassin", "Dan"], ["minion-1", "Leo"]].map(([src, n], i) => <Layer key={n} shown={pops(t, 1500, i, 400)}><Card x={L + i * 84} y={206} w={76} src={`roles/${src}`} ring={EVIL} /><Put x={L + i * 84} y={305} w={76} style={{ textAlign: "center", fontSize: 14 }}><Strong>{n}</Strong></Put></Layer>)}</> }),
   },
   {
     text: "There are 5 quests, and each needs a certain number of people.", ms: 3000, faces: ALL,
@@ -64,11 +63,23 @@ export default film(T, PEOPLE, [
     }),
   },
   {
-    text: "The team plays cards in secret. Good players always play Success.", faces: { you: "shush", [MIA]: "shush" }, ms: 3700, hands: everyone(["you", MIA], { x: 136, y: 186 }, 1300),
-    draw: t => ({ track: <Track now={0} />, play: <><Small y={74}><Dim>Play a card</Dim></Small><Card x={L} y={98} w={120} src="quests/succeed-1" ring={t > 1500 ? "#FFFFFF" : GOOD} /><Put x={L + 130} y={98} w={120} shown={0.4}><Card x={0} y={0} w={120} src="quests/fail-1" ring={EVIL} /></Put><Bar y={258} h={34} center bg={GOOD} ink="#FFFFFF" pop={bounce(t, 2200)}>Quest 1 succeeds!</Bar></> }),
+    text: "Only you and Mia go on this quest. Good players always play Success.", faces: { ...ALL, you: "shush", [MIA]: "shush" }, ms: 6400, hands: [tap("you", FOOT, 1500)],
+    draw: (t, h) => ({
+      track: <Track now={0} done={t > 5200 ? "g" : ""} />,
+      play: <><Title y={74}>Team approved</Title><Small y={100}><Dim>{(t > 1600) + (t > 2700)} of 2 cards played</Dim></Small>
+        {[["You", 1600, 3500, 1], ["Mia", 2700, 4200, 2]].map(([n, at, flip, k], i) => (
+          <Layer key={n}>
+            <Put x={L + 24 + i * 110} y={128} w={92} style={{ height: 115, border: `2px dashed ${T.accent}`, opacity: 0.5 }} />
+            <Card x={L + 24 + i * 110} y={128} w={92} src={`quests/succeed-${k}`} shown={prog(t, at, 250)} turn={prog(t, flip, 450, linear)} ring={t > flip + 225 ? GOOD : T.accent} />
+            <Put x={L + 24 + i * 110} y={248} w={92} shown={1 - prog(t, 3200, 200)} style={{ textAlign: "center", fontSize: 14 }}><Strong>{n}</Strong></Put>
+          </Layer>
+        ))}</>,
+      go: <Btn theme={T} bg={GOOD} ink="#FFFFFF" label="Success" shown={1 - prog(t, 1650, 200)} pressed={pressOf(h)} />,
+      won: <Bar y={270} h={40} center bg={GOOD} ink="#FFFFFF" pop={bounce(t, 4900)}>Quest 1 succeeds!</Bar>,
+    }),
   },
   {
-    text: "Evil players can play Fail, and one Fail usually sinks the quest!", faces: { you: "think", [MIA]: "think", [DAN]: "shush" }, ms: 5000,
+    text: "Evil players can play Fail, and one Fail usually sinks the quest!", faces: { ...ALL, you: "think", [MIA]: "think", [DAN]: "shush" }, ms: 5000,
     draw: t => ({ track: <Track now={1} done={t > 4100 ? "gf" : "g"} />, flip: <><Small y={76}><Dim>Next, Mia picks</Dim> <Strong>You, Mia & Dan</Strong></Small>{["succeed-2", "fail-2", "succeed-3"].map((s, i) => { const u = prog(t, [1000, 3000, 1900][i], 450, linear); return <Card key={s} x={QX(i)} y={104} w={78} src={`quests/${s}`} turn={u} ring={u < 0.5 ? T.accent : i === 1 ? EVIL : GOOD} /> })}<Small y={210} size={12.5}><Dim>Shuffled, so nobody knows who did it</Dim></Small><Bar y={250} h={36} center bg={EVIL} ink="#FFFFFF" pop={bounce(t, 3700)}>Quest 2 fails!</Bar></> }),
   },
   {

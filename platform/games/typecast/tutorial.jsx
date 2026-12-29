@@ -275,7 +275,7 @@ function RevealPanel({ i, t }) {
               <div style={{ fontSize: 14, fontWeight: 900, lineHeight: 1.2, color: marked && right ? GREEN : INK }}>
                 <span style={{ display: "inline-block", width: "1.1em", visibility: marked ? "visible" : "hidden", transform: `translateY(${6 * (1 - prog(t, markAt, 250))}px)`, opacity: prog(t, markAt, 250) }}>{right ? "✓" : "✗"}</span>{CASTING[i]}
               </div>
-              <div style={{ fontSize: 11, fontWeight: 600, opacity: 0.75, marginTop: 2, visibility: marked && !right ? "visible" : "hidden" }}>guessed {GUESS[i]}</div>
+              <div style={{ fontSize: 10, fontWeight: 600, opacity: 0.75, marginTop: 2, visibility: marked && !right ? "visible" : "hidden" }}>guessed {GUESS[i]}</div>
             </div>
           </NamePanel>
         )}

@@ -321,7 +321,7 @@ function OffBy({ word, shown }) {
   const strong = c => ({ fontWeight: 900, color: c })
   return (
     // It takes no room until it opens, so the words sit as they did on screen 11.
-    <div style={{ height: 16 * shown, overflow: "hidden", opacity: shown, fontSize: 11, lineHeight: "16px", whiteSpace: "nowrap" }}>
+    <div style={{ height: 16 * shown, overflow: "hidden", opacity: shown, fontSize: 10, lineHeight: "16px", whiteSpace: "nowrap" }}>
       {off === 0 ? <span style={strong(GOOD)}>Spot on</span> : <><span style={dim}>Off by </span><span style={strong()}>{off}</span></>}
       <span style={dim}> • </span><span style={strong(off === 0 ? GOOD : undefined)}>{pts}</span><span style={dim}>{pts === 1 ? " point" : " points"}</span>
       <span style={dim}> • by </span><span style={strong()}>{BY[word]}</span>

@@ -12,7 +12,8 @@
 //          a new one fades in and a dropped one fades out. So a name that
 //          carries over must start exactly how the last screen left it.
 //   ms     how long it runs; left out, it ends when the hands are done.
-import { AREA, ALONE, CREW, Bubble, Clip, Caret, Face, Hand, MockButton, PLAYER, restOf } from "./pieces.jsx"
+import { createContext, useContext } from "react"
+import { AREA, ALONE, CREW, MATES, APART_SPOT, Bubble, Clip, Caret, Drain, Face, Hand, MockButton, PLAYER, restOf } from "./pieces.jsx"
 import { carried, clamp01, doneBy, easeBack, everyoneTaps, glove, linear, plan, prog, typed, typedEnd } from "./motion.js"
 import { ThumbsUpIcon } from "../Selections.jsx"
 import { TEAM } from "../styles.js"
@@ -23,18 +24,31 @@ export const FOOT_Y = 312
 export const TYPE = 60
 export const FOOT = { x: AREA.cx + 40, y: FOOT_Y + 5 }
 
-// Four names at most; the fourth (Avalon's fifth player) is green.
-const GREEN = { hand: "#8EDB8A", tint: "hue-rotate(62deg) saturate(1.05)" }
-const PLAYERS = [PLAYER.coral, PLAYER.blue, PLAYER.violet, GREEN]
+// Four names at most; the fourth (Avalon's fifth player) is green. In team
+// games, 0 to 2 are the other side, US are your teammates and APART is
+// someone on neither side.
+export const US = [5, 6, 7]
+export const APART = 8
+const PLAYERS = [PLAYER.coral, PLAYER.blue, PLAYER.violet, PLAYER.green, , PLAYER.green, PLAYER.pink, PLAYER.teal, PLAYER.teal]
 export const cast = (...names) => names.map((label, i) => ({ player: PLAYERS[i], label }))
 const colorOf = who => (who === "you" ? PLAYER.you : PLAYERS[who]).hand
-// For Boys vs Girls games: `ours` are Boys with you, the rest are Girls. Call
-// the sides Boys and Girls, as the games do, never "your side" and "their side".
+// For team games: squad({ us: ["Sam"], them: ["Alex", "Jo"], apart: "Mia" }).
+// `us` are with you, on your side of the screen, and `them` are across from
+// you. Everyone it names is in the tutorial, so the sides on screen 1 have to
+// match, and nobody disappears later except when a screen is private. Call the sides Boys and Girls, as the games do, never "your side" and "their side".
 export const OURS = TEAM.boys
 export const THEIRS = TEAM.girls
 const tagged = (label, bg) => <span style={{ background: bg, color: "#FFFFFF", padding: "1px 5px" }}>{label}</span>
-export const squad = (names, ours, [a, b] = [OURS, THEIRS]) => Object.assign(cast(...names).map((c, i) => ({ ...c, label: tagged(c.label, ours.includes(i) ? a : b) })), { you: tagged("You", a) })
-const SPOTS = [...CREW, { x: 150, y: 369 }]
+export const squad = ({ us, them, apart }, [a, b] = [OURS, THEIRS]) => {
+  const people = { you: tagged("You", a), sides: { you: a } }
+  them.forEach((n, i) => { people[i] = { player: PLAYERS[i], label: tagged(n, b) }; people.sides[i] = b })
+  us.forEach((n, i) => { people[US[i]] = { player: PLAYERS[US[i]], label: tagged(n, a) }; people.sides[US[i]] = a })
+  if (apart) people[APART] = { player: PLAYERS[APART], label: tagged(apart, "#1D1D1D") }
+  return people
+}
+// Each player's side color, for their speech bubbles. None without teams.
+const Sided = createContext(null)
+const SPOTS = [...CREW, { x: 150, y: 369 }, , ...MATES, APART_SPOT]
 const spotOf = who => (who === "you" ? ALONE : SPOTS[who])
 
 // ─── Hands ────────────────────────────────────────────────────────────────
@@ -80,12 +94,12 @@ export function film(theme, players, defs, extra = {}) {
         const inn = prev ? prog(t, 320, 280) : 1
         const names = [...new Set([...Object.keys(old), ...Object.keys(now)])]
         return (
-          <>
+          <Sided.Provider value={players.sides}>
             {names.map(n => {
               const p = !(n in now) ? out : n in old || t >= 700 ? 1 : inn
               return p > 0 && <div key={n} style={{ position: "absolute", inset: 0, opacity: p }}>{n in now ? now[n] : old[n]}</div>
             })}
-            {["you", ...players.map((_, i) => i)].map(who => {
+            {["you", ...Object.keys(players).filter(k => k !== "you" && k !== "sides").map(Number)].map(who => {
               const was = prev && who in prev.faces
               if (!(who in d.faces) && !was) return null
               const here = who in d.faces
@@ -94,7 +108,7 @@ export function film(theme, players, defs, extra = {}) {
               return <Face key={who} {...spotOf(who)} {...c} shown={p} face={here ? faceOf(d.faces[who], t) : faceOf(prev.faces[who], prev.ms)} />
             })}
             {h.map((g, i) => <Hand key={i} player={d.hands[i].who === "you" ? PLAYER.you : players[d.hands[i].who].player} {...g} />)}
-          </>
+          </Sided.Provider>
         )
       },
     })),
@@ -139,18 +153,24 @@ export const Checks = ({ t = 99999, y, h, right = L + W, votes = [] }) => votes.
 export const pops = (t, start, i = 0, every = 160) => prog(t, start + i * every, 320)
 export const bounce = (t, start) => prog(t, start, 350, easeBack)
 
-// Someone talking. You talk from under your face, the others from over
-// theirs. `y` moves a bubble clear of another one.
-export function Say({ who, says, t, start, end = Infinity, y, w = says.length * 7.4 + 28, x }) {
+// Someone talking. Those along the top talk from under their face, the others
+// from over theirs. `y` moves a bubble clear of another one; `lines` with a
+// `w` makes room for a long one. In team games a bubble is its side's color.
+export function Say({ who, says, t, start, end = Infinity, y, lines = 1, w = says.length * 7.4 + 28, x }) {
+  const side = useContext(Sided)?.[who]
   const s = spotOf(who)
-  const mine = who === "you"
-  const b = { says, w, tail: mine ? 326 : s.x, end: mine ? 72 : s.y - 28, y: y ?? (mine ? 82 : s.y - 76), x: x ?? (mine ? 344 - w : Math.max(6, s.x - 24)) }
-  return <Bubble b={b} t={t} start={start} gone={prog(t, end, 220)} />
+  const top = s.y < 200, right = s.x > 200
+  const more = (lines - 1) * 18
+  const b = {
+    says, w, h: lines > 1 ? 36 + more : undefined, tail: who === "you" ? 326 : s.x, end: top ? 72 : s.y - 28,
+    y: y ?? (top ? 82 : s.y - 76 - more), x: x ?? (right ? Math.min(344, s.x + 32) - w : Math.max(6, s.x - 24)),
+  }
+  return <Bubble b={b} t={t} {...(side && { bg: side, ink: "#FFFFFF" })} start={start} gone={prog(t, end, 220)} />
 }
 
 // A countdown bar, as under the status bar.
 export const Clock = ({ y = 18, left, bg, color, w = W }) => (
-  <Put y={y} w={w} style={{ height: 8, background: bg }}><div style={{ width: `${clamp01(left) * 100}%`, height: 8, background: color }} /></Put>
+  <Put y={y} w={w} style={{ height: 8, background: bg }}><Drain left={left} color={color} /></Put>
 )
 // Boys and Girls scores, as in the status bar.
 export const Teams = ({ y = 18, x = L, boys, girls, shown, names = ["Boys", "Girls"], colors = [TEAM.boys, TEAM.girls] }) => (
@@ -158,12 +178,14 @@ export const Teams = ({ y = 18, x = L, boys, girls, shown, names = ["Boys", "Gir
     {[[names[0], boys, colors[0]], [names[1], girls, colors[1]]].map(([n, v, c]) => <span key={n} style={{ background: c, color: "#FFFFFF", padding: "4px 9px", fontSize: 13, fontWeight: 900, lineHeight: 1.2 }}>{n}{v != null && ` ${v}`}</span>)}
   </Put>
 )
-// The two sides and who's on them. The people themselves are outside the screen.
-export const Sides = ({ t, theme, y = 60, names = ["Boys", "Girls"], colors = [OURS, THEIRS], members }) => names.map((n, s) => (
-  <Layer key={n}>
-    <Bar y={y} x={L + s * 128} w={122} h={36} bg={colors[s]} ink="#FFFFFF" center pop={pops(t, 300, s)}>{n}</Bar>
-    {members[s].map((m, i) => <Bar key={m} y={y + 40 + i * 40} x={L + s * 128} w={122} h={36} bg={theme.panel} ink={theme.onPanel} center pop={pops(t, 700 + s * 170, i, 340)}>{m}</Bar>)}
-  </Layer>
+// The two sides: a panel each, with its name as a heading over the people on
+// it, so the heading can't be mistaken for one more player. `members` has to be
+// exactly the people outside the screen.
+export const Sides = ({ t, y = 72, names = ["Boys", "Girls"], colors = [OURS, THEIRS], members }) => names.map((n, s) => (
+  <Put key={n} y={y} x={L + s * 128} w={122} shown={pops(t, 300, s)} style={{ height: 62 + Math.max(...members.map(m => m.length)) * 32, background: colors[s], color: "#FFFFFF", padding: "10px 13px" }}>
+    <div style={{ fontSize: 21, fontWeight: 900, lineHeight: 1.2, paddingBottom: 7, borderBottom: "2px solid rgba(255,255,255,0.55)", marginBottom: 8 }}>{n}</div>
+    {members[s].map((m, i) => <div key={m} style={{ fontSize: 16, fontWeight: 700, lineHeight: "32px", opacity: pops(t, 700 + s * 170, i, 340) }}>{m}</div>)}
+  </Put>
 ))
 
 // The final scores: [[name, points], ...], best first.

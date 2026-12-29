@@ -3,14 +3,14 @@
 // mean; 4 a shout that breaks the rules; 5 one that wins; 6 you call it and
 // everyone agrees; 7 a reverse card; 8 new letters; 9 the final score.
 import def from "./game.js"
-import { film, squad, tap, moves, everyone, pressOf, pops, Say, Title, Dim, Strong, Bar, Btn, Put, Layer, Teams, Final, OURS, THEIRS, FOOT_Y, L, W } from "../../app/components/tutorial/film.jsx"
+import { film, squad, US, tap, moves, everyone, pressOf, pops, Say, Title, Dim, Strong, Bar, Btn, Put, Layer, Teams, Final, OURS, THEIRS, FOOT_Y, L, W } from "../../app/components/tutorial/film.jsx"
 import { Pulse } from "../../app/components/tutorial/pieces.jsx"
 import { prog } from "../../app/components/tutorial/motion.js"
 
 const T = def.theme
 const [BOYS, GIRLS] = [OURS, THEIRS]
-const PEOPLE = squad(["Mia", "Dan", "Leo"], [1])   // you and Dan are Boys
-const [MIA, DAN, LEO] = [0, 1, 2]
+const PEOPLE = squad({ us: ["Dan"], them: ["Mia", "Leo"] })
+const [MIA, DAN, LEO] = [0, US[0], 1]
 const ALL = { you: "happy", [MIA]: "happy", [DAN]: "happy", [LEO]: "happy" }
 
 const CW = 84, CH = 92
@@ -80,7 +80,7 @@ export default film(T, PEOPLE, [
         <Bar y={112} h={44} bg={BOYS} ink="#FFFFFF" center>Dan</Bar><Bar y={162} h={44} bg={GIRLS} ink="#FFFFFF" center>Mia</Bar>
       </Layer>,
       agree: <Layer shown={prog(t, 2650, 250)}>
-        <Put y={88} style={{ border: `3px solid ${T.ink}`, padding: "12px 14px", fontSize: 16, fontWeight: 900 }}><div style={{ fontSize: 12.5 }}><Dim>Your call</Dim></div><span style={{ color: "#4E79A6" }}>Dan</span> won the round for Boys</Put>
+        <Put y={88} style={{ border: `3px solid ${T.ink}`, padding: "14px 14px", fontSize: 14.5, fontWeight: 900 }}><div style={{ fontSize: 12.5 }}><Dim>Your call</Dim></div><span style={{ color: "#4E79A6" }}>Dan</span> won the round for Boys</Put>
         <Btn theme={T} bg={T.wl} ink="#FFFFFF" label="No" x={L + 60} w={120} y={190} h={44} /><Btn theme={T} label="Agree" x={L + 188} w={124} y={190} h={44} pressed={Math.max(...h.slice(1).map(x => x.press))} />
       </Layer>,
     }),

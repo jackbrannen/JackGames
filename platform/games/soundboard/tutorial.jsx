@@ -3,14 +3,14 @@
 // noises; 5-6 Sam guesses and the Boys score; 7 the words left gain a point;
 // 8 the Girls miss some; 9 the target.
 import def from "./game.js"
-import { film, squad, moves, everyone, pressOf, pops, Say, Title, Small, Dim, Bar, Btn, Put, Layer, Final, OURS, THEIRS, FOOT, FOOT_Y, TYPE, L, W } from "../../app/components/tutorial/film.jsx"
-import { Caret } from "../../app/components/tutorial/pieces.jsx"
+import { film, squad, US, moves, everyone, pressOf, pops, Say, Title, Small, Dim, Bar, Btn, Put, Layer, Final, OURS, THEIRS, FOOT, FOOT_Y, TYPE, L, W } from "../../app/components/tutorial/film.jsx"
+import { Caret, Drain } from "../../app/components/tutorial/pieces.jsx"
 import { valueColor, valueInk } from "./screens/parts.jsx"
 import { typed, typedEnd, prog } from "../../app/components/tutorial/motion.js"
 
 const T = def.theme
-const PEOPLE = squad(["Sam", "Alex", "Jo"], [0])
-const [SAM, ALEX, JO] = [0, 1, 2]
+const PEOPLE = squad({ us: ["Sam"], them: ["Alex", "Jo"] })
+const [SAM, ALEX, JO] = [US[0], 0, 1]
 const ALL = { you: "happy", [SAM]: "happy", [ALEX]: "happy", [JO]: "happy" }
 
 const MINE = ["Popcorn", "Angry goose", "Old car", "Zipper", "Hiccups"]
@@ -37,8 +37,8 @@ const status = (boys = 0, girls = 0) => (
   </Put>
 )
 const turn = (who, what, color = OURS) => <Bar y={34} h={24} bg={color} ink="#FFFFFF" size={12} gap={5} pad={8} weight={600}><b style={{ fontWeight: 900 }}>{who}</b>·<span>{what}</span></Bar>
-// `secret`: a word they missed stays hidden, in a white outline.
-const Result = ({ y, sign, text, good, secret, pop }) => <Bar y={y} h={40} bg={secret ? "transparent" : good ? "#1F806C" : "#C44555"} ink="#FFFFFF" pop={pop} style={secret ? { boxShadow: "inset 0 0 0 2px #FFFFFF" } : undefined}><span style={{ width: 24, fontWeight: 900 }}>{sign}</span><span style={{ flex: 1 }}>{text}</span>{good ? "✓" : "✗"}</Bar>
+// `secret`: a word they missed stays hidden, in a dashed white outline.
+const Result = ({ y, sign, text, good, secret, pop }) => <Bar y={y} h={40} bg={secret ? "transparent" : good ? "#1F806C" : "#C44555"} ink="#FFFFFF" pop={pop} style={secret ? { border: "2px dashed #FFFFFF", padding: "0 11px" } : undefined}><span style={{ width: 24, fontWeight: 900 }}>{sign}</span><span style={{ flex: 1 }}>{text}</span>{good ? "✓" : "✗"}</Bar>
 const Heading = ({ y, t, at, children }) => <Small y={y} size={12.5} shown={prog(t, at, 200)}><Dim>{children}</Dim></Small>
 
 const PICK = [0, 4]
@@ -66,14 +66,14 @@ export default film(T, PEOPLE, [
   },
   {
     text: "Then you get a few seconds to make the sounds. No talking or miming!", ms: 6000,
-    faces: { you: t => (t > 2200 ? "laugh" : "happy"), [SAM]: "think" },
+    faces: { ...ALL, you: t => (t > 2200 ? "laugh" : "happy"), [SAM]: "think" },
     draw: t => {
       const n = Math.max(1, 3 - Math.floor(Math.max(0, t - 500) / 500))
       return {
         make: <Put y={128} style={{ height: 150, background: t > 2000 ? "#FFFFFF" : T.dark, color: t > 2000 ? T.bg : "#FFFFFF", textAlign: "center", paddingTop: 16 }}>
           <div style={{ fontSize: 14, fontWeight: 800 }}>{t > 2000 ? "Make sounds!" : "Get ready to make sounds"}</div>
           {t > 2000 ? <div style={{ fontSize: 30, fontWeight: 900, lineHeight: 1.2, marginTop: 10, letterSpacing: "-1px" }}>Popcorn<br />Angry goose</div> : <div style={{ fontSize: 64, fontWeight: 900, lineHeight: 1.3 }}>{n}</div>}
-          {t > 2000 && <div style={{ position: "absolute", left: 0, top: 0, height: 7, width: `${100 - 100 * prog(t, 2000, 3800, x => x)}%`, background: T.accent }} />}
+          {t > 2000 && <Drain left={1 - prog(t, 2000, 3800, x => x)} color={T.accent} h={7} />}
         </Put>,
         pop: <Say who="you" says="Pop! P-pop! Pop!" t={t} start={2300} end={3800} />,
         honk: <Say who="you" says="HOOONK! HONK!" t={t} start={4000} />,
@@ -82,12 +82,12 @@ export default film(T, PEOPLE, [
   },
   {
     text: "The Boys pick the words they think you meant.",
-    faces: { you: "shush", [SAM]: "happy" }, hands: [moves(SAM, [{ tap: mid(0), at: 1200 }, { tap: mid(4), at: 2300 }, { tap: { x: 200, y: 317 }, at: 3300 }])],
+    faces: { ...ALL, you: "shush" }, hands: [moves(SAM, [{ tap: mid(0), at: 1200 }, { tap: mid(4), at: 2300 }, { tap: { x: 200, y: 317 }, at: 3300 }])],
     draw: (t, h) => ({ status: status(), turn: turn("Boys' turn", "Sam is guessing"), grid: <Grid on={PICK.filter((_, k) => t >= [1200, 2300][k])} />, go: <Btn theme={T} label="Submit guess" on={t >= 1200} pressed={t > 3000 ? pressOf(h) : 0} /> }),
   },
   {
     text: "Every word they find scores its points for the Boys.", ms: 2800,
-    faces: { you: "laugh", [SAM]: "laugh" },
+    faces: { ...ALL, you: "laugh", [SAM]: "laugh" },
     draw: t => ({ status: status(t > 1600 ? 2 : t > 900 ? 1 : 0), turn: turn("Boys' results", "Your sounds"), res: <>
       <Title y={66} shown={prog(t, 500, 250)}>+{t > 1600 ? 2 : t > 900 ? 1 : 0} points</Title>
       <Heading y={96} t={t} at={700}>Correct</Heading><Result y={116} sign="+1" text="Popcorn" good pop={pops(t, 800)} /><Result y={159} sign="+1" text="Angry goose" good pop={pops(t, 1500)} />
@@ -102,7 +102,7 @@ export default film(T, PEOPLE, [
   },
   {
     text: "Careful: a wrong word or a missed one loses its points.", ms: 3600,
-    faces: { [ALEX]: t => (t > 1600 ? "think" : "happy"), [JO]: t => (t > 1600 ? "think" : "happy") },
+    faces: { ...ALL, [ALEX]: t => (t > 1600 ? "think" : "happy"), [JO]: t => (t > 1600 ? "think" : "happy") },
     draw: t => ({ status: status(2, t > 2500 ? -2 : t > 1700 ? 0 : t > 900 ? 2 : 0), turn: turn("Girls' results", "Alex's sounds", THEIRS), res2: <>
       <Title y={64} shown={prog(t, 500, 250)}>{t > 2500 ? "-2" : t > 1700 ? "+0" : t > 900 ? "+2" : "+0"} points</Title>
       <Heading y={92} t={t} at={700}>Correct</Heading><Result y={111} sign="+2" text="Thunder" good pop={pops(t, 800)} />

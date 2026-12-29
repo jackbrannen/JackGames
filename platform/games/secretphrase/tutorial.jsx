@@ -3,28 +3,24 @@
 // Alex asks; 4-5 you see the phrase and slip it in; 6 Sam does too; 7-8 the
 // guess and the reveal; 9 the vote; 10 how it ends.
 import def from "./game.js"
-import { film, squad, tap, everyone, pressOf, pops, Say, Small, Dim, Strong, Bar, Btn, Put, Layer, Clock, Sides, Teams, Final, Title, Checks, OURS, THEIRS, FOOT, FOOT_Y, L, W } from "../../app/components/tutorial/film.jsx"
+import { film, squad, US, tap, everyone, pressOf, pops, Say, Small, Dim, Strong, Bar, Btn, Put, Layer, Clock, Sides, Teams, Final, Title, Checks, OURS, THEIRS, FOOT, FOOT_Y, L, W } from "../../app/components/tutorial/film.jsx"
 import { prog, easeBack } from "../../app/components/tutorial/motion.js"
 
 const T = def.theme
-const PEOPLE = squad(["Sam", "Alex", "Jo"], [0])
-const [SAM, ALEX, JO] = [0, 1, 2]
+const PEOPLE = squad({ us: ["Sam"], them: ["Alex", "Jo"] })
+const [SAM, ALEX, JO] = [US[0], 0, 1]
 const ALL = { you: "happy", [SAM]: "happy", [ALEX]: "happy", [JO]: "happy" }
 const PHRASE = "a bag of wet sand"
 
 const Phrase = ({ shown = 1, label = "The secret phrase", open }) => (
-  <Put y={open ? 60 : 124} shown={shown} style={{ height: 62, padding: "10px 14px", background: open ? "transparent" : T.accent, color: open ? T.ink : T.onAccent, border: open ? "3px solid #FFFFFF" : "none" }}>
+  <Put y={open ? 60 : 180} shown={shown} style={{ height: 62, padding: "10px 14px", background: open ? "transparent" : T.accent, color: open ? T.ink : T.onAccent, border: open ? "3px solid #FFFFFF" : "none" }}>
     <div style={{ fontSize: 12 }}><Dim>{label}</Dim></div><div style={{ fontSize: 19, fontWeight: 900 }}>{PHRASE}</div>
   </Put>
 )
 // Who does what this turn. `up` is whose go it is.
 const Jobs = ({ t = 9999, up }) => {
-  const cell = (label, who, x, w, y, on, i) => (
-    <Put key={label} x={x} y={y} w={w} shown={pops(t, 500, i, 500)} style={{ height: 48, padding: "7px 12px", background: on ? T.accent : T.dark, color: on ? T.onAccent : "#FFFFFF" }}>
-      <div style={{ fontSize: 11.5 }}><Dim>{label}</Dim></div><div style={{ fontSize: 16, fontWeight: 900 }}>{who}</div>
-    </Put>
-  )
-  return <>{cell("Official guesser", "Alex", L, W, 196, up === 0, 0)}{cell("First answerer", "You", L, 122, 248, up === 1, 1)}{cell("Second answerer", "Sam", L + 128, 122, 248, up === 2, 2)}</>
+  const rows = [["Official guesser", "Alex"], ["First answerer", "You"], ["Second answerer", "Sam"]]
+  return rows.map(([label, who], i) => <Bar key={label} y={124 + i * 52} h={46} bg={up === i ? T.accent : T.dark} ink={up === i ? T.onAccent : "#FFFFFF"} pop={pops(t, 500, i, 500)}><Dim>{label}</Dim><Strong>{who}</Strong></Bar>)
 }
 const clock = left => <Clock left={left} bg={T.dark} color={T.accent} />
 
@@ -33,18 +29,18 @@ const VOTERS = everyone(["you", SAM, ALEX, JO], { x: 130, y: 162 }, 1100)
 export default film(T, PEOPLE, [
   {
     text: "It's boys against girls. One side has a secret phrase to hide.", ms: 2000, faces: ALL,
-    draw: t => ({ sides: <Sides t={t} theme={T} members={[["You", "Sam"], ["Alex", "Jo"]]} /> }),
+    draw: t => ({ sides: <Sides t={t} members={[["You", "Sam"], ["Alex", "Jo"]]} /> }),
   },
   {
     text: "Each turn, two people on that side answer, and one rival guesses.", ms: 2600, faces: ALL,
     draw: t => ({ jobs: <Jobs t={t} /> }),
   },
   {
-    text: "First, the guesser asks you any question, out loud.", ms: 2800, faces: { you: "happy", [ALEX]: "think" },
-    draw: t => ({ jobs: <Layer shown={1 - prog(t, 100, 250)}><Jobs /></Layer>, ask: <Say who={ALEX} says="How was your weekend?" t={t} start={600} /> }),
+    text: "First, the guesser asks you any question, out loud.", ms: 2800, faces: { ...ALL, [ALEX]: "think" },
+    draw: t => ({ jobs: <Jobs />, ask: <Say who={ALEX} says="How was your weekend?" t={t} start={600} /> }),
   },
   {
-    text: "Tap to see the Boys' secret phrase.", faces: { you: "happy" }, hands: [tap("you", FOOT, 1100)],
+    text: "Tap to see the Boys' secret phrase.", faces: ALL, hands: [tap("you", FOOT, 1100)],
     draw: (t, h) => ({
       clock: t > 1300 && clock(1),
       phrase: <Phrase shown={prog(t, 1300, 250)} />,
@@ -52,16 +48,16 @@ export default film(T, PEOPLE, [
     }),
   },
   {
-    text: "Sneak it into your answer before time runs out.", ms: 3600, faces: { you: "happy", [ALEX]: t => (t > 1600 ? "think" : "happy"), [JO]: "think" },
-    draw: t => ({ clock: clock(1 - 0.6 * (t / 3600)), phrase: <Phrase />, say: <Say who="you" says="I slept like a bag of wet sand!" t={t} start={600} y={80} /> }),
+    text: "Sneak it into your answer before time runs out.", ms: 6600, faces: { ...ALL, [ALEX]: t => (t > 2600 ? "think" : "happy"), [JO]: "think" },
+    draw: t => ({ clock: clock(1 - 0.6 * (t / 6600)), phrase: <Phrase />, say: <Say who="you" says="Exhausting! I ran a marathon, ate a whole pizza, then slept like a bag of wet sand till Monday." t={t} start={600} lines={3} w={256} /> }),
   },
   {
-    text: "Then your teammate answers the same question, and does it too.", ms: 5400, faces: { you: "happy", [SAM]: "happy", [ALEX]: t => (t > 3300 ? "think" : "happy"), [JO]: "think" },
-    draw: t => ({ clock2: clock(1 - 0.6 * prog(t, 2300, 3100, x => x)), phrase: <Phrase />, ask2: <Say who={ALEX} says="Sam, how was yours?" t={t} start={600} end={2100} />, sam: <Say who={SAM} says="Hauled a bag of wet sand uphill!" t={t} start={2500} /> }),
+    text: "Then your teammate answers, and tries to say the same thing you did.", ms: 7000, faces: { you: "happy", [SAM]: "happy", [ALEX]: t => (t > 4000 ? "think" : "happy"), [JO]: "think" },
+    draw: t => ({ clock2: clock(1 - 0.6 * prog(t, 2500, 4500, x => x)), phrase: <Phrase />, ask2: <Say who={ALEX} says="Sam, how was yours?" t={t} start={600} end={2300} />, sam: <Say who={SAM} says="Exhausting! I ran a marathon, ate a whole pizza, then slept like a bag of wet sand till Monday." t={t} start={2700} lines={3} w={256} /> }),
   },
   {
-    text: "The Girls talk it over, then the guesser makes one guess.", ms: 4800, faces: { you: "shush", [SAM]: "shush", [ALEX]: t => (t > 2600 ? "happy" : "think"), [JO]: "happy" },
-    draw: t => ({ phrase: <Phrase />, jo: <Say who={JO} says="You both said sand!" t={t} start={500} end={2300} />, alex: <Say who={ALEX} says="It's “a bag of wet sand”!" t={t} start={2700} /> }),
+    text: "The Girls talk it over, then the guesser makes one guess.", ms: 8000, faces: { you: "shush", [SAM]: "shush", [ALEX]: t => (t > 5400 ? "happy" : "think"), [JO]: t => (t > 5400 ? "happy" : "think") },
+    draw: t => ({ phrase: <Phrase />, jo: <Say who={JO} says="The marathon? The pizza?" t={t} start={600} end={2700} />, alex: <><Say who={ALEX} says="No, the sand sounded odd!" t={t} start={3100} end={4900} /><Say who={ALEX} says="I guess “a bag of wet sand”!" t={t} start={5400} /></> }),
   },
   {
     text: "Only then does the guesser tap to reveal the phrase.", faces: ALL, hands: [tap(ALEX, FOOT, 1100)], ms: 2600,

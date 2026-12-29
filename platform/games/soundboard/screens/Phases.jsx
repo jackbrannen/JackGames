@@ -132,11 +132,11 @@ export function Guessing() {
 }
 
 // A missed word comes without its text, since it's still on the board: "???"
-// in a white outline.
+// in a dashed white outline.
 function Row({ w, sign, good }) {
   const secret = w.text === undefined
   return (
-    <div data-testid="result-row" style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 12px", ...(secret ? { boxShadow: "inset 0 0 0 2px #FFFFFF" } : { background: good ? "#1F806C" : "#C44555" }), color: "#FFFFFF" }}>
+    <div data-testid="result-row" style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 12px", ...(secret ? { border: "2px dashed #FFFFFF", padding: "8px 10px" } : { background: good ? "#1F806C" : "#C44555" }), color: "#FFFFFF" }}>
       <div style={{ minWidth: 34, fontWeight: FONT_WEIGHT.black, fontSize: FONT_SIZE.body }}>{sign}{w.value}</div>
       <div style={{ flex: 1, minWidth: 0, fontWeight: FONT_WEIGHT.bold, fontSize: FONT_SIZE.body, overflowWrap: "anywhere" }}>{secret ? "???" : w.text}</div>
       <div aria-hidden="true" style={{ fontSize: FONT_SIZE.bodyLg }}>{good ? "✓" : "✗"}</div>

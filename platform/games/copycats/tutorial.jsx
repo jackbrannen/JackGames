@@ -326,7 +326,7 @@ const Card = ({ t, i, start, c }) => {
               <span style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 15.5, fontWeight: 800, lineHeight: 1.3 }}>
                 {c.text}{c.twin && <span style={{ background: YELLOW, color: BLACK, fontSize: 12, fontWeight: 900, padding: "0 5px" }}>matched +1</span>}
               </span>
-              <span style={{ display: "block", fontSize: 11, lineHeight: 1.35 }}>
+              <span style={{ display: "block", fontSize: 10.5, lineHeight: 1.35 }}>
                 {c.real ? <Dim>The truth</Dim> : <><Dim>by </Dim><Strong>{c.by}</Strong></>}
                 {c.chose && <><Dim> · chosen by </Dim><Strong>{c.chose}</Strong></>}
               </span>

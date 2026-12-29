@@ -57,6 +57,7 @@ const problems = () => {
       if (box && box !== stage) {
         const b = box.getBoundingClientRect()
         if (Math.max(b.left - r.left, r.right - b.right) / scale > 0) out.push(`"${what}" spills out of its box`)
+        if (Math.max(b.top - r.top, r.bottom - b.bottom) / scale > 2) out.push(`"${what}" spills out of the top or bottom of its box`)
       }
     }
   }
@@ -69,6 +70,8 @@ async function check(browser, engine, game) {
   await page.goto(BASE)
   await page.getByRole("button", { name: `How to play ${game}`, exact: true }).click()
   await page.getByTestId("tutorial-stage").waitFor()
+  // Text comes out a little wider in some browsers than here, so leave room.
+  await page.addStyleTag({ content: "[data-testid=tutorial-stage] { letter-spacing: 0.02em }" })
   const total = Number((await page.getByTestId("tutorial-count").innerText()).split(" of ")[1])
   for (let step = 0; step < total; step++) {
     const found = new Map()

@@ -12,18 +12,24 @@ export const PLAYER = {
   coral: { hand: "#FF8A7A", tint: "hue-rotate(-42deg) saturate(1.15)" },
   blue: { hand: "#4FCBFF", tint: "hue-rotate(165deg) saturate(1.3) brightness(1.05)" },
   violet: { hand: "#D3A4FF", tint: "hue-rotate(215deg) saturate(1.1) brightness(1.1)" },
+  green: { hand: "#8EDB8A", tint: "hue-rotate(62deg) saturate(1.05)" },
+  pink: { hand: "#FF9AD5", tint: "hue-rotate(-85deg) saturate(1.05) brightness(1.1)" },
+  teal: { hand: "#5FE0C8", tint: "hue-rotate(120deg) saturate(1.05)" },
 }
 
 // Where what you'd see on a phone sits: its left edge, width and middle.
 export const AREA = { x: 45, w: 250, cx: 170 }
 // The bordered phone screen around it.
 export const SCREEN = { x: 36, y: 6, w: 268, h: 336 }
-// Outside it: you are always top right; everyone else is always clustered
-// bottom left.
+// Outside it: you are always top right; everyone else is clustered bottom
+// left. In team games your teammates are bottom right instead, on your side,
+// and someone on neither side is top left, across from you.
 export const ALONE = { x: 329, y: 34 }
 export const CREW = [{ x: 28, y: 374 }, { x: 69, y: 368 }, { x: 109, y: 377 }]
+export const MATES = [{ x: 312, y: 374 }, { x: 271, y: 368 }, { x: 231, y: 377 }]
+export const APART_SPOT = { x: 11, y: 34 }
 // Where a player's hand waits, beside their face.
-export const restOf = p => (p.y > 200 ? { x: p.x + 14, y: p.y - 8 } : { x: p.x - 18, y: p.y + 52 })
+export const restOf = p => (p.y > 200 ? { x: p.x + (p.x > 200 ? -20 : 14), y: p.y - 8 } : { x: p.x + (p.x > 200 ? -18 : 6), y: p.y + 52 })
 
 // For anything that slides on or off the phone: cut off at the screen's edge.
 export const Clip = ({ children }) => (
@@ -51,22 +57,29 @@ export function Face({ x, y, player, face = "happy", label, size = 42, shown = 1
 // Someone talking out loud: `b` is { says, x, y, w, tail, end }, the bubble's
 // top left corner and width, and where its tail's tip points. It pops in at
 // `start`; `gone` (0 to 1) fades it out. `bobAt` bobs the speaker meanwhile.
-const BUBBLE_H = 36
-export function Bubble({ b, t, start, gone = 0, ink = "#1D1D1D" }) {
+export function Bubble({ b, t, start, gone = 0, bg = "#FFFFFF", ink = "#1D1D1D" }) {
+  const tall = b.h ?? 36   // more than one line needs a taller one
   const p = prog(t, start, 320, easeBack)
   const shown = Math.min(prog(t, start, 160), 1 - gone)
   if (shown <= 0) return null
-  const base = b.end < b.y ? b.y + 2 : b.y + BUBBLE_H - 2
+  const base = b.end < b.y ? b.y + 2 : b.y + tall - 2
   return (
     <div data-person style={{ position: "absolute", inset: 0, opacity: shown, zIndex: 15, transformOrigin: `${b.tail}px ${b.end}px`, transform: `scale(${0.8 + 0.2 * p})` }}>
       <svg width="340" height="400" style={{ position: "absolute", left: 0, top: 0, overflow: "visible" }}>
-        <path d={`M${b.tail - 6} ${base}L${b.tail} ${b.end}L${b.tail + 6} ${base}Z`} fill="#FFFFFF" />
+        <path d={`M${b.tail - 6} ${base}L${b.tail} ${b.end}L${b.tail + 6} ${base}Z`} fill={bg} />
       </svg>
-      <div style={{ position: "absolute", left: b.x, top: b.y, width: b.w, height: BUBBLE_H, borderRadius: 14, background: "#FFFFFF", color: ink, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13.5, fontWeight: 800, whiteSpace: "nowrap" }}>{b.says}</div>
+      <div style={{ position: "absolute", left: b.x, top: b.y, width: b.w, height: tall, padding: b.h ? "0 12px" : 0, boxSizing: "border-box", textAlign: "center", lineHeight: 1.33, borderRadius: 14, background: bg, color: ink, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13.5, fontWeight: 800, whiteSpace: b.h ? "normal" : "nowrap" }}>{b.says}</div>
     </div>
   )
 }
 export const bobAt = (t, start, dur = 900) => (t > start && t < start + dur ? -5 * Math.abs(Math.sin((t - start) / 130)) : 0)
+
+// A timer bar's fill, `left` from 1 to 0. It's squeezed on a layer of its
+// own, never redrawn: changing its width left thin lines behind where its edge
+// had been.
+export const Drain = ({ left, color, h = 8 }) => (
+  <div style={{ position: "absolute", left: 0, top: 0, width: "100%", height: h, background: color, willChange: "transform", transformOrigin: "0 0", transform: `scaleX(${clamp01(left)})` }} />
+)
 
 // A pointing hand, its fingertip at (x, y): one outline, all in the
 // player's color. A press squeezes it a little and shows a ring where it

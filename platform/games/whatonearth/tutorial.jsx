@@ -32,8 +32,8 @@ const Decode = ({ t = 99999, start = 0, step = 200 }) => PHRASE.map((w, i) => (
     <Bar x={TX(i)} y={202} w={TW} h={30} pad={0} center gap={0} size={13} weight={600} bg={T.panel} ink="#FFFFFF"><Strong color={T.accent}>{w[0]}</Strong>{w.slice(1)}</Bar>
   </Layer>
 ))
-const ROWS = [["1st try", "1 blank", 3], ["2nd try", "2 blanks", 2], ["3rd try", "4 blanks", 1]]
-const clock = left => <Clock y={118} w={W} left={left} bg={T.panel} color={T.accent} />
+const TRIES = [[CARD, "1st try", "3 points"], ["B_RT_EL", "2nd try", "2 points"], ["_K_O_D_", "3rd try", "1 point"]]
+const clock = left => <Clock y={123} w={W} left={left} bg={T.panel} color={T.accent} />
 
 export default film(T, PEOPLE, [
   {
@@ -51,18 +51,18 @@ export default film(T, PEOPLE, [
   {
     text: "Say a phrase as a clue. Each word begins with the next letter, in order.", ms: 5000, faces: { you: "happy", [MIA]: "happy", [DAN]: "think", [LEO]: "think" },
     draw: t => ({
-      word: <Secret />, card: <><Card />{PHRASE.map((w, i) => <Glow key={w} i={i} t={t} start={1300 + i * 480} />)}</>,
+      clock: clock(1 - 0.2 * (t / 5000)), word: <Secret />, card: <><Card />{PHRASE.map((w, i) => <Glow key={w} i={i} t={t} start={1300 + i * 480} />)}</>,
       say: <Say who="you" says={SAYS} t={t} start={900} y={84} />,
       decode: <Decode t={t} start={1300} step={480} />,
     }),
   },
   {
     text: "A blank can be any letter, so that word can be anything.", ms: 3000, faces: { you: "happy", [MIA]: "happy", [DAN]: "think", [LEO]: "think" },
-    draw: t => ({ word: <Secret />, card: <><Card /><Glow i={2} t={t} start={900} dur={1800} /></>, say: <Say who="you" says={SAYS} t={99999} start={0} y={84} />, decode: <Decode /> }),
+    draw: t => ({ clock: clock(0.8 - 0.1 * (t / 3000)), word: <Secret />, card: <><Card /><Glow i={2} t={t} start={900} dur={1800} /></>, say: <Say who="you" says={SAYS} t={99999} start={0} y={84} />, decode: <Decode /> }),
   },
   {
     text: "The Aliens guess the secret word out loud until time runs out.", ms: 4300, faces: { you: "happy", [MIA]: "happy", [DAN]: t => (t > 2600 ? "laugh" : "think"), [LEO]: "think" },
-    draw: t => ({ word: <Secret />, clock: clock(1 - 0.6 * (t / 4300)), card: <Card />, decode: <Decode />, leo: <Say who={LEO} says="Sailor?" t={t} start={900} end={2300} />, dan: <Say who={DAN} says="Pirate!" t={t} start={2600} /> }),
+    draw: t => ({ word: <Secret />, clock: clock(0.7 - 0.3 * (t / 4300)), card: <Card />, decode: <Decode />, leo: <Say who={LEO} says="Sailor?" t={t} start={900} end={2300} />, dan: <Say who={DAN} says="Pirate!" t={t} start={2600} /> }),
   },
   {
     text: "When someone gets it, tap who it was.", faces: { you: "happy", [MIA]: "happy", [DAN]: "laugh", [LEO]: "happy" }, ms: 3200,
@@ -79,8 +79,21 @@ export default film(T, PEOPLE, [
     draw: t => ({ pts: ["You", "Mia", "Dan"].map((n, i) => <Layer key={n}><Bar y={100 + i * 50} w={56} h={44} pad={0} center size={18} weight={900} bg={T.accent} ink="#000000" pop={bounce(t, 700 + i * 300)}>+3</Bar><Bar y={100 + i * 50} x={L + 56} w={W - 56} h={44} bg={T.panel} ink="#FFFFFF" pop={bounce(t, 700 + i * 300)}>{n}</Bar></Layer>) }),
   },
   {
-    text: "Nobody got it? Same word, new card: more blanks, but fewer points.", ms: 3300, faces: { you: "think", [MIA]: "think", [DAN]: "think", [LEO]: "think" },
-    draw: t => ({ tries: ROWS.map(([a, b, n], i) => <Bar key={a} y={100 + i * 50} h={44} bg={T.panel} ink="#FFFFFF" pop={pops(t, 500, i, 600)}><Strong>{a}</Strong><Dim>{b}</Dim><Strong color={T.accent}>{n} {n > 1 ? "points" : "point"}</Strong></Bar>) }),
+    text: "Nobody got it? Same word, but a new card: more blanks, fewer points.", ms: 7600, faces: { you: "think", [MIA]: "think", [DAN]: "think", [LEO]: "think" },
+    draw: t => {
+      // Time runs out on one card, then the next one comes in with more blanks.
+      const n = t > 4900 ? 2 : t > 2300 ? 1 : 0, from = [0, 2300, 4900][n]
+      const [letters, name, pts] = TRIES[n]
+      return {
+        word: <Secret />, clock3: clock(n ? 1 - 0.35 * prog(t, from + 900, 2600, x => x) : 0.35 - 0.35 * prog(t, 300, 900, x => x)),
+        card3: <Layer shown={n ? 1 : 1 - prog(t, 2050, 200)}>
+          <Card letters={letters} p={i => (n ? pops(t, from, i, 70) : 1)} />
+          {[...letters].map((l, i) => l === "_" && n > 0 && <Glow key={i} i={i} t={t} start={from + 900} dur={1300} />)}
+          <Bar y={204} h={42} bg={T.panel} ink="#FFFFFF" pop={n ? pops(t, from + 300) : pops(t, 0)}><Dim>{name}</Dim><Strong color={T.accent}>{pts}</Strong></Bar>
+        </Layer>,
+        up: <Bar y={256} h={38} center bg={T.accent} ink="#000000" pop={bounce(t, 1200)} shown={1 - prog(t, 2050, 200)}>Time's up!</Bar>,
+      }
+    },
   },
   {
     text: "Everyone gets to be an Earthling twice. The highest score wins!", ms: 2200, faces: { you: "laugh", [MIA]: "laugh", [DAN]: "laugh", [LEO]: "laugh" },

@@ -1,6 +1,6 @@
 // Telestrations' How to Play: 7 tap-through screens. 1 everyone writes a
-// sentence; 2 they all pass on; 3 you draw the one you got; 4 you caption the
-// drawing you got next; 5 round it goes; 6-7 your own sentence comes back,
+// sentence; 2 they all pass on; 3 you draw the one you got, alone; 4 you
+// caption the drawing you got next, alone too; 5 round it goes; 6-7 your own sentence comes back,
 // step by step.
 import def from "./game.js"
 import { film, cast, tap, everyone, pressOf, pops, Title, Small, Dim, Strong, Bar, Btn, Input, Fields, fieldsEnd, Put, Layer, Sketch, drawing, circle, curve, PLAYER, FOOT, FOOT_Y, TYPE, L, W } from "../../app/components/tutorial/film.jsx"
@@ -15,7 +15,7 @@ const MINE = "A dog stealing a sandwich"
 // Your drawing of Leo's sentence, on a 250 × 170 canvas: a snowman on a bike.
 const BIKE = [circle(82, 128, 26), circle(172, 128, 26), [[82, 128], [112, 92], [160, 92], [172, 128]], [[112, 92], [126, 128], [160, 92]], [[160, 92], [156, 76], [172, 74]], circle(118, 66, 22), circle(124, 28, 15), [[136, 60], [160, 76]], [[126, 27], [146, 31], [126, 33]]]
 const BIKE_INK = BIKE.map((_, i) => (i === 8 ? "#FB8C00" : "#1A1A1A"))
-// Dan's: a spider on a birthday cake.
+// Leo's drawing of Dan's sentence: a spider on a birthday cake.
 const SPIDER = [[[70, 96], [180, 96], [180, 150], [70, 150], [70, 96]], [[70, 114], [88, 124], [106, 114], [125, 124], [144, 114], [162, 124], [180, 114]], circle(125, 66, 21), circle(118, 62, 2.5, 8), circle(132, 62, 2.5, 8), [[106, 58], [84, 44], [76, 62]], [[105, 66], [82, 60], [70, 82]], [[108, 76], [92, 78], [88, 94]], [[144, 58], [166, 44], [174, 62]], [[145, 66], [168, 60], [180, 82]], [[142, 76], [158, 78], [162, 94]]]
 const SPIDER_INK = SPIDER.map((_, i) => (i < 2 ? "#D81B60" : "#1A1A1A"))
 // Mia's dog and Leo's horse on a sofa, 250 × 80.
@@ -61,14 +61,14 @@ export default film(T, PEOPLE, [
   },
   { text: "Then every sentence gets passed to the next person.", ms: 2500, faces: ALL, draw: t => ({ pages: <Pages t={t} hops={[1]} start={1200} inn={400} /> }) },
   {
-    text: "Now everyone draws the sentence they got. It's all you see!", faces: { you: "think", [MIA]: "think", [DAN]: "think", [LEO]: "think" }, hands: [S3, ...everyone([MIA, DAN, LEO], { x: 170, y: FOOT_Y }, S3.p.taps[0] - 300)],
+    text: "By yourself, draw the one you got. Everyone else draws theirs.", faces: { you: "think" }, hands: [S3],
     draw: (t, h) => ({
       draw: <><Small y={14} size={12.5}><Dim>Draw this</Dim></Small><Page_ y={33} h={40}>A snowman riding a bike</Page_><Sketch {...CANVAS} w={W} h={170} strokes={BIKE} inks={BIKE_INK} t={t} hand={S3} /></>,
       go: <Btn theme={T} label="Done drawing" on={t > 1000} pressed={t > S3.p.taps[0] - 450 ? pressOf(h) : 0} />,
     }),
   },
   {
-    text: "Pass again! Now you get a drawing, so write what you think it is.", faces: { you: "think", [MIA]: "think", [DAN]: "think", [LEO]: "think" }, hands: everyone(["you", MIA, DAN, LEO], { x: 170, y: FOOT_Y }, E4),
+    text: "Pass again! Now you get Leo's drawing. Write what you think it is.", faces: { you: "think" }, hands: [tap("you", FOOT, E4)],
     draw: (t, h) => ({
       what: <><Title>What is this?</Title><Sketch x={L} y={50} w={W} h={170} strokes={SPIDER} inks={SPIDER_INK} /><Input theme={T} y={232} h={44} t={t} size={15} text={typed(GUESS, t, 1000, TYPE)} live={t > 1000 && t < E4} /></>,
       go: <Btn theme={T} label="Lock it in" on={t > 1200} pressed={pressOf(h)} />,

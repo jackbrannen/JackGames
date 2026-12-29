@@ -19,13 +19,13 @@ All 25 games have a tutorial, and all 25 are live at https://games.jackbrannen.c
 
 **Changed 2026-12-28 from Jack's review, on `faker-and-tutorials`, not deployed:** every tutorial is a pop-up with a bordered phone screen, and people and text sit outside it (rule 3). The Game of What and Mind Reader were rebuilt, Word Birds says purple instead of red, and glitches were fixed in many others.
 
-**Not approved by Jack yet:** the other 17, except Same Page ("fine", 2026-12-28). He has given notes on The Game of What, Word Birds, Mind Reader, Telestrations and Sound Board, and hasn't approved the fixes. Each replaces its written rules on the hub, in the lobby and in the game's menu.
+**Not approved by Jack yet:** the other 17, except Same Page ("fine", 2026-12-28). He has given notes on The Game of What, Word Birds, Mind Reader, Telestrations, Sound Board, Hearing Voices, Secret Phrase, Reverse Charades, Fishbowl, What On Earth, Things in Rings, Codenames, Decrypto, Avalon and Banana Wars, and hasn't approved the fixes. No notes on Drawful yet. Each replaces its written rules on the hub, in the lobby and in the game's menu.
 
 | Game | Screens | File |
 |---|---|---|
 | The Game of What | 9 | `platform/games/gameofwhat/tutorial.jsx` |
 | Word Birds | 9 | `platform/games/wordbirds/tutorial.jsx` |
-| Things in Rings | 12 | `platform/games/thingsinrings/tutorial.jsx` |
+| Things in Rings | 14 | `platform/games/thingsinrings/tutorial.jsx` |
 | Sound Board | 9 | `platform/games/soundboard/tutorial.jsx` |
 | Drawful | 10 | `platform/games/drawful/tutorial.jsx` |
 | What On Earth | 10 | `platform/games/whatonearth/tutorial.jsx` |
@@ -33,12 +33,12 @@ All 25 games have a tutorial, and all 25 are live at https://games.jackbrannen.c
 | Telestrations | 7 | `platform/games/telestrations/tutorial.jsx` |
 | Hearing Voices | 8 | `platform/games/hearingvoices/tutorial.jsx` |
 | Same Page | 10 | `platform/games/samepage/tutorial.jsx` |
-| Banana Wars | 19 | `platform/games/bananawars/tutorial.jsx` |
+| Banana Wars | 20 | `platform/games/bananawars/tutorial.jsx` |
 | Mind Reader | 8 | `platform/games/mindreader/tutorial.jsx` |
-| Reverse Charades | 9 | `platform/games/reversecharades/tutorial.jsx` |
+| Reverse Charades | 8 | `platform/games/reversecharades/tutorial.jsx` |
 | Codenames | 10 | `platform/games/codenames/tutorial.jsx` |
 | Avalon | 11 | `platform/games/avalon/tutorial.jsx` |
-| Decrypto | 11 | `platform/games/decrypto/tutorial.jsx` |
+| Decrypto | 12 | `platform/games/decrypto/tutorial.jsx` |
 | Fishbowl | 11 | `platform/games/fishbowl/tutorial.jsx` |
 
 **What On Earth's rule, settled by Jack 2026-12-24:** the Earthlings' phrase is a clue to the secret word, and each word begins with the next letter **on the card**, in order (Pirate, card M S _ T G A S: My Ship Hid The Gold At Sea). It does not spell the secret word: cards are random letters. The banner, `rules.md`, the brief and the tutorial all say so.
@@ -133,7 +133,18 @@ Other lessons from his reviews:
 - **Copy the game's real screen,** not an invented diagram of it. Mind Reader's scoring only made sense once it used the real reveal.
 - **Explain scoring one rule per screen,** simplest first, with the points visibly landing.
 - **Call the sides Boys and Girls** (Jack, 2026-12-28), on screen and in the text, never "your side" and "their side". Codenames' sides are Red and Blue.
-- **Words never touch a box's border.** `tutorial-fit.js` checks it.
+- **Words never touch a box's border**, or only just fit: Jack's browser sets text a little wider than ours. `tutorial-fit.js` checks both.
+- **Teammates sit on your side** (Jack, 2026-12-28): `squad({ us, them, apart })` puts them bottom right under You, the other side bottom left, and someone on neither side (the Knower) top left, across from You.
+- **The people have to add up.** Screen 1 names exactly the people shown, and in a team game they all stay on every screen, except a private one.
+- **Speech bubbles are the speaker's side color with white text** in team games. `Say` does it by itself when the people come from `squad`.
+- **When everyone works alone at once, show only You** (Telestrations' drawing and captioning), or it looks like they share one screen.
+- **What players say follows the game's own rules**: in Hearing Voices, only the emoji's name.
+- **Say who's acting, and for whom**, when that changes from screen to screen (Decrypto's bar along the top).
+- **A game's own tiles, words or hands never get mixed with another player's.** The other side's come from off the screen's edge.
+- **Example clues are things everyone knows** and could really guess: Harry Potter, not a haunted toilet.
+- **A player says it, not the narrator**, when it's someone's reasoning.
+- **Explain the board on its own first**, before anything is put on it (Things in Rings).
+- **Timers run whenever the real one would**, and use `Clock` or `Drain`, never a bar that changes width.
 - **No matching bonus** in The Game of What or Drawful.
 - **Colors in the text must match the screen** (Word Birds' cards are purple, not red).
 - **Look before reporting:** check screenshots mid-animation and at the end of every screen, including the moments between screens. For anything that animates (a fold, a slide), check what's behind it, so nothing shows white or the wrong color.

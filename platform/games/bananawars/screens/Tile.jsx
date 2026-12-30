@@ -7,13 +7,16 @@ export const CELL = 44
 const HALF = 20.5
 
 // Dark: being built and locked. Middle: islands, and anything the other team
-// can take. Light: finished, holding a locked word in place.
+// can take. Light: finished, holding a locked word in place (or, in Peaceful
+// Mode, finished and still that team's).
 export const TEAM_FACE = {
   boys: { dark: "#2B4F74", mid: TEAM.boys, light: "#C9DDF1" },
   girls: { dark: "#7A2F6C", mid: TEAM.girls, light: "#F3D2ED" },
 }
 
 export function face(t, theme) {
+  if (t.start) return { bg: theme.starter, ink: theme.onStarter }
+  if (t.own && t.s === "free") return { bg: TEAM_FACE[t.own].light, ink: theme.onTile }
   if (!t.s || t.s === "free") return { bg: theme.tile, ink: theme.onTile }
   if (t.s === "prot") return { bg: TEAM_FACE[t.pt].light, ink: theme.onTile }
   return { bg: TEAM_FACE[t.o ?? t.f][t.s === "locked" ? "dark" : "mid"], ink: "#FFFFFF" }

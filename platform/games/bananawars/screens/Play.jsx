@@ -8,7 +8,9 @@
 //    the room hears from first gets the spot.
 // 3. While a finger holds tiles over the board, the phone sends live
 //    messages (never saved), so everyone sees them move, tagged with who.
-// 4. One finger on empty board pans, two fingers pan and zoom (a wheel or
+// 4. A straight strip of selected letters on the board can be turned, and
+//    your own last few moves undone.
+// 5. One finger on empty board pans, two fingers pan and zoom (a wheel or
 //    trackpad does on a computer).
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
@@ -16,13 +18,15 @@ import { useLiveSender } from "../../../app/room/liveSender.js"
 import { StatusBar } from "../../../app/components/Screen.jsx"
 import Footer, { FooterText } from "../../../app/components/Footer.jsx"
 import FooterButton from "../../../app/components/FooterButton.jsx"
+import { Dim, Strong } from "../../../app/components/Recap.jsx"
 import { HolderTag, ScoreChip } from "../../../app/components/kit.jsx"
 import { teamColor } from "../../../app/components/teams.js"
 import { FONT_SIZE, FONT_WEIGHT, FOOTER_H, COLUMN, ON_TEAM } from "../../../app/components/styles.js"
-import { TEAMS, TEAM_NAME, TRADE_FOR } from "../game.js"
-import { liftProblem, rangeOf } from "../board.js"
+import { HAND, TEAMS, TEAM_NAME, TRADE_FOR } from "../game.js"
+import { holderOf, liftProblem, rangeOf, stripOf, turned } from "../board.js"
 import { CELL, face, TEAM_FACE } from "./Tile.jsx"
-import { CenterFrame, Grid, Landing, Tiles } from "./Board.jsx"
+import { TurnIcon, UndoIcon } from "./icons.jsx"
+import { camFor, Grid, Landing, Tiles } from "./Board.jsx"
 import { FACING, dropInHand, handRange, pullFor, reconcile, rowsFor, tileSize } from "./hand.js"
 
 const TAP_PX = 7             // a finger that moves less than this is a tap
@@ -131,15 +135,15 @@ export default function Play() {
   const camRef = useRef(null)
   camRef.current = cam
   // A reload brings back this phone's last view of the room (the board spot in
-  // the middle and the zoom), or normal size on the center tile. Kept per tab,
+  // the middle and the zoom), or both starting words. Kept per tab,
   // so two test phones side by side don't share it.
   const viewKey = `bw-view:${location.pathname}`
   useLayoutEffect(() => {
     if (!size || cam) return
     let saved = null
     try { saved = JSON.parse(sessionStorage.getItem(viewKey)) } catch {}
-    const k = saved?.k > 0 ? saved.k : 1
-    const [mx, my] = saved ? [saved.mx, saved.my] : [0, 0]
+    if (!(saved?.k > 0)) { setCam(camFor(Object.values(g.board).filter(t => t.start), size.w, size.h)); return }
+    const { mx, my, k } = saved
     setCam({ x: size.w / 2 - mx * k, y: size.h / 2 - my * k, k })
   }, [size])
   useEffect(() => {
@@ -213,7 +217,7 @@ export default function Play() {
 
   // ── Selecting ──
   const [sel, setSel] = useState({ ids: [], anchor: null })
-  const who = { team, me: view.me, gone: id => !players.some(p => p.id === id && !p.left) }
+  const who = { team, peaceful: g.peaceful }
   const canLift = ids => liftProblem(g.board, ids.filter(id => g.board[id]), who)
   const inHand = id => hand.some(t => t.id === id)
   useEffect(() => {
@@ -255,15 +259,35 @@ export default function Play() {
   const after = (ids, anchor) => setSel(ids.length > 1 ? { ids, anchor } : { ids: [], anchor: null })
   function placeAt(ids, anchor, cx, cy) {
     const off = shape(ids, anchor)
-    // The anchor first: the game's first tile goes on the center mark.
-    const order = [anchor, ...ids.filter(id => id !== anchor)]
-    const moves = order.map(id => ({ id, from: fromOf(id), x: cx + off[id][0], y: cy + off[id][1] }))
+    const moves = ids.map(id => ({ id, from: fromOf(id), x: cx + off[id][0], y: cy + off[id][1] }))
     after(ids, anchor)
     if (moves.every(m => m.from && m.from[0] === m.x && m.from[1] === m.y)) return
     const others = new Set(Object.entries(board).filter(([id]) => !ids.includes(id)).map(([, t]) => `${t.x},${t.y}`))
     if (moves.some(m => others.has(`${m.x},${m.y}`))) { shake(ids); return }
-    const [ox, oy] = others.size ? [0, 0] : [cx, cy]
-    send("place", { moves }, ids, Object.fromEntries(moves.map(m => [m.id, { x: m.x - ox, y: m.y - oy, l: letters[m.id] }])))
+    send("place", { moves }, ids, Object.fromEntries(moves.map(m => [m.id, { x: m.x, y: m.y, l: letters[m.id] }])))
+  }
+  // Turns the selected strip around its first letter, or around another one
+  // when something's in the way. Turning it again uses the same letter, so it
+  // goes right back.
+  const pivotRef = useRef(null)   // { strip, pivot }
+  function turn() {
+    const problem = canLift(strip.ids)
+    if (problem) { shake(strip.ids); toast(problem); return }
+    const name = strip.ids.join()
+    const still = Object.entries(board).filter(([id]) => !strip.ids.includes(id)).map(([, t]) => t)
+    const taken = new Map(still.map(t => [`${t.x},${t.y}`, t]))
+    const offLimits = t => t && !t.start && (g.peaceful ? (holderOf(t) ?? team) !== team : t.s === "locked" && t.o !== team)
+    const fits = spots => spots.every(([, x, y]) => !taken.has(`${x},${y}`) && ![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => offLimits(taken.get(`${x + dx},${y + dy}`))))
+    const last = pivotRef.current?.strip === name ? [pivotRef.current.pivot] : []
+    const pivot = [...last, ...strip.ids.keys()].find(p => fits(turned(board, strip, p)))
+    if (pivot == null) { shake(strip.ids); toast("There's no room to turn it here."); return }
+    pivotRef.current = { strip: name, pivot }
+    const spots = turned(board, strip, pivot)
+    send("place", { moves: spots.map(([id, x, y]) => ({ id, x, y, from: fromOf(id) })) }, strip.ids, Object.fromEntries(spots.map(([id, x, y]) => [id, { x, y, l: letters[id], slide: true }])))
+  }
+  async function undo() {
+    setSel({ ids: [], anchor: null })
+    try { await act("undo") } catch (e) { toast(e.message) }
   }
   function takeBack(ids, spots, anchor = null) {
     if (spots) after(ids, anchor ?? ids[0])
@@ -503,7 +527,7 @@ export default function Play() {
   const held = useMemo(() => new Set([...moving, ...Object.values(others).flatMap(v => v.tiles.map(t => t[0]))]), [moving, others])
   const selected = useMemo(() => new Set(sel.ids), [sel])
   const bad = useMemo(() => new Set(g.bad), [g])
-  const still = useMemo(() => new Set(Object.keys(pending)), [pending])
+  const still = useMemo(() => new Set(Object.keys(pending).filter(id => !pending[id].slide)), [pending])
   const overBoard = drag && inside(boardRef.current, drag.x, drag.y - drag.lift)
   const spot = overBoard && cam ? toCell(drag.x, drag.y - drag.lift).map(Math.round) : null
   const mates = players.filter(p => !p.left && p.id !== view.me && g.hands[p.id])
@@ -513,6 +537,10 @@ export default function Play() {
   const tradable = canTrade(drag?.ids ?? sel.ids)
   // Submit shows only while your team has a word waiting to be checked.
   const waiting = !!team && Object.values(g.board).some(t => t.o === team)
+  // An empty hand gets its new tiles once your own words are submitted.
+  const more = Math.min(HAND, g.draw)
+  const owed = !!team && !hand.length && more > 0 && Object.values(board).some(t => t.o === team && t.by === view.me)
+  const strip = team && !drag ? stripOf(board, sel.ids) : null
   const btn = { background: theme.dark, color: theme.onDark, fontSize: FONT_SIZE.small, fontWeight: FONT_WEIGHT.heavy, padding: "10px 14px", whiteSpace: "nowrap", flexShrink: 0 }
 
   return (
@@ -528,9 +556,8 @@ export default function Play() {
           {cam && (
             <svg width="100%" height="100%" style={{ position: "absolute", inset: 0, display: "block" }}>
               <g transform={`translate(${cam.x} ${cam.y}) scale(${cam.k})`}>
-                <Grid mark={!Object.values(board).some(t => t.x === 0 && t.y === 0)} />
+                <Grid />
                 <Tiles board={board} selected={selected} bad={bad} held={held} shaking={shaking} still={still} flashing={flash?.ids} flashKey={flash?.n ?? 0} />
-                <CenterFrame board={board} />
                 {spot && <Landing board={board} moving={moving} spots={drag.ids.map(id => [spot[0] + drag.shape[id][0], spot[1] + drag.shape[id][1]])} />}
               </g>
             </svg>
@@ -548,12 +575,18 @@ export default function Play() {
               </div>
             )
           })}
+          {strip && (
+            <button data-testid="turn" aria-label={strip.across ? "Turn these letters to go down" : "Turn these letters to go across"} onPointerDown={e => e.stopPropagation()} onClick={turn}
+              style={{ ...btn, ...iconBtn, position: "absolute", right: 12, bottom: 12, zIndex: 7 }}>
+              <TurnIcon across={strip.across} />
+            </button>
+          )}
         </div>
 
         {team && (
           <div onPointerDown={e => down(e, "tray")} style={{ flexShrink: 0, background: theme.panel, color: theme.onPanel, touchAction: "none" }}>
             <div style={{ maxWidth: COLUMN, margin: "0 auto", padding: `8px ${TRAY_PAD}px 4px` }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 8 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
                 {mates.length > 0 && (
                   <div data-testid="mates" style={{ display: "flex", gap: 14, overflowX: "auto", minWidth: 0, flex: 1 }}>
                     {mates.map(p => (
@@ -568,12 +601,16 @@ export default function Play() {
                     ))}
                   </div>
                 )}
+                <button data-testid="undo" aria-label="Undo your last move" disabled={!g.undo} onPointerDown={e => e.stopPropagation()} onClick={undo} style={{ ...btn, ...iconBtn, marginLeft: "auto" }}>
+                  <UndoIcon />
+                </button>
                 <button ref={tradeRef} data-testid="trade" aria-label={`Trade 1 for ${TRADE_FOR}`} disabled={!tradable} onPointerDown={e => e.stopPropagation()} onClick={() => trade(sel.ids)}
-                  style={{ ...btn, position: "relative", marginLeft: "auto", width: 52, height: 44, padding: 0, display: "flex", alignItems: "center", justifyContent: "center", outline: drag && tradable && inside(tradeRef.current, drag.x, drag.y) ? `3px solid ${theme.ink}` : "none", outlineOffset: 2 }}>
+                  style={{ ...btn, ...iconBtn, position: "relative", outline: drag && tradable && inside(tradeRef.current, drag.x, drag.y) ? `3px solid ${theme.ink}` : "none", outlineOffset: 2 }}>
                   <SwapIcon />
                 </button>
               </div>
               <div ref={trayRef} data-testid="hand" style={{ position: "relative", height: box.height }}>
+                {!hand.length && <EmptyHand g={g} team={team} me={view.me} more={more} owed={owed} />}
                 {hand.map(t => (
                   <HandTile key={t.id} t={t} T={T} at={(!moving.has(t.id) && preview?.[t.id]) || pos[t.id] || { x: 0, y: 0 }} team={team} selected={selected.has(t.id)} held={moving.has(t.id)} shaking={shaking.has(t.id)} snap={snaps[t.id] ?? 0} from={released[t.id]} edge={hover?.other === t.id ? hover.side : null}
                     deal={fresh.includes(t.id) ? fresh.indexOf(t.id) : null} flyFrom={fresh.includes(t.id) && Date.now() - tradedAt.current < 2000 ? -((trayRef.current?.getBoundingClientRect().left ?? 0) + (pos[t.id]?.x ?? 0) + T + 16) : null} />
@@ -596,8 +633,30 @@ export default function Play() {
           {drag.ids.map(id => <Floating key={id} l={letters[id] ?? ""} size={ghostSize} x={drag.shape[id][0] * ghostSize} y={drag.shape[id][1] * ghostSize} {...face({ s: "locked", o: team }, theme)} shadow edge={hover?.id === id ? FACING[hover.side] : null} />)}
         </div>
       )}
-      <Footer>{!team ? <FooterText>You're watching</FooterText> : waiting ? <FooterButton onClick={done}>Submit</FooterButton> : <FooterText>{""}</FooterText>}</Footer>
+      <Footer>{!team ? <FooterText>You're watching</FooterText> : waiting ? <FooterButton onClick={done}>{owed ? `Submit to get ${more} more ${more === 1 ? "tile" : "tiles"}` : "Submit"}</FooterButton> : <FooterText>{""}</FooterText>}</Footer>
     </>
+  )
+}
+
+const iconBtn = { width: 52, height: 44, padding: 0, display: "flex", alignItems: "center", justifyContent: "center" }
+
+// Why your hand is empty and what gets you more tiles.
+function EmptyHand({ g, team, me, more, owed }) {
+  if (!owed && g.draw > 0) return null   // new ones are on their way
+  const tiles = Object.entries(g.board)
+  const fix = tiles.some(([, t]) => t.o === team && t.s === "island") ? "First, join your team's island back up."
+    : tiles.some(([, t]) => t.f === team) ? "First, fix the word your team broke."
+    : tiles.some(([id, t]) => t.o === team && t.by === me && g.bad.includes(id)) ? "First, fix the letters outlined in red."
+    : null
+  return (
+    <div data-testid="empty-hand" style={{ fontSize: FONT_SIZE.small, lineHeight: 1.4, paddingTop: 4 }}>
+      {owed ? (
+        <>
+          <div><Dim>You get</Dim> <Strong>{more} more {more === 1 ? "tile" : "tiles"}</Strong> <Dim>once your words on the board are submitted.</Dim></div>
+          {fix && <div style={{ marginTop: 6 }}><Strong>{fix}</Strong></div>}
+        </>
+      ) : <div><Strong>No tiles left to draw.</Strong> <Dim>Help your team finish its words.</Dim></div>}
+    </div>
   )
 }
 

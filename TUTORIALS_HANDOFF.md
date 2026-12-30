@@ -35,7 +35,7 @@ All 25 games have a tutorial, and all 25 are live at https://games.jackbrannen.c
 | Telestrations | 7 | `platform/games/telestrations/tutorial.jsx` |
 | Hearing Voices | 8 | `platform/games/hearingvoices/tutorial.jsx` |
 | Same Page | 10 | `platform/games/samepage/tutorial.jsx` |
-| Banana Wars | 20 | `platform/games/bananawars/tutorial.jsx` |
+| Banana Wars | 25 | `platform/games/bananawars/tutorial.jsx` |
 | Mind Reader | 8 | `platform/games/mindreader/tutorial.jsx` |
 | Reverse Charades | 8 | `platform/games/reversecharades/tutorial.jsx` |
 | Codenames | 10 | `platform/games/codenames/tutorial.jsx` |
@@ -57,7 +57,7 @@ All 25 games have a tutorial, and all 25 are live at https://games.jackbrannen.c
 - Telestrations: the step timer, random ideas.
 - Hearing Voices: Collaborative mode, the point settings.
 - Same Page: the timer and settings.
-- Banana Wars: taking one letter back out of a stuck group (tap it twice), zooming and moving the board, dropping a letter between others. It's 19 screens because Jack asked for locked tiles, sticking letters together, tapping twice and islands (2026-12-24).
+- Banana Wars: taking one letter back out of a stuck group (tap it twice), zooming and moving the board, dropping a letter between others. It's 25 screens because Jack asked for locked tiles, sticking letters together, tapping twice and islands (2026-12-24), then starting words, the turn button, undo and two modes (2026-12-30). Screens 1-20 are Peaceful Mode, the default; 21-24 are Chaotic Mode.
 - Mind Reader: timer and laps settings, ending early with Done (Jack: just let the timer run out).
 - Reverse Charades: turn length and round settings, not being able to skip the last clue, the actor with the controls being picked at random.
 - Fishbowl: passing the turn, time carrying over to the next round.

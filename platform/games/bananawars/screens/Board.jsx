@@ -1,6 +1,6 @@
-// The board itself: a very faint grid, the center mark and the tiles. SVG, so
-// it stays sharp at any zoom. `cam` is { x, y, k }: where the center mark is
-// on screen (px from the board's top left), and the zoom.
+// The board itself: a very faint grid and the tiles. SVG, so it stays sharp at
+// any zoom. `cam` is { x, y, k }: where the center (where the starting words
+// cross) is on screen (px from the board's top left), and the zoom.
 import { memo } from "react"
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
 import { RED } from "../../../app/components/styles.js"
@@ -21,7 +21,7 @@ export const Tiles = memo(function Tiles({ board, selected = NONE, bad = NONE, h
   })
 })
 
-export const Grid = memo(function Grid({ mark }) {
+export const Grid = memo(function Grid() {
   const { theme } = useRoomCtx()
   return (
     <>
@@ -31,23 +31,9 @@ export const Grid = memo(function Grid({ mark }) {
         </pattern>
       </defs>
       <rect x={-EDGE} y={-EDGE} width={EDGE * 2} height={EDGE * 2} fill="url(#bw-grid)" stroke={theme.ink} strokeOpacity={0.3} />
-      {mark && (
-        <g data-testid="center-mark" stroke={theme.ink} strokeOpacity={0.6} strokeWidth={2.5} fill="none">
-          <rect x={-CELL / 2 + 2} y={-CELL / 2 + 2} width={CELL - 4} height={CELL - 4} rx={6} strokeDasharray="5 4" />
-          <path d="M -7 0 H 7 M 0 -7 V 7" />
-        </g>
-      )}
     </>
   )
 })
-
-// A thick frame around whatever tile sits on the center, so everyone can
-// still see where the center is once it's covered. Drawn over the tiles.
-export function CenterFrame({ board }) {
-  const { theme } = useRoomCtx()
-  if (!Object.values(board).some(t => t.x === 0 && t.y === 0)) return null
-  return <rect data-testid="center-frame" x={-CELL / 2 + 0.25} y={-CELL / 2 + 0.25} width={CELL - 0.5} height={CELL - 0.5} rx={8} fill="none" stroke={theme.ink} strokeWidth={4} pointerEvents="none" />
-}
 
 // Where the tiles being dragged would land.
 export function Landing({ spots, board, moving }) {
@@ -64,6 +50,6 @@ export function camFor(tiles, width, height, maxZoom = 1) {
   if (!tiles.length) return { x: width / 2, y: height / 2, k: maxZoom }
   const xs = tiles.map(t => t.x), ys = tiles.map(t => t.y)
   const [x0, x1, y0, y1] = [Math.min(...xs) - 1, Math.max(...xs) + 1, Math.min(...ys) - 1, Math.max(...ys) + 1]
-  const k = Math.max(0.25, Math.min(maxZoom, width / ((x1 - x0 + 1) * CELL), height / ((y1 - y0 + 1) * CELL)))
+  const k = Math.max(0.1, Math.min(maxZoom, width / ((x1 - x0 + 1) * CELL), height / ((y1 - y0 + 1) * CELL)))
   return { x: width / 2 - ((x0 + x1) / 2) * CELL * k, y: height / 2 - ((y0 + y1) / 2) * CELL * k, k }
 }

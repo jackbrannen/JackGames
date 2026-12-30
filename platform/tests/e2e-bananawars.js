@@ -1,6 +1,7 @@
-// Banana Wars in 4 browsers: dragging a word onto the center, the live drag
-// on everyone else's phone, a locked word, Done, taps, a group move, an
-// island changing hands, a trade, and the end.
+// Banana Wars in 4 browsers: building down from a starting word, the live drag
+// on everyone else's phone, a locked word, Done, taps, a group move, turning a
+// strip, undo, an island changing hands, a trade, an empty hand, the end, and
+// Peaceful Mode.
 import { readFileSync } from "node:fs"
 import { launch, finish, createRoom, joinAll, view, shot, button, waitFor, waitAll, startGame, SHOTS } from "./e2elib.js"
 
@@ -57,6 +58,12 @@ const unselect = p => waitFor(p, () => !document.querySelector("[data-testid=sel
 const failed = await finish(env, async () => {
   const code = await createRoom("bananawars")
   await joinAll(phones, "bananawars", code)
+  await ana.page.getByText("Peaceful Mode").first().waitFor()
+  check("Peaceful Mode is the default", true)
+  await button(ana, "⚙ Settings").click()
+  await button(ana, "Chaotic").click()
+  await button(ana, "Save").click()
+  await bo.page.getByText("Chaotic Mode").first().waitFor()
   await shot(ana, "bw-01-lobby")
   await startGame(ana)
   await waitAll(phones, () => window.__jgRoom.view.game?.phase === "play")
@@ -65,19 +72,36 @@ const failed = await finish(env, async () => {
   check("each team starts with 30 tiles a player, 7 in a hand", start.count.boys === 60 && start.count.girls === 60 && (await handOf(ana)).length === 7)
   await shot(ana, "bw-02-start")
 
-  // A hand with no vowels can't start; trade until it can.
-  let first
+  const starters = (await boardOf(ana)).filter(t => t.start)
+  check("two long words cross in the middle", starters.filter(t => t.y === 0).length >= 10 && starters.filter(t => t.x === 0).length >= 10)
+  const box0 = await ana.page.getByTestId("board").boundingBox()
+  const seen = await Promise.all(starters.map(t => center(tile(ana, t.id))))
+  check("both are on screen from the start", seen.every(([x, y]) => x > box0.x && x < box0.x + box0.width && y > box0.y && y < box0.y + box0.height))
+  await dragTile(ana, starters[0].id, 3, 4)
+  await ana.page.waitForTimeout(300)
+  check("a starting word can't be moved", (await boardOf(ana)).find(t => t.id === starters[0].id).y === starters[0].y)
+
+  // Ana builds down from a letter of the starting word, trading until she can.
+  let first, X
   let trades = 0
-  while (!(first = spellFrom(await handOf(ana), 4, { min: 3 }))) {
+  const find = async () => {
+    const hand = await handOf(ana)
+    for (const t of starters.filter(t => t.y === 0 && (t.x === 2 || t.x === 3))) {
+      const w = spellFrom(hand, 5, { start: t.l, min: 3 })
+      if (w) { first = w; X = t.x; return true }
+    }
+  }
+  while (!(await find())) {
     await tile(ana, (await handOf(ana))[0].id).click()
     await button(ana, "Trade 1 for 3").click()
     trades++
     await waitFor(ana, n => window.__jgRoom.view.game.count.girls === 60 + 2 * n, trades)
   }
   check("Submit only shows when your team has a word waiting", (await ana.page.getByRole("button", { name: "Submit" }).count()) === 0)
+  check("nothing to undo yet", await ana.page.getByTestId("undo").isDisabled())
   const handBefore = (await handOf(ana)).length
-  // The first tile, held: the others see it move, then it snaps to the center.
-  await dragTile(ana, first.ids[0], 1, -1, {
+  // The first tile, held: the others see it move.
+  await dragTile(ana, first.ids[0], X, 1, {
     hold: async () => {
       for (const p of [bo, cleo]) await p.page.getByTestId("live-ghost").waitFor({ state: "attached" })
       check("everyone sees a tile while it's being moved", true)
@@ -85,24 +109,26 @@ const failed = await finish(env, async () => {
       await shot(ana, "bw-04-dragging")
     },
   })
-  for (const p of phones) await landed(p, first.ids[0], 0, 0)
-  check("the first tile snaps to the center", true)
-  for (let i = 1; i < first.ids.length; i++) {
-    await dragTile(ana, first.ids[i], i, 0)
-    await landed(ana, first.ids[i], i, 0)
+  for (const p of phones) await landed(p, first.ids[0], X, 1)
+  await ana.page.getByTestId("undo").click()
+  await waitAll(phones, id => !window.__jgRoom.view.game.board[id], first.ids[0])
+  check("Undo puts a tile back in your hand", (await handOf(ana)).some(t => t.id === first.ids[0]))
+  await ana.page.waitForTimeout(300)
+  for (let i = 0; i < first.ids.length; i++) {
+    await dragTile(ana, first.ids[i], X, i + 1)
+    await landed(ana, first.ids[i], X, i + 1)
   }
   await ana.page.waitForTimeout(300)
-  const handAfter = (await view(ana)).game.hands[(await view(ana)).me].length
+  const handAfter = (await handOf(ana)).length
   check("a hand isn't refilled until it's empty", handAfter === handBefore - first.ids.length, `${handBefore} - ${first.ids.length} → ${handAfter}`)
-  check("the center tile has a thick frame", (await ana.page.getByTestId("center-frame").count()) === 1)
   check("the count holds until Done", (await view(ana)).game.count.girls === 60 + 2 * trades)
   await waitAll(phones, id => window.__jgRoom.view.game.board[id]?.s === "locked", first.ids.at(-1))
   await shot(bo, "bw-05-their-locked-word")
 
   // Bo can't move a locked tile.
-  await dragTile(bo, first.ids.at(-1), 0, 4)
+  await dragTile(bo, first.ids.at(-1), X + 2, 2)
   await bo.page.waitForTimeout(500)
-  check("the other team can't move a locked tile", (await boardOf(bo)).find(t => t.id === first.ids.at(-1)).y === 0)
+  check("the other team can't move a locked tile", (await boardOf(bo)).find(t => t.id === first.ids.at(-1)).x === X)
 
   await button(ana, "Submit").click()
   await waitAll(phones, id => window.__jgRoom.view.game.board[id]?.s === "free", first.ids[0])
@@ -110,24 +136,25 @@ const failed = await finish(env, async () => {
   await ana.page.waitForTimeout(400)
   await shot(ana, "bw-06-done")
 
-  // Bo builds down from the first letter. A selected tile doesn't jump to a
+  // Bo builds across from the last letter. A selected tile doesn't jump to a
   // tapped spot: tiles move only by dragging.
   const down = []
+  const N = first.ids.length
   const hand = await handOf(bo)
   await tile(bo, hand[0].id).click()
-  await bo.page.mouse.click(...await cellAt(bo, 0, 1))
+  await bo.page.mouse.click(...await cellAt(bo, X + 1, N))
   await bo.page.waitForTimeout(300)
   check("tapping the board doesn't move a selected tile", !(await view(bo)).game.board[hand[0].id])
   for (const t of hand.slice(0, 2)) {
-    await dragTile(bo, t.id, 0, down.length + 1)
+    await dragTile(bo, t.id, X + down.length + 1, N)
     down.push(t)
-    await landed(bo, t.id, 0, down.length)
+    await landed(bo, t.id, X + down.length, N)
   }
-  await waitFor(ana, id => window.__jgRoom.view.game.board[id]?.s === "prot", first.ids[0])
+  await waitFor(ana, id => window.__jgRoom.view.game.board[id]?.s === "prot", first.ids.at(-1))
   check("the letter holding it to the center is protected", true)
   await bo.page.waitForTimeout(300)
   await shot(bo, "bw-07-building-off-a-word")
-  const word = [first.word[0], ...down.map(t => t.l)].join("")
+  const word = [first.word.at(-1), ...down.map(t => t.l)].join("")
   await button(bo, "Submit").click()
   if (dict.has(word)) await waitFor(bo, id => window.__jgRoom.view.game.board[id].s === "free", down[0].id)
   else {
@@ -140,8 +167,8 @@ const failed = await finish(env, async () => {
   // Dan builds off in open space: an island, moved as one.
   const dans = (await handOf(dan)).slice(0, 2)
   for (const [i, t] of dans.entries()) {
-    await dragTile(dan, t.id, i - 2, -3)
-    await landed(dan, t.id, i - 2, -3)
+    await dragTile(dan, t.id, i - 3, -3)
+    await landed(dan, t.id, i - 3, -3)
   }
   await waitAll(phones, id => window.__jgRoom.view.game.board[id]?.s === "island", dans[0].id)
   check("a word in open space is an island", true)
@@ -149,13 +176,22 @@ const failed = await finish(env, async () => {
   await tile(dan, dans[0].id).click()
   check("a second tap selects the whole island", (await dan.page.getByTestId("selected").count()) === 2)
   await shot(dan, "bw-09-island-selected")
-  await dragTile(dan, dans[0].id, -2, -2)
-  await landed(cleo, dans[0].id, -2, -2)
-  await landed(cleo, dans[1].id, -1, -2)
+  await dan.page.getByTestId("turn").click()
+  await landed(cleo, dans[1].id, -3, -2)
+  await dan.page.waitForTimeout(350)
+  await shot(dan, "bw-09b-turned-down")
+  await dan.page.getByTestId("turn").click()
+  await landed(cleo, dans[1].id, -2, -3)
+  check("a selected strip turns down and back across", (await boardOf(dan)).find(t => t.id === dans[0].id).y === -3)
+  await dan.page.waitForTimeout(350)
+  await dragTile(dan, dans[0].id, -3, -2)
+  await landed(cleo, dans[0].id, -3, -2)
+  await landed(cleo, dans[1].id, -2, -2)
   check("it all moves together", true)
   check("it stays selected after the drop", (await dan.page.getByTestId("selected").count()) === 2)
   await tile(dan, dans[0].id).click()                  // a tap on the group lets it go
   await unselect(dan)
+  check("the turn button goes away with the selection", (await dan.page.getByTestId("turn").count()) === 0)
 
   // Cleo takes a tile off it, and the whole island.
   const before = (await view(cleo)).game.count
@@ -223,16 +259,30 @@ const failed = await finish(env, async () => {
   const code2 = await createRoom("bananawars")
   await joinAll([ana, bo], "bananawars", code2)
   await button(ana, "⚙ Settings").click()
+  await button(ana, "Chaotic").click()
   await button(ana, "20").click()
   await shot(ana, "bw-13-settings")
   await button(ana, "Save").click()
-  await bo.page.getByText("20 tiles per player").waitFor()
+  await bo.page.getByText("Chaotic Mode · 20 tiles per player").waitFor()
   await startGame(ana)
   await waitAll([ana, bo], () => window.__jgRoom.view.game?.phase === "play")
   const short = (await view(bo)).game.count
   check("the Tiles per player setting sets each team's tiles", short.boys === 20 && short.girls === 20)
   const act = (action, args) => ana.page.evaluate(([a, b]) => window.__jgRoom.act(a, b), [action, args])
-  let at = [0, 0], last = null, across = true
+  // Bo plays a whole hand down from the left end: no new tiles until it's submitted.
+  const row = (await boardOf(bo)).filter(t => t.start && t.y === 0).sort((a, b) => a.x - b.x)
+  await bo.page.evaluate(([x]) => window.__jgRoom.act("place", { moves: window.__jgRoom.view.game.hands[window.__jgRoom.view.me].map((t, i) => ({ id: t.id, x, y: i + 1 })) }), [row[0].x])
+  await bo.page.getByTestId("empty-hand").getByText("7 more tiles").waitFor()
+  check("an empty hand says what gets you more tiles", (await button(bo, "Submit to get 7 more tiles").count()) === 1)
+  await shot(bo, "bw-13b-empty-hand")
+  await button(bo, "Submit to get 7 more tiles").click()
+  await bo.page.getByText("First, fix the letters outlined in red.").waitFor()
+  check("and what's in the way", (await handOf(bo)).length === 0)
+  await bo.page.waitForTimeout(500)   // the notice slides in from the side
+  await shot(bo, "bw-13c-empty-hand-fix")
+
+  // Ana's staircase starts on the last letter of the starting word.
+  let at = [row.at(-1).x, 0], last = { l: row.at(-1).l }, across = false
   for (let turn = 0; turn < 150 && (await view(ana)).phase === "playing"; turn++) {
     const hand = await handOf(ana)
     const found = spellFrom(hand, 8, { start: last?.l ?? "", min: 2 })
@@ -252,6 +302,7 @@ const failed = await finish(env, async () => {
   check("the first team to run out of tiles wins", (await view(bo)).game.count.girls === 0)
   await bo.page.getByTestId("end-board").waitFor()
   check("the end screen lists the words each team submitted", (await bo.page.locator("[data-testid=end-word][data-team=girls]").count()) > 0)
+  check("under who wrote them", (await bo.page.getByTestId("end-writers").first().textContent()).startsWith("Ana"))
   check("and each player's letters and swaps", (await bo.page.getByTestId("end-players").textContent()).includes("Ana"))
   const eb = await bo.page.getByTestId("end-board").boundingBox()
   const camBefore = await bo.page.locator("[data-testid=end-board] g[transform]").first().getAttribute("transform")
@@ -262,5 +313,33 @@ const failed = await finish(env, async () => {
   check("the end board pans and zooms", camBefore !== camAfter, `${camBefore} → ${camAfter}`)
   await shot(bo, "bw-14-end")
   await bo.page.screenshot({ path: `${SHOTS}/bw-14-end-full.png`, fullPage: true })
+
+  // Peaceful Mode: a submitted word stays its team's.
+  const code3 = await createRoom("bananawars")
+  await joinAll([ana, bo], "bananawars", code3)
+  await button(ana, "⚙ Settings").click()
+  await shot(ana, "bw-15-peaceful-setting")
+  await button(ana, "Cancel").click()
+  await bo.page.getByText("Peaceful Mode").first().waitFor()
+  await startGame(ana)
+  await waitAll([ana, bo], () => window.__jgRoom.view.game?.phase === "play")
+  const line = (await boardOf(ana)).filter(t => t.start && t.y === 0).sort((a, b) => a.x - b.x)
+  const build = async (p, t) => {
+    const hand = await handOf(p)
+    const w = spellFrom(hand, 6, { start: t.l, min: 3 })
+    if (!w) { await p.page.evaluate(id => window.__jgRoom.act("trade", { move: { id } }), hand[0].id); return build(p, t) }
+    await p.page.evaluate(([ids, x]) => window.__jgRoom.act("place", { moves: ids.map((id, i) => ({ id, x, y: i + 1 })) }), [w.ids, t.x])
+    await button(p, "Submit").click()
+    await waitFor(p, id => window.__jgRoom.view.game.board[id]?.own, w.ids[0])
+    return w.ids
+  }
+  const girls = await build(ana, line[0])
+  await build(bo, line.at(-1))
+  await bo.page.waitForTimeout(500)
+  await dragTile(bo, girls.at(-1), line[0].x + 2, 4)
+  await bo.page.waitForTimeout(500)
+  const kept = (await boardOf(bo)).find(t => t.id === girls.at(-1))
+  check("in Peaceful Mode a submitted word stays its team's", kept.own === "girls" && kept.x === line[0].x)
+  await shot(bo, "bw-16-peaceful")
 })
 process.exit(failed ? 1 : 0)

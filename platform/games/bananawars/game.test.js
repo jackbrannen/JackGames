@@ -1,14 +1,18 @@
 import { describe, it, expect, afterAll } from "vitest"
 import { seatedRoom } from "../../tests/harness.js"
 import { isWord } from "./dictionary.js"
-import { derive, joined, liftProblem, onBoard, rangeOf } from "./board.js"
+import { derive, joined, liftProblem, onBoard, rangeOf, stripOf, turned } from "./board.js"
 import { countOf, drawWeights, HAND } from "./game.js"
-import { derive } from "./board.js"
+import STARTERS from "../../data/bananawars-starters.json"
 
-function room(b = 1, g = 1) {
+// A started game. The starting words are cleared off (unless `starters`), so
+// a test can lay out its own board around the center.
+function room(b = 1, g = 1, { starters = false, mode = "chaotic" } = {}) {
   const { sim, players } = seatedRoom(b, g, { gameId: "bananawars" })
+  expect(players[0].act("setSetting", { key: "mode", value: mode }).ok).toBe(true)
   expect(players[0].act("start").ok).toBe(true)
   const core = players[0].core
+  if (!starters) for (const [id] of onBoard(core.s.game.tiles)) delete core.s.game.tiles[id]
   return { sim, players, core, get g() { return core.s.game } }
 }
 
@@ -71,18 +75,44 @@ describe("hands and count", () => {
   it("doesn't refill a hand until it's empty, and the count holds until Done", () => {
     const r = room()
     const [b] = r.players
-    play(r, b, "CAT", 5, 5)
+    play(r, b, "CAT", 0, 0)
     expect(r.g.hands[b.me]).toHaveLength(HAND - 3)
     expect(r.g.count.boys).toBe(30)
-    expect(at(r, 0, 0).l).toBe("c")   // snapped to the center
   })
 
-  it("deals 7 new tiles once a hand is played out", () => {
+  it("deals 7 new tiles once a hand is played out and its words are submitted", () => {
     const r = room()
     const [b] = r.players
     play(r, b, "PLAYING", 0, 0)
+    expect(r.g.hands[b.me]).toHaveLength(0)
+    expect(b.view.game.draw).toBe(23)
+    expect(b.act("done").ok).toBe(true)
     expect(r.g.hands[b.me]).toHaveLength(HAND)
-    expect(r.g.count.boys).toBe(30)
+    expect(r.g.count.boys).toBe(23)
+  })
+
+  it("holds the new tiles back while any of your letters are in a word that isn't one", () => {
+    const r = room()
+    const [b] = r.players
+    play(r, b, "PLAYIN", 0, 0)
+    play(r, b, "Q", 0, 1)
+    b.act("done")                                      // PQ isn't a word, and PLAYIN shares its P
+    expect(r.g.hands[b.me]).toHaveLength(0)
+  })
+
+  it("doesn't hold you up for a teammate's words", () => {
+    const r = room(2, 1)
+    const [b1, b2] = r.players
+    finished(r, ["CAT", 0, 0])
+    play(r, b2, "XQ", 0, 1, true)                      // never going to be a word
+    play(r, b1, "PLAYING", 10, 0)
+    for (const [i] of [..."PLAYING"].entries()) at(r, 10 + i, 0).by = b1.me
+    expect(r.g.hands[b1.me]).toHaveLength(0)
+    const ids = rangeOf(r.g.tiles, tileAt(r, 10, 0), { team: "boys" })
+    const moves = ids.map(id => { const t = r.g.tiles[id]; return { id, from: [t.x, t.y], x: t.x - 8, y: t.y - 1 } })
+    expect(b2.act("place", { moves }).ok).toBe(true)   // PLAYING over CAT's T: PT isn't a word
+    expect(at(r, 2, -1).by).toBe(b1.me)                // still the one who wrote it
+    expect(r.g.hands[b1.me]).toHaveLength(0)
   })
 
   it("deals only what the team has left to draw", () => {
@@ -90,6 +120,7 @@ describe("hands and count", () => {
     const [b] = r.players
     r.g.draw.boys = 2
     play(r, b, "PLAYING", 0, 0)
+    b.act("done")
     expect(r.g.hands[b.me]).toHaveLength(2)
   })
 
@@ -230,7 +261,7 @@ describe("protection", () => {
   it("keeps the center tile while anything is built off it", () => {
     const r = room()
     finished(r, ["CAT", 0, 0])
-    expect(back(r, r.players[0], [0, 0]).error).toContain("center")
+    expect(back(r, r.players[0], [0, 0]).error).toContain("holding")
   })
 })
 
@@ -347,14 +378,19 @@ describe("ending", () => {
   })
 })
 
-// Random play from three phones a side, checking the board after every move.
+// Random play from two phones a side, checking the board after every move.
+// SEED=13 (and so on) tries another 12 games.
+const FROM = Number(process.env.SEED ?? 1)
 describe("fuzz", () => {
-  let done = 0
-  afterAll(() => expect(done).toBeGreaterThan(0))
-  for (let seed = 1; seed <= 6; seed++) {
+  let done = 0, undone = 0
+  afterAll(() => { expect(done).toBeGreaterThan(0); expect(undone).toBeGreaterThan(100) })
+  for (let seed = FROM; seed < FROM + 12; seed++) {
     it(`holds together, seed ${seed}`, () => {
       const { sim, players } = seatedRoom(2, 2, { gameId: "bananawars", seed })
+      const peaceful = seed % 2 === 0
+      players[0].act("setSetting", { key: "mode", value: peaceful ? "peaceful" : "chaotic" })
       players[0].act("start")
+      const starters = JSON.stringify(onBoard(players[0].core.s.game.tiles).map(([id, t]) => [id, t.l, t.x, t.y]))
       const core = players[0].core
       let n = seed * 7919
       const rnd = k => { n = (n * 48271) % 2147483647; return n % k }
@@ -388,6 +424,13 @@ describe("fuzz", () => {
           if (reply.ok) done += reply.data.freed.length
         }
         if (reply && !reply.ok && kind < 9) expect(JSON.stringify(core.s.game)).toBe(before)
+        // Undoing a move right away puts every tile back, whoever had it.
+        const spots = s => JSON.stringify([Object.entries(s.tiles).map(([id, t]) => [id, t.l, t.x, t.y, t.o, t.own, t.by]).sort(), Object.values(s.hands).map(h => h.slice().sort())])
+        if (reply?.ok && kind < 8 && spots(core.s.game) !== spots(JSON.parse(before)) && rnd(2)) {
+          expect(c.act("undo").error ?? null).toBeNull()
+          expect(spots(core.s.game)).toBe(spots(JSON.parse(before)))
+          undone++
+        }
         if (core.s.phase !== "playing") break
 
         const s = core.s.game
@@ -400,9 +443,19 @@ describe("fuzz", () => {
         for (const [id, t] of on) {
           if (t.s === "locked" || t.s === "open") expect(main.has(id)).toBe(true)
           if (!main.has(id)) expect(t).toMatchObject({ s: "island", o: expect.any(String) })
+          if (peaceful) {
+            expect(t.s).not.toBe("open")
+            // The two teams' tiles never touch.
+            for (const [dx, dy] of [[1, 0], [0, 1]]) {
+              const n = on.find(([, v]) => v.x === t.x + dx && v.y === t.y + dy)?.[1]
+              const whose = v => v.o ?? v.own ?? v.f
+              if (n && whose(t) && whose(n)) expect(whose(n)).toBe(whose(t))
+            }
+          }
           if (t.s === "prot") expect(liftProblem(s.tiles, [id], { team: "boys", me: "x" })).not.toBeNull()
         }
         for (const team of ["boys", "girls"]) expect(s.count[team]).toBe(countOf(s, team))
+        expect(JSON.stringify(on.filter(([, t]) => t.start).map(([id, t]) => [id, t.l, t.x, t.y]))).toBe(starters)
       }
       expect(sim.errors).toEqual([])
     })
@@ -485,10 +538,176 @@ describe("end screen recap", () => {
     const [b, g] = r.players
     play(r, b, "CAT", 0, 0)
     expect(b.act("done").ok).toBe(true)
-    expect(r.g.words).toEqual([{ w: "cat", team: "boys" }])
+    expect(r.g.words).toEqual([{ w: "cat", team: "boys", by: [b.me] }])
     expect(r.g.stats[b.id ?? b.me]).toMatchObject({ letters: 3, swaps: 0 })
     const id = r.g.hands[g.id ?? g.me][0]
     expect(g.act("trade", { move: { id } }).ok).toBe(true)
     expect(r.g.stats[g.id ?? g.me]).toMatchObject({ letters: 0, swaps: 1 })
+  })
+})
+
+describe("starting words", () => {
+  it("are all real words of 10 letters or more", () => {
+    expect(STARTERS.filter(w => !isWord(w) || w.length < 10)).toEqual([])
+  })
+
+  it("lays two of them crossing on the center, different ones each game", () => {
+    const seen = new Set()
+    for (let seed = 1; seed <= 40; seed++) {
+      const { players } = seatedRoom(1, 1, { gameId: "bananawars", seed })
+      players[0].act("start")
+      const tiles = onBoard(players[0].core.s.game.tiles).map(([, t]) => t)
+      const word = (along, across) => tiles.filter(t => t[across] === 0).sort((a, b) => a[along] - b[along]).map(t => t.l).join("")
+      const [a, b] = [word("x", "y"), word("y", "x")]
+      expect(STARTERS).toContain(a)
+      expect(STARTERS).toContain(b)
+      expect(a).not.toBe(b)
+      expect(tiles).toHaveLength(a.length + b.length - 1)
+      expect(tiles.every(t => t.start && t.s === "start")).toBe(true)
+      seen.add(a)
+    }
+    expect(seen.size).toBeGreaterThan(20)
+  })
+
+  it("can't be moved, and either team can build on them right away", () => {
+    const r = room(1, 1, { starters: true })
+    const [b, g] = r.players
+    expect(move(r, b, [0, 0], [0, 30]).error).toContain("stay put")
+    expect(back(r, g, [1, 0]).error).toContain("stay put")
+    const end = onBoard(r.g.tiles).filter(([, t]) => t.y === 0).sort((p, q) => p[1].x - q[1].x)
+    play(r, b, "O", end[0][1].x, 1)
+    play(r, g, "O", end.at(-1)[1].x, 1)
+    expect(at(r, end[0][1].x, 1)).toMatchObject({ s: "locked", o: "boys" })
+    expect(at(r, end[0][1].x, 0).s).toBe("start")
+    expect(r.g.count).toEqual({ boys: 30, girls: 30 })
+  })
+
+  it("aren't picked up with a word built on them", () => {
+    const tiles = { a: { l: "c", x: 0, y: 0, start: true }, b: { l: "a", x: 0, y: 1 }, c: { l: "t", x: 0, y: 2 } }
+    expect(rangeOf(tiles, "c", { team: "boys" }).sort()).toEqual(["b", "c"])
+  })
+})
+
+describe("undo", () => {
+  it("steps back through your own moves, one at a time", () => {
+    const r = room(2, 1)
+    const [b1, b2] = r.players
+    play(r, b1, "CAT", 0, 0)
+    play(r, b2, "S", 3, 0)
+    expect(move(r, b1, [2, 0], [1, 1]).ok).toBe(true)
+    expect(b1.act("undo").ok).toBe(true)
+    expect(at(r, 2, 0).l).toBe("t")
+    expect(b1.act("undo").ok).toBe(true)
+    expect(tileAt(r, 2, 0)).toBeUndefined()
+    expect(r.g.hands[b1.me]).toHaveLength(HAND - 2)
+    expect(b1.act("undo").ok).toBe(true)
+    expect(b1.act("undo").ok).toBe(true)
+    expect(b1.view.game.undo).toBe(false)
+    expect(b1.act("undo").error).toContain("nothing to undo")
+    expect(b2.view.game.undo).toBe(true)
+  })
+
+  it("puts a letter pulled out of a finished word back as finished", () => {
+    const r = room()
+    const [b] = r.players
+    finished(r, ["CAT", 0, 0], ["TOP", 2, 0, true])
+    expect(back(r, b, [2, 0]).ok).toBe(true)
+    expect(r.g.count.boys).toBeGreaterThan(30)
+    expect(b.act("undo").ok).toBe(true)
+    expect(r.g.count.boys).toBe(30)
+    expect(onBoard(r.g.tiles).every(([, t]) => t.s === "free")).toBe(true)
+  })
+
+  it("gives an island back to the team it was taken from", () => {
+    const r = room()
+    const [b, g] = r.players
+    finished(r, ["CAT", 0, 0])
+    play(r, b, "DOG", 10, 10)
+    expect(back(r, g, [10, 10]).ok).toBe(true)
+    expect(g.act("undo").ok).toBe(true)
+    expect(at(r, 11, 10)).toMatchObject({ s: "island", o: "boys" })
+    expect(r.g.count).toEqual({ boys: 30, girls: 30 })
+  })
+
+  it("can't undo what's been submitted or what someone else has moved", () => {
+    const r = room(2, 1)
+    const [b1, b2] = r.players
+    play(r, b1, "CAT", 0, 0)
+    expect(b1.act("done").ok).toBe(true)
+    expect(b1.view.game.undo).toBe(false)
+    play(r, b1, "S", 3, 0)
+    expect(back(r, b2, [3, 0]).ok).toBe(true)
+    expect(b1.view.game.undo).toBe(false)
+  })
+})
+
+describe("turning a strip", () => {
+  const tiles = { a: { l: "c", x: 0, y: 1 }, b: { l: "a", x: 1, y: 1 }, c: { l: "t", x: 2, y: 1 }, d: { l: "s", x: 9, y: 1 }, e: { l: "o", x: 1, y: 2 } }
+  it("only takes one straight, unbroken line of two or more", () => {
+    expect(stripOf(tiles, ["c", "a", "b"])).toEqual({ ids: ["a", "b", "c"], across: true })
+    expect(stripOf(tiles, ["b", "e"])).toEqual({ ids: ["b", "e"], across: false })
+    for (const ids of [["a"], ["a", "b", "d"], ["a", "b", "e"], ["a", "gone"]]) expect(stripOf(tiles, ids)).toBeNull()
+  })
+  it("goes down and back across, always reading the right way", () => {
+    const down = turned(tiles, stripOf(tiles, ["a", "b", "c"]), 0)
+    expect(down).toEqual([["a", 0, 1], ["b", 0, 2], ["c", 0, 3]])
+    const now = Object.fromEntries(down.map(([id, x, y]) => [id, { x, y }]))
+    expect(turned(now, stripOf(now, ["a", "b", "c"]), 0)).toEqual([["a", 0, 1], ["b", 1, 1], ["c", 2, 1]])
+  })
+})
+
+describe("Peaceful Mode", () => {
+  const peaceful = (b = 1, g = 1) => room(b, g, { mode: "peaceful" })
+  it("is the default", () => {
+    const { players } = seatedRoom(1, 1, { gameId: "bananawars" })
+    players[0].act("start")
+    expect(players[0].view.game.peaceful).toBe(true)
+  })
+  it("keeps a finished word its team's, out of the other team's reach", () => {
+    const r = peaceful()
+    const [b, g] = r.players
+    r.g.tiles.t900 = { l: "c", x: 0, y: 0, start: true }
+    play(r, b, "AT", 1, 0)
+    expect(b.act("done").data.freed).toHaveLength(2)
+    expect(at(r, 2, 0)).toMatchObject({ own: "boys", s: "free" })
+    expect(r.g.count.boys).toBe(28)
+    expect(back(r, g, [2, 0]).error).toContain("other team's word")
+    expect(g.act("place", { moves: [{ id: letter(r, g, "s"), x: 3, y: 0 }] }).error).toContain("touches the other team's word")
+    expect(g.act("place", { moves: [{ id: letter(r, g, "o"), x: 2, y: 1 }] }).ok).toBe(false)
+    play(r, g, "OB", 0, 1, true)                       // off the starting word's own letter: but O sits under A
+  })
+  it("lets the team that finished it move it or build on it", () => {
+    const r = peaceful(2, 1)
+    const [b1, b2] = r.players
+    r.g.tiles.t900 = { l: "c", x: 0, y: 0, start: true }
+    play(r, b1, "ATS", 1, 0)
+    b1.act("done")
+    expect(back(r, b2, [3, 0]).ok).toBe(true)
+    play(r, b2, "S", 3, 0)
+    expect(b2.act("done").data.freed).toHaveLength(1)
+    expect(at(r, 3, 0).own).toBe("boys")
+  })
+  it("doesn't let islands or new words be taken", () => {
+    const r = peaceful()
+    const [b, g] = r.players
+    r.g.tiles.t900 = { l: "c", x: 0, y: 0, start: true }
+    play(r, b, "DO", 10, 10)
+    play(r, b, "AT", 1, 0)
+    expect(at(r, 1, 0).s).toBe("locked")
+    expect(back(r, g, [10, 10]).error).toContain("other team's word")
+    expect(back(r, g, [2, 0]).ok).toBe(false)
+  })
+})
+
+describe("who wrote what", () => {
+  it("credits a word to everyone who put a letter in it", () => {
+    const r = room(2, 1)
+    const [b1, b2] = r.players
+    play(r, b1, "CA", 0, 0)
+    play(r, b2, "T", 2, 0)
+    play(r, b1, "OW", 0, 1, true)
+    b1.act("done")
+    expect(r.g.words.map(w => [w.w, w.by.length])).toEqual(expect.arrayContaining([["cat", 2], ["cow", 1]]))
+    expect(r.g.words.find(w => w.w === "cow").by).toEqual([b1.me])
   })
 })

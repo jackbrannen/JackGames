@@ -1,5 +1,5 @@
 // Game over: who won, the board (pan and zoom it like in play), every word
-// each team submitted, and how many letters each player got down and swapped.
+// each team submitted and who wrote it (alone, in pairs and so on), and how many letters each player got down and swapped.
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { useRoomCtx } from "../../../app/room/RoomContext.js"
 import { EndActions, EndHeader, END_PAD } from "../../../app/components/EndScreen.jsx"
@@ -10,9 +10,9 @@ import { sideX, FONT_SIZE, FONT_WEIGHT, ON_TEAM } from "../../../app/components/
 import { TEAMS, TEAM_NAME } from "../game.js"
 import { runs, spell } from "../board.js"
 import { TEAM_FACE } from "./Tile.jsx"
-import { CenterFrame, Grid, Tiles, camFor } from "./Board.jsx"
+import { Grid, Tiles, camFor } from "./Board.jsx"
 
-const ZOOM = [0.2, 2.2]
+const ZOOM = [0.1, 2.2]
 const clamp = k => Math.min(ZOOM[1], Math.max(ZOOM[0], k))
 
 export default function End() {
@@ -49,7 +49,12 @@ export default function End() {
                   <div style={{ fontSize: FONT_SIZE.min, fontWeight: FONT_WEIGHT.heavy, marginBottom: 6 }}>
                     <Strong color={TEAM_FACE[t].dark}>{TEAM_NAME[t]}</Strong> <Dim>submitted</Dim> <Strong>{mine.length}</Strong>
                   </div>
-                  <WordChips words={mine.map(w => w.w)} bg={TEAM_FACE[t].dark} ink={ON_TEAM} team={t} />
+                  {mine.length ? byWriters(mine).map(({ by, list }) => (
+                    <div key={by.join()} data-testid="end-writers" style={{ marginBottom: 12 }}>
+                      {by.length > 0 && <div style={{ fontSize: FONT_SIZE.min, marginBottom: 5 }}>{by.map((id, i) => <span key={id}>{i > 0 && <Dim> + </Dim>}<Strong>{nameOf(id)}</Strong></span>)}</div>}
+                      <WordChips words={list} bg={TEAM_FACE[t].dark} ink={ON_TEAM} team={t} />
+                    </div>
+                  )) : <WordChips words={[]} />}
                 </div>
               )
             })}
@@ -79,6 +84,17 @@ export default function End() {
       </EndActions>
     </div>
   )
+}
+
+// Words grouped by who put the letters down: each player's own first, then
+// pairs, then bigger groups, the most words first in each.
+function byWriters(words) {
+  const groups = {}
+  for (const { w, by = [] } of words) {
+    const ids = [...by].sort()
+    ;(groups[ids.join()] ??= { by: ids, list: [] }).list.push(w)
+  }
+  return Object.values(groups).sort((a, b) => a.by.length - b.by.length || b.list.length - a.list.length)
 }
 
 function WordChips({ words, bg, ink, team }) {
@@ -163,7 +179,6 @@ function EndBoard({ board }) {
           <g transform={`translate(${cam.x} ${cam.y}) scale(${cam.k})`}>
             <Grid />
             <Tiles board={board} />
-            <CenterFrame board={board} />
           </g>
         </svg>
       )}

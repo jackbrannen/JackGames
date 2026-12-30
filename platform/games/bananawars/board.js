@@ -1,12 +1,15 @@
 // Banana Wars' board: what's joined to what, who owns each tile, and which
 // tiles can move. Pure functions over `tiles`, no room and no players' names.
 //
-// A tile on the board: { l, x, y, o, by, f, open, s, pt }
+// A tile on the board: { l, x, y, start, o, by, own, f, open, s, pt }
+//   start one of the two words the game starts with: never moves
 //   o     the team it's unfinished for, or null once it's in a finished word
 //   by    who placed it (unset for a piece a team became responsible for)
+//   own   Peaceful Mode only: the team that finished it, which keeps it
 //   f     the team responsible for the broken word it's left in
 //   open  placed while its team held an island, so it isn't locked
 //   s     worked out by derive(), the state phones draw:
+//           "start"   part of a starting word
 //           "locked"  a word being built, joined to the center
 //           "prot"    finished, but holding a locked tile to the center
 //           "open"    being built, joined, but anyone can take it
@@ -14,8 +17,8 @@
 //           "frag"    left in a broken word
 //           "free"    finished; anyone can use it
 //   pt    for "prot", whose locked tile it holds
-// The center is the cell 0,0: a tile is joined when a path of touching tiles
-// leads there.
+// The center is the cell 0,0, where the starting words cross: a tile is joined
+// when a path of touching tiles leads there.
 
 const key = (x, y) => `${x},${y}`
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]]
@@ -119,8 +122,9 @@ function holders(tiles, at) {
 
 // Works out every tile's state after a change. `cause` is the team that made
 // it: pieces it cut off and words it broke are theirs. `before` is the tiles
-// that were joined before it.
-export function derive(tiles, { cause = null, before = null, isWord }) {
+// that were joined before it. In a `peaceful` game a team's tiles are always
+// its own, so nothing is ever left open for the other team.
+export function derive(tiles, { cause = null, before = null, isWord, peaceful = false }) {
   const at = grid(tiles)
   const main = joined(tiles, at)
   const board = onBoard(tiles)
@@ -128,12 +132,12 @@ export function derive(tiles, { cause = null, before = null, isWord }) {
   // Cut off from the center: the team that did it is responsible.
   for (const [id, t] of board) {
     if (main.has(id) || !cause) continue
-    if (!t.o || (before?.has(id) && t.o !== cause)) { t.o = cause; delete t.by; delete t.f }
+    if (!t.o || (before?.has(id) && t.o !== cause)) { t.o = cause; delete t.by; delete t.f; delete t.own }
   }
 
   const holding = new Set(board.filter(([id, t]) => t.o && !main.has(id)).map(([, t]) => t.o))
   for (const [id, t] of board) {
-    if (!t.o || !holding.has(t.o)) delete t.open
+    if (peaceful || !t.o || !holding.has(t.o)) delete t.open
     else if (main.has(id) && before && !before.has(id)) t.open = true
   }
 
@@ -153,7 +157,7 @@ export function derive(tiles, { cause = null, before = null, isWord }) {
     const across = tiles[seg[0]].y === tiles[seg[1]].y
     const line = whole.get(`${across}${seg[0]}`)
     if (line.length > seg.length && isWord(spell(tiles, line))) continue
-    const loose = seg.filter(id => !standing.has(id))
+    const loose = seg.filter(id => !standing.has(id) && !tiles[id].start)
     const owner = seg.map(id => tiles[id].f).find(Boolean) ?? cause
     for (const id of loose) { tiles[id].f ??= owner; broken.add(id) }
   }
@@ -161,7 +165,7 @@ export function derive(tiles, { cause = null, before = null, isWord }) {
   for (const [id, t] of board) {
     if (!broken.has(id)) delete t.f
     delete t.pt
-    t.s = t.o ? (!main.has(id) ? "island" : t.open ? "open" : "locked") : t.f ? "frag" : "free"
+    t.s = t.start ? "start" : t.o ? (!main.has(id) ? "island" : t.open ? "open" : "locked") : t.f ? "frag" : "free"
   }
   for (const [id, team] of holders(tiles, at)) {
     const t = tiles[id]
@@ -185,23 +189,26 @@ export function unfinished(tiles, team, isWord) {
 }
 
 const HOLDING = "That tile is holding a word in place."
+export const holderOf = t => t.o ?? t.own ?? t.f   // whose tile it is, in Peaceful Mode
 
 // Why this player can't move these tiles off their spots together, or null
 // when they can. A move is refused only if it would cut a locked tile off
 // from the center (or take a letter someone's word runs through).
-export function liftProblem(tiles, ids, { team, me, gone = () => false }) {
+export function liftProblem(tiles, ids, { team, peaceful = false }) {
   const moving = new Set(ids)
   const at = grid(tiles)
   for (const id of ids) {
     const t = tiles[id]
     if (t?.x == null) continue
+    if (t.start) return "The starting words stay put."
+    if (peaceful && holderOf(t) && holderOf(t) !== team) return "That's the other team's word."
     // Anyone on the team can move a teammate's letters, finished or not.
     if (t.s === "locked" && t.o !== team) return "That word is locked until they finish it."
     // A finished tile on a word's way back to the center stays put.
     if (t.pt && !t.o) return HOLDING
     for (const [dx, dy] of [[1, 0], [0, 1]]) {
       const [a, b] = [at.get(key(t.x - dx, t.y - dy)), at.get(key(t.x + dx, t.y + dy))]
-      if (!a || !b || (moving.has(a) && moving.has(b)) || t.s === "locked") continue
+      if (!a || !b || (moving.has(a) && moving.has(b)) || t.o === team) continue
       if (tiles[a].s === "locked" && tiles[b].s === "locked" && tiles[a].o === tiles[b].o) return HOLDING
     }
   }
@@ -215,16 +222,36 @@ export function liftProblem(tiles, ids, { team, me, gone = () => false }) {
   // never budge, and the other team's word can't be cut loose.
   const editing = ids.every(id => tiles[id]?.x == null || tiles[id].o === team)
   if (cut.some(id => tiles[id].s === "locked" && (!editing || tiles[id].o !== team))) return HOLDING
-  if (!c && cut.length) return "The center tile stays put while anything is built off it."
+  if (!c && cut.length) return HOLDING
   return null
 }
 
 // What a second tap on a tile selects: every tile of the same kind touching
-// it, or, for finished tiles, the words it's in.
-export function rangeOf(tiles, id, { team, me, gone = () => false }) {
+// it, or, for finished tiles, the words it's in (never the starting words'
+// own letters, which don't move).
+export function rangeOf(tiles, id, { team }) {
   const t = tiles[id]
   const at = grid(tiles)
-  if (!t.o) return [...new Set([id, ...runs(tiles, at, n => !n.o).filter(r => r.includes(id)).flat()])]
+  if (!t.o) return [...new Set([id, ...runs(tiles, at, n => !n.o).filter(r => r.includes(id)).flat().filter(n => !tiles[n].start)])]
   const mine = n => n.o === t.o && n.s === t.s && (n.s !== "locked" || n.o === team)
   return [...flood(tiles, at, [id], mine)]
+}
+
+// Tiles in one straight, unbroken line: { ids in reading order, across }, or
+// null. These can be turned between across and down.
+export function stripOf(tiles, ids) {
+  if (ids.length < 2 || ids.some(id => tiles[id]?.x == null)) return null
+  const across = ids.every(id => tiles[id].y === tiles[ids[0]].y)
+  if (!across && !ids.every(id => tiles[id].x === tiles[ids[0]].x)) return null
+  const along = id => (across ? tiles[id].x : tiles[id].y)
+  const sorted = [...ids].sort((a, b) => along(a) - along(b))
+  return along(sorted.at(-1)) - along(sorted[0]) === ids.length - 1 ? { ids: sorted, across } : null
+}
+
+// Where a strip's letters go when it turns around its letter number `pivot`:
+// a quarter turn right for one lying across, a quarter turn back for one
+// going down, so it always reads the right way. [[id, x, y], ...]
+export function turned(tiles, { ids, across }, pivot) {
+  const p = tiles[ids[pivot]]
+  return ids.map((id, i) => (across ? [id, p.x, p.y + i - pivot] : [id, p.x + i - pivot, p.y]))
 }

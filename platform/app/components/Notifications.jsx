@@ -4,6 +4,7 @@
 // and flashes. Tap or swipe to dismiss; each goes after 4 s.
 import { useEffect, useRef, useState } from "react"
 import { useRoomCtx } from "../room/RoomContext.js"
+import { useKeyboardSlide } from "./Footer.jsx"
 import { sideX } from "./styles.js"
 import { MUTED } from "../theme.js"
 
@@ -30,6 +31,7 @@ export default function Notifications() {
   const meRef = useRef(view?.me)
   meRef.current = view?.me
   const touches = useRef({})
+  const slide = useKeyboardSlide()
 
   useEffect(() => conn.onEvent(msg => {
     if (msg.t !== "notify") return
@@ -62,7 +64,7 @@ export default function Notifications() {
           100% { background: ${theme.notifBg}; color: ${theme.onNotif}; opacity: 1; }
         }
       `}</style>
-      <div style={{ position: "fixed", top: 12, right: sideX(12), left: sideX(12), zIndex: 260, display: "flex", flexDirection: "column", gap: 6, alignItems: "flex-end", pointerEvents: "none" }}>
+      <div style={{ position: "fixed", top: 12 + slide, right: sideX(12), left: sideX(12), zIndex: 260, display: "flex", flexDirection: "column", gap: 6, alignItems: "flex-end", pointerEvents: "none" }}>
         {items.map(n => (
           <div key={n.id} data-testid="notification"
             onClick={() => dismiss(n.id)}

@@ -21,6 +21,19 @@ body {
   background: #111118;
 }
 
+/* Text can't be selected, so a press or drag on a control never highlights
+   words instead. Typing fields and the hub's game log (Jack copies from it)
+   still select. Safari needs the -webkit- spelling. Press and hold on a
+   drawing still offers to save it: that's -webkit-touch-callout, left alone. */
+body {
+  -webkit-user-select: none;
+  user-select: none;
+}
+input, textarea, [contenteditable="true"], [data-testid="game-log"] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 button {
   cursor: pointer;
   border: none;

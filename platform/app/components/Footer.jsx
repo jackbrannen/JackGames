@@ -7,6 +7,7 @@ import { useEffect, useState } from "react"
 import { FOOTER_H, FONT_SIZE, FONT_WEIGHT, OPACITY, GUTTER } from "./styles.js"
 import { useRoomCtx } from "../room/RoomContext.js"
 import { fade } from "../theme.js"
+import { keyboardSlide } from "../lib/keyboard.js"
 
 const DIVIDER = `1px solid ${fade("on-dark", 0.09)}`
 
@@ -39,6 +40,32 @@ export function useKeyboardUp() {
     }
   }, [])
   return up
+}
+
+// How far down anything pinned to the top has to move to stay in view while
+// the keyboard is up (0 otherwise): iOS slides pinned things away with the page.
+export function useKeyboardSlide() {
+  const keyboardUp = useKeyboardUp()
+  const [slide, setSlide] = useState(0)
+  useEffect(() => {
+    const vv = window.visualViewport
+    if (!vv || !keyboardUp) return setSlide(0)
+    const probe = document.createElement("div")
+    probe.style.cssText = "position:fixed;top:0;left:0;width:0;height:0;pointer-events:none"
+    document.body.append(probe)
+    const update = () => setSlide(keyboardSlide({ pageTop: vv.pageTop, scrollY: window.scrollY, fixedTop: probe.getBoundingClientRect().top }))
+    update()
+    vv.addEventListener("resize", update)
+    vv.addEventListener("scroll", update)
+    window.addEventListener("scroll", update)
+    return () => {
+      vv.removeEventListener("resize", update)
+      vv.removeEventListener("scroll", update)
+      window.removeEventListener("scroll", update)
+      probe.remove()
+    }
+  }, [keyboardUp])
+  return slide
 }
 
 export default function Footer({ height = FOOTER_H, pause = false, children }) {

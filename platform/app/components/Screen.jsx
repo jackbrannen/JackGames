@@ -8,9 +8,8 @@
 //   waiting list from the phase's waitingOn or ready gate
 //   footer       the screen's action, or one status line; never empty
 // A game can't forget the waiting list or the footer (SPEC 8.4).
-import { useEffect, useRef, useState } from "react"
 import { FONT_SIZE, FONT_WEIGHT, OPACITY, FOOTER_H, SIDE, COL, sideX } from "./styles.js"
-import Footer, { FooterText, useKeyboardUp } from "./Footer.jsx"
+import Footer, { FooterText, useKeyboardSlide } from "./Footer.jsx"
 import WaitingList from "./WaitingList.jsx"
 import TimerBar from "./TimerBar.jsx"
 import { TurnLine } from "./kit.jsx"
@@ -34,24 +33,7 @@ export function StatusBar({ label, right }) {
 // keyboard up, iOS slides the whole page up under it, pinned bars included,
 // so then they follow the top of the part you can see.
 function PinnedTop({ children }) {
-  const ref = useRef(null)
-  const keyboardUp = useKeyboardUp()
-  const [top, setTop] = useState(0)
-  useEffect(() => {
-    const vv = window.visualViewport
-    if (!vv || !keyboardUp) return setTop(0)
-    const update = () => setTop(Math.max(0, Math.round(vv.offsetTop - ref.current.parentElement.getBoundingClientRect().top)))
-    update()
-    vv.addEventListener("resize", update)
-    vv.addEventListener("scroll", update)
-    window.addEventListener("scroll", update)
-    return () => {
-      vv.removeEventListener("resize", update)
-      vv.removeEventListener("scroll", update)
-      window.removeEventListener("scroll", update)
-    }
-  }, [keyboardUp])
-  return <div ref={ref} style={{ position: "sticky", top, zIndex: 40 }}>{children}</div>
+  return <div style={{ position: "sticky", top: useKeyboardSlide(), zIndex: 40 }}>{children}</div>
 }
 
 // The footer's line when a screen has no action for you right now. (The

@@ -7,6 +7,7 @@
 import { useRoomCtx } from "../room/RoomContext.js"
 import { listNames } from "../lib/names.js"
 import { voteLabels } from "./VoteModal.jsx"
+import { useKeyboardSlide } from "./Footer.jsx"
 import { sideX } from "./styles.js"
 import { ON_RED } from "./styles.js"
 
@@ -28,17 +29,18 @@ export function topBar(view, showDown, closedVote = null) {
 export default function RoomBars() {
   const { view, theme, showDown, act, toast, nameOf, closedVote, setClosedVote } = useRoomCtx()
   const kind = topBar(view, showDown, closedVote)
+  const top = useKeyboardSlide()
   const myVote = view?.me ? view.vote?.ballots[view.me] : null
   const barButton = { flexShrink: 0, background: theme.onAccent, color: theme.accent, fontSize: 14, fontWeight: 900, padding: "8px 14px" }
   return (
     <>
       {kind === "reconnecting" && (
-        <div data-testid="reconnecting" style={{ ...bar, background: RECONNECT, color: ON_RED, justifyContent: "center" }}>
+        <div data-testid="reconnecting" style={{ ...bar, top, background: RECONNECT, color: ON_RED, justifyContent: "center" }}>
           Reconnecting…
         </div>
       )}
       {kind === "stuck" && (
-        <div data-testid="options-bar" style={{ ...bar, background: theme.accent, color: theme.onAccent }}>
+        <div data-testid="options-bar" style={{ ...bar, top, background: theme.accent, color: theme.onAccent }}>
           <span style={{ flex: 1 }}>Waiting for {listNames(view.stuck.map(nameOf))}</span>
           {view.me && (
             <button onClick={() => act("openVote", { kind: "stuck" }).catch(e => toast(e.message))}
@@ -49,7 +51,7 @@ export default function RoomBars() {
         </div>
       )}
       {kind === "vote" && (
-        <div data-testid="vote-bar" style={{ ...bar, background: theme.accent, color: theme.onAccent }}>
+        <div data-testid="vote-bar" style={{ ...bar, top, background: theme.accent, color: theme.onAccent }}>
           <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {myVote ? `You voted: ${voteLabels(view.vote, nameOf)[myVote]}` : view.vote.kind === "stuck" ? `${listNames(view.vote.about.map(nameOf))} stepped away` : "Back to the lobby?"}
           </span>
@@ -57,7 +59,7 @@ export default function RoomBars() {
         </div>
       )}
       {kind === "watching" && (
-        <div data-testid="watching" style={{ ...bar, background: theme.notifBg, color: theme.onNotif, justifyContent: "center" }}>
+        <div data-testid="watching" style={{ ...bar, top, background: theme.notifBg, color: theme.onNotif, justifyContent: "center" }}>
           Watching · you'll join the next game
         </div>
       )}
